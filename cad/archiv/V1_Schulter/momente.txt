@@ -1,0 +1,4 @@
+senkrecht Schulter 28.73, Ellbogen 8.00, Unterarm-Drehen 0.04, Nicken 0.00, Rollen 0.00 kg*cm
+waagrecht Schulter 25.93, Ellbogen 5.33, Unterarm-Drehen 0.02, Nicken 1.36, Rollen 0.00 kg*cm
+Unterarm 90: Schulter 13.16, Ellbogen 7.41, Unterarm-Drehen 0.93, Nicken 0.63, Rollen 0.01
+Massen g: {'nabe': 80.9, 'kopf_l': 37.0, 'kopf_r': 36.6, 'abd_l': 20.4, 'abd_r': 20.2, 'scheibe_ea': 3.5, 'scheibe_eb': 3.5, 'lager_el': 12.0, 'lager_er': 12.0, 'oa_l': 30.2, 'oa_r': 32.4, 'servo_ellbogen': 55.0, 'servo_ellbogen2': 55.0, 'ua_l': 43.5, 'ua_r': 44.9, 'welle_e': 31.6, 'uah_l': 26.9, 'uah_r': 26.9, 'servo_unterarm': 55.0, 'lager': 26.0, 'ua_v': 28.7, 'servo_nicken': 20.6, 'stift': 6.3, 'hand': 10.8, 'zinke': 2.5, 'servo_rollen': 20.6, 'lager_roll': 18.0, 'lager_nick': 12.0, 'g_basis': 3.3, 'g_fuehrung': 11.4, 'ritzel': 3.1, 'zst_o': 2.9, 'zst_u': 2.9, 'finger_o': 3.8, 'finger_u': 3.8, 'servo_greifer': 20.6, 'rollflansch': 2.6} Summe bewegt: 827
