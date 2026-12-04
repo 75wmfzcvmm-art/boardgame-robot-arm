@@ -1,8 +1,8 @@
 # Board Game Robot Arm
 
-A self-designed 4-DOF robot arm that plays board games against a human, using a camera to see the board and its own inverse kinematics to move the pieces. Chess first, other games as plug-in modules.
+A self-designed 6-axis robot arm with a parallel gripper that plays board games against a human, using a camera on the arm to see the board and its own inverse kinematics to move the pieces. Chess first, other games as plug-in modules.
 
-> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm**
+> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm** (CAD V3.6 done, printing starts)
 
 <!-- TODO: replace with a GIF of the arm making a move -->
 ![Demo](media/demo.gif)
@@ -10,7 +10,7 @@ A self-designed 4-DOF robot arm that plays board games against a human, using a 
 ## What it does
 
 - [ ] Moves chess pieces to any square using analytically derived inverse kinematics
-- [ ] Detects the human's move with an overhead camera (ArUco calibration + occupancy change)
+- [ ] Detects the human's move with a camera on the arm (ArUco calibration + occupancy change)
 - [ ] Plays complete games against Stockfish, including captures, castling and promotion
 - [ ] Waits until no hand is above the board before moving (MediaPipe Hands)
 - [ ] Checks every placement with the camera and corrects it
@@ -33,15 +33,18 @@ Game modules (chess, ...) only see the board state and return a move as a list o
 
 ## Hardware
 
-- 5× Feetech STS3215 serial bus servos (4 joints + gripper), 12 V
-- 3D-printed links (PETG), designed in Fusion 360 – STEP files in [`cad/`](cad/)
-- USB camera on an overhead mount, ArUco markers on the board corners
+- 6× Feetech STS3215 (12 V): base, shoulder (2, belt 1:3), elbow (2, belts 1:1.5), forearm roll
+- 3× Feetech STS3032 (5 V): wrist pitch, wrist roll, gripper (rack and pinion, TPU Fin-Ray fingers)
+- Shafts 8 mm in 608 bearings at shoulder, elbow and wrist; thin-section bearings 6806 / 6804 for forearm and wrist roll
+- 3D-printed parts (PETG + TPU 95A), designed parametrically in Python/CadQuery – sources, STEP, STL and Fusion files in [`cad/`](cad/)
+- USB camera Arducam B0468 on the hand, ArUco markers on the board corners
+- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
 
 ## Repository structure
 
 ```
-cad/        STEP exports of all parts
-docs/       kinematics derivation, measurement logs, design decisions
+cad/        CAD V3.6: python/ (CadQuery sources), step/, stl/, fusion/ (assembly pose), archiv/ (older versions)
+docs/       design history, print and assembly guide, shopping list
 src/arm/    servo interface, inverse kinematics, trajectories
 src/vision/ calibration, board and hand detection
 src/games/  game modules (chess, ...)
