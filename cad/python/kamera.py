@@ -1,0 +1,69 @@
+"""V3.6 Kamera am Handkoerper (Glied 3): Arducam B0468 (IMX323, 83 Grad diagonal, M12, UVC).
+Platine 38 x 38 mm, Lochbild 28 x 28 oder 34 x 34 (wie Vorgaengermodell UB0212, am echten Teil pruefen), Stecker ZHR-4 hinten.
+Die Kamera sitzt hinter dem Rollgelenk: sie nickt mit, rollt aber nicht mit. Blick nach vorn, um CAM_TILT nach unten geneigt,
+sodass die Fingerspitzen am unteren Bildrand liegen. Koordinaten wie hand3 (Glied 3): X zur Greiferspitze, Y Nickachse."""
+import math, cadquery as cq
+from OCP.gp import gp_Trsf, gp_Ax1, gp_Pnt, gp_Dir, gp_Vec
+from params import *
+from arm import box
+import hand3 as h3
+
+BOARD = 38.0
+PITCHES = (28.0, 34.0)
+BOARD_T = 1.6
+BACK = 6.0                  # Bauteile + ZHR-4-Stecker hinter der Platine
+LENS_D, LENS_L = 16.0, 22.0 # M12-Halter + Objektiv (optische Laenge 22 mm laut Datenblatt Vorgaenger)
+STANDOFF = 6.0
+PLATE_T = 3.0
+SEITE = +1                  # +1: oben auf dem Handkoerper (Z+), -1: unten
+CAM_TILT = 8.0              # Grad nach unten (zur Greiferachse hin)
+X_PLATE = 42.0              # Vorderseite der Halterplatte (vor dem Quersteg, ueber dem Rollservo-Dach)
+FOOT = (17.0, 37.5)         # Fussplatte X-Bereich auf dem Handkoerper-Dach
+FOOT_Y = 12.0
+INSERTS = [(18.5, 8.0), (18.5, -8.0)]    # M3-Einsaetze von oben ins Handkoerper-Dach (Z 24)
+Z_TOP = h3.HZ[1]            # 24
+Z_CAM = Z_TOP + 3.0 + BOARD/2 + 1.0       # Kameramitte ueber dem Dach
+
+def _tilt():
+    t = gp_Trsf()
+    t.SetRotation(gp_Ax1(gp_Pnt(X_PLATE, 0, SEITE*Z_CAM), gp_Dir(0, 1, 0)), math.radians(CAM_TILT)*SEITE)
+    return t
+
+def _mirror(w):
+    return w if SEITE > 0 else w.mirror("XY")
+
+def kamera_dummy():
+    """Platine, Bauteile hinten, Objektiv vorn (Platzhalter)."""
+    x0 = X_PLATE + STANDOFF
+    b = box(x0, x0 + BOARD_T, -BOARD/2, BOARD/2, Z_CAM - BOARD/2, Z_CAM + BOARD/2)
+    b = b.union(box(x0 - BACK + 0.0, x0, -12, 12, Z_CAM - 12, Z_CAM + 12))
+    b = b.union(cq.Workplane("YZ").workplane(offset=x0 + BOARD_T).center(0, Z_CAM).circle(LENS_D/2).extrude(LENS_L))
+    return _mirror(b).val().moved(cq.Location(_tilt()))
+
+def kamera_halter():
+    """Fussplatte auf dem Handkoerper (2x M3x8 in Einsaetze), senkrechte Platte mit Distanzhuelsen fuer M2."""
+    foot = box(FOOT[0], FOOT[1], -FOOT_Y, FOOT_Y, Z_TOP, Z_TOP + PLATE_T).edges("|Z").fillet(3)
+    plate = box(X_PLATE - PLATE_T, X_PLATE, -BOARD/2, BOARD/2, Z_TOP, Z_CAM + BOARD/2).edges("|X").fillet(3)
+    gusset = (cq.Workplane("XZ").polyline([(INSERTS[0][0] + 3.5, Z_TOP + PLATE_T), (X_PLATE - PLATE_T, Z_TOP + PLATE_T),
+                                           (X_PLATE - PLATE_T, Z_TOP + PLATE_T + 12)]).close().extrude(2.0, both=True))
+    h = foot.union(gusset.translate((0, 10, 0))).union(gusset.translate((0, -10, 0)))
+    # Platte und Distanzhuelsen werden mit der Kamera geneigt
+    pts = [(sy*p/2, Z_CAM + sz*p/2) for p in PITCHES for sy in (1, -1) for sz in (1, -1)]
+    so = None
+    for y, z in pts:
+        c = cq.Workplane("YZ").workplane(offset=X_PLATE).center(y, z).circle(2.5).extrude(STANDOFF)
+        so = c if so is None else so.union(c)
+    tilted = plate.union(so)
+    tilted = tilted.cut(cq.Workplane("YZ").workplane(offset=X_PLATE - PLATE_T - 1).pushPoints(pts).circle((M2_CLEAR - 0.4 + HOLE_COMP)/2).extrude(PLATE_T + STANDOFF + 2))
+    tilted = tilted.cut(box(X_PLATE - PLATE_T - 1, X_PLATE + 1, -5, 5, Z_CAM - 14, Z_CAM - 4))        # Kabeldurchlass ZHR-4
+    tilted = tilted.val().moved(cq.Location(_tilt()))
+    h = h.union(cq.Workplane().add(tilted))
+    h = h.cut(cq.Workplane("XY").workplane(offset=Z_TOP - 1).pushPoints(INSERTS).circle(M3_CLEAR/2).extrude(PLATE_T + 2))
+    # Kopf M3x8 (ISO 4762) liegt oben auf der 3-mm-Fussplatte auf, Rippen beginnen erst hinter dem Kopf
+    # alles unterhalb des Dachs abschneiden (der geneigte Fuss der Platte darf nicht in den Handkoerper ragen)
+    h = h.intersect(box(-50, 150, -50, 50, Z_TOP, 200))
+    return _mirror(h)
+
+def hand_einsaetze():
+    """Bohrungen fuer die Einsaetze im Handkoerper-Dach (werden in hand_koerper geschnitten)."""
+    return _mirror(cq.Workplane("XY").workplane(offset=Z_TOP - INSERT_DEPTH + 0.5).pushPoints(INSERTS).circle(INSERT_HOLE/2).extrude(INSERT_DEPTH))
