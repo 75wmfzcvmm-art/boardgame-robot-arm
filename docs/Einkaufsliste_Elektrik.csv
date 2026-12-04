@@ -1,0 +1,29 @@
+Gekauft;Artikel;Menge;Preis ca. (EUR);Bereich;Wofür;Suchbegriff;Hinweis
+nein;12-V-Netzteil, 5 A (60 W), Hohlstecker 5,5×2,1;1;15;Strom;Versorgung aller Servos;Mean Well GST60A12-P1J (Conrad);Stecker muss zur Einbaubuchse passen
+nein;DC-Einbaubuchse 5,5×2,1 mit M8-Gewinde;1;2;Strom;Netzanschluss hinten in der Basis;DC Einbaubuchse 5.5x2.1 M8;
+nein;Elko 1000 µF / 25 V;1;1;Strom;Puffer am 12-V-Eingang;Elko 1000uF 25V;Polung beachten
+nein;Step-Down Mini560 Pro, 5 V fest, 5 A;1;3;Strom;5 V für die drei STS3032 im Unterarm;Mini560 Pro 5V;STS3032 zulässig 4,8–6 V
+nein;Wippschalter rund, Einbau-Ø 20 mm;1;3;Strom;Ein/Aus an der Basis;Wippschalter rund 20mm;
+ja;Bus-Servo-Treiber mit USB;1;10;Steuerung;PC ↔ Servobus;Waveshare Bus Servo Adapter (A);
+ja;Silikonlitze 22 AWG rot, 5 m;1;1.79;Kabel;Versorgung;UL3239 22AWG rot;
+ja;Silikonlitze 22 AWG schwarz, 5 m;1;1.79;Kabel;Masse;UL3239 22AWG schwarz;
+ja;Silikonlitze 22 AWG weiß, 5 m;1;1.79;Kabel;Daten;UL3239 22AWG weiss;
+ja;5264-Stecker 3-polig mit 10-cm-Kabel, 10 Stück;2;4.29;Kabel;Enden der 7 Buskabel;Micro 5264 single head 3P 10cm;Raster 2,5 mm
+nein;Lötzinn bleifrei 0,8 mm;1;5;Werkzeug;Stecker an Litze;Lötzinn 0,8mm;
+ja;Schrumpfschlauch-Set;1;5;Kleinteile;Lötstellen isolieren;;
+ja;Kabelbinder 2,5 mm;1;3;Kleinteile;Kabel im Arm fixieren;;
+ja;Senkschraube M2×6 DIN 965;4;0.1;Basis;Basisservo unter dem Deck;;
+ja;Zylinderschraube M3×16 ISO 4762;4;0.1;Basis;Grundplatte aufs Basishorn;;
+ja;Senkschraube M3×8 ISO 10642;3;0.1;Basis;Bodendeckel;;
+ja;Zylinderschraube M3×6 ISO 4762;4;0.1;Basis;Servotreiber;;
+ja;Gewindeeinsatz M3 (zusätzlich);7;0.15;Basis;Bodendeckel, Treiber;;Bohrung 4,0 mm
+ja;Holzschraube 4×20;3;0.1;Basis;Basis festschrauben;;Ohne Festschrauben kippt der Arm
+nein;Lochrasterplatine 2,54 mm;1;3;Kabel;Verteiler STS3032;;
+nein;Stiftleiste 2,54 mm, 40-polig;1;1;Kabel;Verteiler;;
+nein;USB-Kamera Arducam B0468 (IMX323);1;37;Kamera;oben auf dem Handkörper;Arducam B0468;39,99 USD + Versand
+nein;USB-2.0-Kabel USB-A, 3 m;1;6;Kamera;Verlängerung Kamerakabel;;im Roboter ca. 1,5 m
+nein;Zylinderschraube M2×12 + Mutter M2;4;0.15;Kamera;Platine auf den Halter;;
+nein;Zylinderschraube M3×8 + Gewindeeinsatz M3;2;0.25;Kamera;Halter auf den Handkörper;;
+nein;Zylinderschraube M3×45 ISO 4762;2;0.2;Mechanik;Quersteg Unterarm;;neu V3.6
+nein;Senk-Holzschraube 4×16;6;0.05;Mechanik;Brettanschläge T0-4;;
+nein;Zylinderschraube M3×35 ISO 4762;2;0.2;Mechanik;Schulterhaube T5-1;;neu V3.6

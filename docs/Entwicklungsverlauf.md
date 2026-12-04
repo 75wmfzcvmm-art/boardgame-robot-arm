@@ -1,0 +1,59 @@
+# Entwicklungsverlauf Brettspiel-Roboter
+
+Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version stehen in [`cad/README.md`](../cad/README.md), die Bauanleitung in [`Druck-und-Montageanleitung.md`](Druck-und-Montageanleitung.md).
+
+## Ausgangslage und Grundentscheidungen (Oktober 2026)
+
+- Eigener Arm statt fertigem Bausatz (z. B. SO-101): selbst konstruieren ist Teil des Projekts.
+- Antrieb mit Feetech-Busservos: 6× STS3215 (12-V-Variante) sind vorhanden.
+- Schachbrett in Turniergröße (Feld 55 mm, König 95 mm), Drehteller als Basis, Riemenuntersetzung an der Schulter.
+- 20 Kugellager 608ZZ vorhanden, daher Wellen 8 mm in 608 an Schulter und Ellbogen.
+- Drucker: Elegoo Centauri Carbon (256 × 256 × 256 mm), Material PETG, Finger und Manschette TPU 95A.
+
+## Versionen
+
+| Version | Datum | Wesentliche Änderungen |
+|---|---|---|
+| V1 | Okt./Nov. 2026 | erste Schulter: Grundplatte, Wangen, Servohalter, GT2-Scheiben (`cad/archiv/V1_Schulter`) |
+| V3.1 | Nov. 2026 | Unterarm mit Drehachse 4 (6806), Handgelenk Nicken/Rollen mit STS3032 |
+| V3.2 | Nov. 2026 | Ellbogen wie die Schulter: Welle 8 × 80 in 2× 608, zwei Servos über GT2-Riemen 40:60. Nicken auf Stift 8 × 16 im 608, Rollen im 6804. Alurohr entfällt, Oberarmschalen tragen selbst |
+| V3.3 | 30.11.2026 | Parallelgreifer mit Ritzel m1 z24 und zwei Zahnstangen, Fin-Ray-Finger aus TPU, kompaktes Greifergehäuse (`cad/archiv/V3.3`) |
+| V3.4 | 1.12.2026 | neue hohle Basis (kopfüber gedruckt), Bodendeckel mit Platz für den Servotreiber, Grundplatte mit Nabe aufs Basishorn (`cad/archiv/V3.4`) |
+| V3.5 | 1.–2.12.2026 | Kabelplan K1–K7 und S5–S7 kollisionsfrei, Basis 12 mm höher, Steckerfenster, Druckprüfung aller Teile (Lage, Überhänge, Stützen), TPU-Manschette am Sockel |
+| V3.6 | 2.–4.12.2026 | Kamera am Handkörper, Gesamtprüfung mit Korrekturen, Passungstest, Brettanschläge, runde Schulterhaube |
+
+## Entscheidungen und warum
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Steuerung | über den Laptop, Bus-Servo-Adapter per USB | keine eigene Steuerplatine nötig |
+| Buskabel | vorgecrimpte 5264-Pigtails (3-polig, 2,5 mm) an Silikonlitze 22 AWG gelötet | kein Crimpwerkzeug nötig; JST-SM und das Crimpset SN2549 passten nicht |
+| Spannung STS3032 | Mini560 Pro, 5 V fest | 3 € statt ca. 55 € für den Pololu D36V50F6 (der zuerst genannte Preis von 22 € war ein Fehler). STS3032 läuft mit 4,8–6 V, bei 5 V ca. 15–20 % weniger Moment |
+| Netzteil | Mean Well GST60A12-P1J (12 V, 5 A), bei Conrad | Markennetzteil aus deutschem Handel statt AliExpress |
+| Abdeckungen | keine Schulterverkleidung; Sockel oben mit TPU-Manschette (Dehnsitz) | Schulter bleibt zugänglich, Drehteller verdeckt |
+| Harmonic Drive | nicht übernommen | aktuelles Riemenkonzept hat genug Reserve, Harmonic Drive wäre aufwendiger und teurer |
+| Kamera | Arducam B0468 (IMX323, UVC) oben auf dem Handkörper, 8° geneigt | Kamera am Arm statt fest über dem Brett, damit der Roboter mit jedem Spiel funktioniert. Bei 8° liegen Finger und Figur im unteren Bildviertel |
+| Greiferkennung | Last- und Positionswert des Greiferservos auslesen | Piezo misst nur Änderungen und eignet sich nicht für statisches Halten; FSR wäre die Alternative |
+| Zweiter Ellbogenservo | bleibt | rechnerisch reicht einer (5,5 kg·cm), die Servos sind aber vorhanden und geben Reserve beim Beschleunigen |
+| Gewindeeinsätze | Bohrung 4,0 mm | Test 4.12.: 3,8/4,0/4,2 passen alle, 4,0 ist die übliche Herstellerempfehlung und schont dünne Wände |
+
+## Gesamtprüfung V3.6 (2.12.2026)
+
+- **Momente** (mit Kamera, 15 g angenommen): Schulter 29,0 kg·cm (4,8 je Servo), Ellbogen 8,3 (2,8 je Servo), Nicken 1,32 nur beim Seitgriff. Knappster Punkt bleibt der Nickservo: STS3032 hat 1,5 kg·cm Nennmoment bei 6 V, bei 5 V grob 1,25. Standard ist deshalb der Griff von oben.
+- **Kollisionen**: alle Prüfposen von oben, Seitgriff e5/e6/h8, Unterarm 90° frei. Kamera in 132 Posen frei, alle Kabel frei.
+- **Korrigierte Fehler**:
+  - T3-1: Senkung für M3×20 hatte den 6,6 mm breiten Quersteg fast ausgehöhlt (0,05 mm Restwand), jetzt M3×45 mit Kopf in der Wange.
+  - T3-3: 0,75-mm-Stege neben dem Nickservo und 0,2-mm-Haut unter der Fase.
+  - T5-4: 0,3 mm Wand neben dem M3-Loch in den Laschen.
+  - T5-1: 0,6-mm-Steg an der Riemenöffnung; Befestigung über dünne Laschen ersetzt durch Säulen mit M3×35; Umriss rund (r 70) statt rechteckig.
+  - T4-5: 0,7 mm Wand zum Lagersitz, jetzt 0,9 mm.
+  - T4-9: Senkung ging durch die ganze Fußplatte.
+  - Kamera-USB-Kabel lief durch Wandler, Wange und Treiber, neu geführt (1,52 m im Roboter).
+
+## Offene Punkte
+
+- [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
+- [ ] Passungstest: Lagersitze 6806/6804, Wellen- und Stiftbohrung auswerten (Gewindeeinsätze erledigt)
+- [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
+- [ ] Lochbild der unteren Drehtellerplatte prüfen
+- [ ] STS3032 und STS3215 gemeinsam an einem Bus testen
