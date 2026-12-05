@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roboter spielt Carlsen–Nakamura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Werkstattbericht eines Robotik-Projekts, sachlich und stolz.
+   IDEA: Prüfstand-Monitor – die Simulation, mit der man den echten Arm abnimmt.
+   PICTURE: der 3D-Arm über dem Turnierbrett, spielt jede geplante Pose ab.
+   COLOUR and TYPE: PETG-Orange des Arms aus dem CAD, Graphit, helles Labor-Weiß; Archivo + IBM Plex.
+   LAYOUT: große Bühne mit Zugliste rechts, Steuerleiste darunter, dann Kennzahlen und Methode. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#141516);--panel:light-dark(#ffffff,#1d1f21);--ink:light-dark(#18191b,#ecebe7);--mute:light-dark(#5d6166,#a2a6ab);--line:light-dark(#dcd8d0,#2e3134);--acc:#e8711a;--acc2:light-dark(#2f5f8a,#7fb0dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.band{padding-bottom:12px}
+h1{font-size:clamp(30px,4.4vw,50px)}
+.sub{color:var(--mute);margin:8px 0 0;max-width:70ch}
+.sub b{color:var(--ink);font-weight:500}
+</style>
+<header class="band"><div class="wrap">
+  <h1>Der Roboter spielt Carlsen&nbsp;–&nbsp;Nakamura nach</h1>
+  <p class="sub"><b>3|0 Thursday, 3. Dezember 2026, Runde 8 · 1-0 nach 40 Zügen.</b> Jede Pose, die du hier siehst, hat der Bahnplaner berechnet und auf Kollisionen geprüft. Dieselben Daten schickt die Software später im 50-Hz-Takt an die Servos.</p>
+</div></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.view{position:relative;height:min(68vh,640px);min-height:360px;background:radial-gradient(ellipse at 50% 30%,light-dark(#ffffff,#25282b),light-dark(#e4e0d8,#101112));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:8px 16px;pointer-events:none;align-items:baseline}
+.mv{font:800 clamp(24px,3vw,34px)/1 Archivo,sans-serif}
+.ph{font:500 14px "IBM Plex Mono",monospace;color:var(--mute)}
+.clr{position:absolute;left:14px;bottom:12px;font:500 13px "IBM Plex Mono",monospace;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:6px;border:1px solid var(--line)}
+.clr i{font-style:normal;color:var(--acc)}
+.load{position:absolute;inset:0;display:grid;place-items:center;font:500 15px "IBM Plex Mono",monospace;color:var(--mute)}
+.cams{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:min(68vh,640px);min-height:360px;overflow:auto;padding:6px}
+.list ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:2.6em 1fr 1fr;font:500 14px "IBM Plex Mono",monospace}
+.list li{display:contents}
+.list .n{color:var(--mute);padding:7px 0 7px 6px}
+.list button{all:unset;cursor:pointer;padding:7px 8px;border-radius:5px;min-height:20px}
+.list button:hover{background:var(--line)}
+.list button:focus-visible{outline:2px solid var(--acc2)}
+.list button.on{background:var(--acc);color:#fff}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.list{height:auto;max-height:260px}}
+@media(max-width:600px){.clr{bottom:56px;right:12px;font-size:12px}.view{height:62vh}}
+</style>
+<section class="stage">
+  <div class="view" id="view">
+    <div class="load" id="load">Lade Bahndaten …</div>
+    <div class="hud"><span class="mv" id="mv">Startaufstellung</span><span class="ph" id="ph"></span></div>
+    <div class="clr" id="clr">Kleinster Abstand in diesem Schritt: <i>–</i></div>
+    <div class="cams">
+      <button class="btn sm" data-cam="robot">Hinter dem Arm</button>
+      <button class="btn sm" data-cam="side">Seite</button>
+      <button class="btn sm" data-cam="top">Oben</button>
+    </div>
+  </div>
+  <nav class="list" aria-label="Züge"><ol id="moves"></ol></nav>
+</section>
+
+<style>
+.ctl{max-width:1240px;margin:12px auto 0;padding:0 max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.btn{font:500 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;min-width:110px;font-weight:500}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.seek{flex:1 1 280px;accent-color:var(--acc);height:44px}
+.time{font:500 14px "IBM Plex Mono",monospace;white-space:nowrap;color:var(--mute)}
+select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px}
+label.tg{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+</style>
+<div class="ctl">
+  <button class="btn pri" id="play">▶ Abspielen</button>
+  <button class="btn" id="prev" aria-label="Vorheriger Halbzug">◀ Zug</button>
+  <button class="btn" id="next" aria-label="Nächster Halbzug">Zug ▶</button>
+  <input class="seek" id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Zeitachse">
+  <span class="time" id="time">0:00 / 0:00</span>
+  <select id="speed" aria-label="Geschwindigkeit"><option value="1">1× Echtzeit</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option></select>
+  <label class="tg"><input type="checkbox" id="hull"> Hüllkörper der Kollisionsprüfung</label>
+</div>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;margin-top:8px}
+.fact b{display:block;font:800 clamp(30px,3.6vw,42px)/1 Archivo,sans-serif;color:var(--acc)}
+.fact span{color:var(--mute);font-size:15px}
+h2{font-size:clamp(24px,2.6vw,32px);margin:34px 0 12px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 28px;margin:0;padding:0;list-style:none;counter-reset:s}
+.how li{border-top:2px solid var(--ink);padding-top:10px}
+.how strong{font-family:Archivo,sans-serif;font-size:18px;display:block;margin-bottom:4px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:6px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--mute);font-size:14px;margin-top:14px}
+footer{color:var(--mute);font-size:14px}
+</style>
+<section class="band"><div class="wrap">
+  <div class="facts" id="facts"></div>
+  <h2>So vermeidet der Planer Kollisionen</h2>
+  <ul class="how">
+    <li><strong>Greifen nur von oben, nah an der Spitze</strong>Das Greifergehäuse beginnt 18,4 mm über dem Greifpunkt. Darum greift der Arm jede Figur 15 mm unter ihrer Spitze, sonst stieße sie oben an.</li>
+    <li><strong>Freieste Fingerrichtung</strong>Vor jedem Griff testet der Planer zwölf Drehlagen des Greifers und nimmt die mit dem größten Abstand der Finger zu den Nachbarfiguren. Springer greift er quer zum Kopf.</li>
+    <li><strong>Transporthöhe aus dem Korridor</strong>Er sucht die höchste Figur im Streifen zwischen Start und Ziel und hebt die Unterkante der getragenen Figur 12&nbsp;mm darüber. Ist das zu knapp, plant er 20&nbsp;mm höher neu.</li>
+    <li><strong>Jede Pose geprüft</strong>Arm, Hand und Finger sind Kapseln, die Figuren zwei Zylinder (Fuß und Körper). Alle 20&nbsp;ms der Bahn wird der Abstand zu Brett und Figuren gerechnet, auch für die Figur im Greifer.</li>
+    <li><strong>Ruckfrei</strong>Jedes Teilstück folgt einem Verlauf fünfter Ordnung: Geschwindigkeit und Beschleunigung sind am Anfang und Ende null. Die letzten 25&nbsp;mm vor dem Brett fährt der Arm langsam.</li>
+    <li><strong>Sonderzüge</strong>Beim Schlagen kommt zuerst die geschlagene Figur in die Ablage. Bei der Rochade setzt er erst den König, dann den Turm. En passant und Umwandlung (mit Reservedame) sind ebenfalls eingebaut.</li>
+  </ul>
+  <h2>Gelenke über die ganze Partie</h2>
+  <div class="tbl"><table id="joints"><thead><tr><th>Gelenk</th><th class="r">von</th><th class="r">bis</th><th class="r">max. Tempo</th><th class="r">Grenze</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Maße aus CAD V3.6 (params.py, greifer2.py). Figurenmaße sind typische Werte eines Turniersatzes mit 95-mm-König und werden am echten Satz nachgemessen. Die Ablagen links und rechts nehmen geschlagene Figuren und je eine Reservedame auf.</p>
+</div></section>
+<footer class="band"><div class="wrap">Code: <a href="https://github.com/75wmfzcvmm-art/boardgame-robot-arm">boardgame-robot-arm</a>, Branch feature/schach-replay · Partie: <a href="https://www.chess.com/game/live/188657176682">chess.com</a></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const D2R = Math.PI / 1800; // Daten in 0,1 Grad
+let D = null, G = null, T = 0, playing = false, speed = 4, lastTs = 0;
+
+// ------------------------------------------------------------ Szene
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38, 1, 5, 6000);
+cam.up.set(0, 0, 1);
+const ctrl = new THREE.OrbitControls(cam, renderer.domElement);
+ctrl.enableDamping = true;
+const CAMS = {robot: [[-360, 520, 620], [330, 0, -30]], side: [[330, -1150, 430], [300, 0, 40]], top: [[330, 1, 1250], [330, 0, -45]]};
+function setCam(k) { const [p, t] = CAMS[k]; cam.position.set(...p); ctrl.target.set(...t); ctrl.update(); }
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8170, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(-300, 500, 900); sun.target.position.set(330, 0, 0);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -700, right: 700, top: 700, bottom: -700, near: 100, far: 2500});
+scene.add(sun, sun.target);
+
+const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0.05});
+const M = {orange: mat(0xe8711a), dark: mat(0x2f3338), steel: mat(0x6b8fb2), alu: mat(0xb9bec4),
+  white: mat(0xeee5cf), black: mat(0x2b2724), light: mat(0xe9d3ad), darkSq: mat(0x9a6b45), frame: mat(0x5a3b26),
+  table: mat(0xcfc8bb), felt: mat(0x3d4a40)};
+const hullMat = new THREE.MeshBasicMaterial({color: 0x2f8fff, transparent: true, opacity: 0.22, depthWrite: false});
+const hulls = [];
+function mesh(geo, m, shadow = true) { const o = new THREE.Mesh(geo, m); o.castShadow = shadow; o.receiveShadow = true; return o; }
+// Quader zwischen zwei Punkten: X-Achse = side, Y-Achse = a->b
+const Yax = new THREE.Vector3();
+function between(o, a, b, side) {
+  const dir = new THREE.Vector3().subVectors(b, a); const len = dir.length(); dir.normalize();
+  const x = side.clone().sub(dir.clone().multiplyScalar(side.dot(dir))).normalize();
+  const z = new THREE.Vector3().crossVectors(x, dir);
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
+  o.position.copy(a).add(b).multiplyScalar(0.5); o.scale.y = len;
+}
+
+function buildWorld() {
+  const g = D.geom, S = g.square, bz = g.board_z;
+  const table = mesh(new THREE.BoxGeometry(1700, 1500, 20), M.table, false);
+  table.position.set(250, 0, bz - 30); scene.add(table);
+  const frame = mesh(new THREE.BoxGeometry(8 * S + 50, 8 * S + 50, 20), M.frame);
+  frame.position.set(g.edge_x + 4 * S, 0, bz - 10.5); scene.add(frame);
+  for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+    const q = mesh(new THREE.BoxGeometry(S, S, 1), (f + r) % 2 ? M.light : M.darkSq, false);
+    q.position.set(g.edge_x + (r + 0.5) * S, (3.5 - f) * S, bz - 0.5); scene.add(q);
+  }
+  for (const s of [1, -1]) { // Ablagen
+    const mt = mesh(new THREE.BoxGeometry(400, 235, 3), M.felt, false);
+    mt.position.set(g.edge_x + 210, s * 362, bz - 1.5); scene.add(mt);
+  }
+  // Basis (feststehend)
+  const base = mesh(new THREE.CylinderGeometry(70, 76, -bz + 20, 48), M.dark);
+  base.rotation.x = Math.PI / 2; base.position.set(0, 0, (bz - 20) / 2); scene.add(base);
+}
+
+function buildArm() {
+  const g = D.geom, A = {};
+  A.yawG = new THREE.Group(); scene.add(A.yawG);
+  const tt = mesh(new THREE.CylinderGeometry(48, 48, 8, 40), M.alu); tt.rotation.x = Math.PI / 2; tt.position.z = 4; A.yawG.add(tt);
+  for (const s of [1, -1]) {
+    const ch = mesh(new THREE.BoxGeometry(100, 10, 110), M.orange); ch.position.set(g.shoulder_r - 10, s * 35, 55); A.yawG.add(ch);
+  }
+  const hub = mesh(new THREE.CylinderGeometry(26, 26, 64, 32), M.alu); hub.position.set(g.shoulder_r, 0, g.shoulder_z); A.yawG.add(hub);
+  const servo = mesh(new THREE.BoxGeometry(130, 50, 30), M.dark); servo.position.set(-10, 0, 25); A.yawG.add(servo);
+  const box = (w, d, m) => { const o = mesh(new THREE.BoxGeometry(w, 1, d), m); scene.add(o); return o; };
+  const cyl = (r, h, m) => { const o = mesh(new THREE.CylinderGeometry(r, r, h, 28), m); scene.add(o); return o; };
+  A.upper = box(52, 34, M.orange); A.fore = box(44, 30, M.orange);
+  A.elbow = cyl(25, 70, M.alu); A.wristJ = cyl(18, 52, M.dark);
+  A.wrist = cyl(20, 1, M.dark); A.housing = box(45, 37, M.steel);
+  A.fA = box(g.finger_depth, g.finger_width, M.black); A.fB = box(g.finger_depth, g.finger_width, M.black);
+  A.cam = box(32, 26, M.dark);
+  // Hüllkörper (wie in collision.py)
+  const caps = (r) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 20, 1, true), hullMat);
+    c.visible = false; scene.add(c); hulls.push(c); return c; };
+  A.hU = caps(42); A.hF = caps(36); A.hW = caps(28);
+  A.hH = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 1, 28), hullMat); A.hH.visible = false; scene.add(A.hH); hulls.push(A.hH);
+  return A;
+}
+
+// ------------------------------------------------------------ Figuren (gedrechselte Profile, Z nach oben)
+const PROF = {
+  p: [[1, 0], [1, .07], [.82, .12], [.56, .2], [.38, .55], [.62, .6], [.36, .64], [.5, .72], [.56, .82], [.48, .92], [.28, .98], [0, 1]],
+  r: [[1, 0], [1, .08], [.85, .13], [.72, .2], [.64, .72], [.8, .76], [.82, .9], [.82, 1], [.55, 1], [.55, .93], [0, .93]],
+  n: [[1, 0], [1, .08], [.85, .14], [.7, .22], [.58, .4], [.62, .45], [0, .45]],
+  b: [[1, 0], [1, .07], [.82, .12], [.52, .2], [.34, .55], [.56, .6], [.32, .64], [.46, .74], [.48, .84], [.34, .94], [.12, .97], [.14, 1], [0, 1]],
+  q: [[1, 0], [1, .07], [.84, .12], [.55, .2], [.32, .6], [.58, .65], [.34, .7], [.44, .8], [.6, .92], [.4, .93], [.18, .96], [.14, 1], [0, 1]],
+  k: [[1, 0], [1, .07], [.84, .12], [.55, .2], [.32, .6], [.58, .65], [.34, .7], [.42, .8], [.56, .88], [.4, .9], [.24, .9], [0, .9]],
+};
+function pieceMesh(it) {
+  const grp = new THREE.Group(), m = it.white ? M.white : M.black;
+  const pts = PROF[it.type].map(([r, h]) => new THREE.Vector2(Math.max(r * it.r, 0.01), h * it.h));
+  const lathe = mesh(new THREE.LatheGeometry(pts, 32), m); lathe.rotation.x = Math.PI / 2; grp.add(lathe);
+  if (it.type === 'n') { // Kopf schaut in Richtung Gegner
+    const head = mesh(new THREE.BoxGeometry(34, 18, 30), m); head.position.set(it.white ? 4 : -4, 0, it.h * .7);
+    head.rotation.y = it.white ? -0.5 : 0.5; grp.add(head);
+    const neck = mesh(new THREE.BoxGeometry(18, 17, it.h * .45), m); neck.position.set(0, 0, it.h * .55); grp.add(neck);
+  }
+  if (it.type === 'k') {
+    const v = mesh(new THREE.BoxGeometry(5, 5, 16), m); v.position.z = it.h * .9 + 8; grp.add(v);
+    const h = mesh(new THREE.BoxGeometry(13, 5, 5), m); h.position.z = it.h * .9 + 10; grp.add(h);
+  }
+  // Hülle aus zwei Zylindern: Fuß (30 % Höhe) und Körper
+  const footH = .3 * it.h, bodyR = Math.max(it.grasp_d / 2 + 3, .6 * it.r);
+  for (const [r, z0, z1] of [[it.r, 0, footH], [bodyR, footH, it.h]]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, z1 - z0, 24), hullMat);
+    c.rotation.x = Math.PI / 2; c.position.z = (z0 + z1) / 2; c.visible = false; grp.add(c); hulls.push(c);
+  }
+  scene.add(grp); return grp;
+}
+
+// ------------------------------------------------------------ Kinematik (identisch zu kinematics.py)
+function fk(q) {
+  const g = G, [yaw, t1, e, p, roll] = q, t2 = t1 + e, tg = t2 + p;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const W = (r, z) => new THREE.Vector3(r * cy, r * sy, z);
+  const er = g.shoulder_r + g.l1 * Math.cos(t1), ez = g.shoulder_z + g.l1 * Math.sin(t1);
+  const wr = er + g.l2 * Math.cos(t2), wz = ez + g.l2 * Math.sin(t2);
+  const lh = g.l_grip - g.housing_above_grip;
+  const tool = new THREE.Vector3(Math.cos(tg) * cy, Math.cos(tg) * sy, Math.sin(tg));
+  const side = new THREE.Vector3(-sy, cy, 0), up = new THREE.Vector3().crossVectors(tool, side);
+  const close = side.clone().multiplyScalar(Math.cos(roll)).add(up.multiplyScalar(Math.sin(roll)));
+  return {yaw, side: side, tool, close, shoulder: W(g.shoulder_r, g.shoulder_z), elbow: W(er, ez), wrist: W(wr, wz),
+    hand: W(wr + lh * Math.cos(tg), wz + lh * Math.sin(tg)),
+    top: W(wr + (lh - g.housing_h) * Math.cos(tg), wz + (lh - g.housing_h) * Math.sin(tg)),
+    grip: W(wr + g.l_grip * Math.cos(tg), wz + g.l_grip * Math.sin(tg))};
+}
+
+let A = null, pieces = {}, attachPos = [];
+function frameAt(t) {
+  const ts = D.t; let lo = 0, hi = ts.length - 1;
+  if (t <= 0) return [0, 0, 0]; if (t >= ts[hi]) return [hi, hi, 0];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ts[m] <= t) lo = m; else hi = m; }
+  return [lo, hi, (t - ts[lo]) / (ts[hi] - ts[lo])];
+}
+function stateAt(t) {
+  const [a, b, f] = frameAt(t), qa = D.q[a], qb = D.q[b];
+  return {q: qa.map((v, i) => (v + (qb[i] - v) * f) * D2R), grip: D.grip[a] + (D.grip[b] - D.grip[a]) * f, i: f < .5 ? a : b};
+}
+
+function poseArm(s) {
+  const k = fk(s.q), side = k.side;
+  A.yawG.rotation.z = k.yaw;
+  between(A.upper, k.shoulder, k.elbow, side); between(A.fore, k.elbow, k.wrist, side);
+  for (const [o, p] of [[A.elbow, k.elbow], [A.wristJ, k.wrist]]) { o.position.copy(p); o.quaternion.setFromUnitVectors(Yax.set(0, 1, 0), side); }
+  between(A.wrist, k.wrist, k.top, side);
+  between(A.housing, k.top, k.hand, k.close);
+  const camA = k.top.clone().add(k.hand).multiplyScalar(.5).add(side.clone().cross(k.tool).multiplyScalar(-30));
+  between(A.cam, camA.clone().addScaledVector(k.tool, -14), camA.clone().addScaledVector(k.tool, 14), k.close);
+  for (const [o, sg] of [[A.fA, 1], [A.fB, -1]]) {
+    const off = k.close.clone().multiplyScalar(sg * (s.grip + G.finger_depth / 2));
+    between(o, k.hand.clone().add(off), k.grip.clone().add(off).addScaledVector(k.tool, G.finger_below), k.close);
+  }
+  between(A.hU, k.shoulder, k.elbow, side); between(A.hF, k.elbow, k.wrist, side); between(A.hW, k.wrist, k.top, side);
+  A.hH.position.copy(k.top).add(k.hand).multiplyScalar(.5); A.hH.rotation.x = Math.PI / 2; A.hH.scale.y = k.top.distanceTo(k.hand);
+  return k;
+}
+
+function placePieces(t, k) {
+  const held = {}, pos = {};
+  for (const it of D.items) pos[it.id] = [it.x, it.y];
+  D.events.forEach((e, n) => {
+    if (e[0] > t) return;
+    if (e[1] === 'attach') held[e[2]] = true; else { delete held[e[2]]; pos[e[2]] = attachPos[n]; }
+  });
+  for (const it of D.items) {
+    const o = pieces[it.id];
+    if (held[it.id]) o.position.set(k.grip.x, k.grip.y, k.grip.z - it.grasp_h);
+    else o.position.set(pos[it.id][0], pos[it.id][1], G.board_z);
+  }
+}
+
+// ------------------------------------------------------------ Oberfläche
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let clrMap = {}, curPly = -1;
+function render() {
+  const s = stateAt(T), k = poseArm(s);
+  placePieces(T, k);
+  const lab = D.labels[D.label[s.i]] || '';
+  const parts = lab.split(': ');
+  const pi = D.plies.findIndex(p => T >= p.t0 && T <= p.t1 + 1e-6);
+  $('mv').textContent = pi >= 0 ? D.plies[pi].label : (T > 1 ? 'Partie beendet · 1-0' : 'Startaufstellung');
+  $('ph').textContent = parts.length > 1 ? parts.slice(1).join(' · ') : lab;
+  const c = clrMap[lab];
+  $('clr').innerHTML = c ? `Kleinster Abstand in diesem Schritt: <i>${c[0].toFixed(1)} mm</i> (${esc(c[1])})` : 'Kleinster Abstand in diesem Schritt: <i>–</i>';
+  $('time').textContent = `${fmt(T)} / ${fmt(D.t.at(-1))}`;
+  $('seek').value = Math.round(T / D.t.at(-1) * 1000);
+  if (pi !== curPly) {
+    curPly = pi;
+    document.querySelectorAll('#moves button').forEach((b, i) => b.classList.toggle('on', i === pi));
+    const on = document.querySelector('#moves button.on');
+    if (on && playing) on.scrollIntoView({block: 'nearest'});
+  }
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+
+function loop(ts) {
+  if (playing && D) {
+    T += Math.min(.1, (ts - lastTs) / 1000) * speed;
+    if (T >= D.t.at(-1)) { T = D.t.at(-1); setPlay(false); }
+    render();
+  }
+  lastTs = ts; ctrl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+}
+function setPlay(on) { playing = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Abspielen'; }
+function seekPly(d) {
+  const i = Math.max(0, Math.min(D.plies.length - 1, (curPly < 0 ? (d > 0 ? -1 : 0) : curPly) + d));
+  T = D.plies[i].t0 + .01; render();
+}
+
+function setup(data) {
+  D = data; G = data.geom;
+  buildWorld(); A = buildArm();
+  for (const it of D.items) pieces[it.id] = pieceMesh(it);
+  attachPos = D.events.map(e => { const k = fk(stateAt(e[0]).q); return [k.grip.x, k.grip.y]; });
+  for (const [lab, d, w] of D.min_clear) if (!clrMap[lab] || d < clrMap[lab][0]) clrMap[lab] = [d, w];
+  // Zugliste
+  const rows = [];
+  for (let i = 0; i < D.plies.length; i += 2) {
+    const w = D.plies[i], b = D.plies[i + 1];
+    const san = p => p.label.replace(/^\d+\.+\s*/, '');
+    rows.push(`<li><span class="n">${i / 2 + 1}.</span><button data-i="${i}">${esc(san(w))}</button>${b ? `<button data-i="${i + 1}">${esc(san(b))}</button>` : '<span></span>'}</li>`);
+  }
+  $('moves').innerHTML = rows.join('');
+  $('moves').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { T = D.plies[+b.dataset.i].t0 + .01; render(); } });
+  // Kennzahlen
+  const mc = D.min_clear, fine = ['absenken', 'greifen', 'loslassen', 'absetzen', 'anheben'];
+  const isFine = c => fine.includes(c[0].split(': ').at(-1));
+  const minMove = Math.min(...mc.filter(c => !isFine(c)).map(c => c[1])), minFine = Math.min(...mc.filter(isFine).map(c => c[1]));
+  const caps = D.events.filter(e => e[1] === 'attach').length;
+  $('facts').innerHTML = [
+    [fmt(D.t.at(-1)), 'min Fahrzeit für 79 Halbzüge, im Mittel ' + (D.t.at(-1) / D.plies.length).toFixed(1) + ' s je Halbzug'],
+    [minMove.toFixed(0) + ' mm', 'kleinster Abstand von Arm und getragener Figur beim Fahren'],
+    [minFine.toFixed(0) + ' mm', 'kleinster Abstand der Finger zu Nachbarfiguren beim Greifen'],
+    [String(caps), 'mal greifen und absetzen, Schlagen und Rochade eingerechnet'],
+  ].map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const names = ['Basis', 'Schulter', 'Ellbogen', 'Nicken', 'Rollen'], lim = ['±110°', '12…125°', '−165…−5°', '−150…60°', '±170°'];
+  const lo = [0, 0, 0, 0, 0].map((_, j) => Math.min(...D.q.map(r => r[j])) / 10), hi = [0, 0, 0, 0, 0].map((_, j) => Math.max(...D.q.map(r => r[j])) / 10);
+  const vmax = [0, 0, 0, 0, 0].map((_, j) => { let m = 0; for (let i = 1; i < D.t.length; i++) m = Math.max(m, Math.abs(D.q[i][j] - D.q[i - 1][j]) / 10 / (D.t[i] - D.t[i - 1] || 1)); return m; });
+  $('joints').querySelector('tbody').innerHTML = names.map((n, j) =>
+    `<tr><td>${n}</td><td class="r">${lo[j].toFixed(1)}°</td><td class="r">${hi[j].toFixed(1)}°</td><td class="r">${vmax[j].toFixed(0)}°/s</td><td class="r">${lim[j]}</td></tr>`).join('');
+  $('load').remove(); render();
+}
+
+$('play').onclick = () => { if (!D) return; if (T >= D.t.at(-1)) T = 0; setPlay(!playing); };
+$('prev').onclick = () => D && seekPly(-1);
+$('next').onclick = () => D && seekPly(1);
+$('seek').oninput = e => { if (D) { T = e.target.value / 1000 * D.t.at(-1); render(); } };
+$('speed').onchange = e => speed = +e.target.value;
+$('hull').onchange = e => hulls.forEach(h => h.visible = e.target.checked);
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+addEventListener('keydown', e => {
+  if (!D || e.target.matches('input,select')) return;
+  if (e.key === ' ') { e.preventDefault(); setPlay(!playing); }
+  if (e.key === 'ArrowRight') seekPly(1);
+  if (e.key === 'ArrowLeft') seekPly(-1);
+});
+setCam('robot'); resize(); requestAnimationFrame(loop);
+
+(async () => {
+  try {
+    const r = await fetch('replay_data.json');
+    const rd = r.body.getReader(); const chunks = []; let n = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); n += value.length;
+      $('load').textContent = `Lade Bahndaten … ${(n / 1e6).toFixed(1)} MB`; }
+    const buf = new Uint8Array(n); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+    setup(JSON.parse(new TextDecoder().decode(buf)));
+  } catch (err) { $('load').textContent = 'Bahndaten konnten nicht geladen werden: ' + err.message; }
+})();
+}
+</script>
+</body>
+</html>

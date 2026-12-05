@@ -9,7 +9,8 @@ A self-designed 6-axis robot arm with a parallel gripper that plays board games 
 
 ## What it does
 
-- [ ] Moves chess pieces to any square using analytically derived inverse kinematics
+- [x] Plans collision-free moves to any square using analytically derived inverse kinematics (simulation: full replay of Carlsen–Nakamura, 3 Dec 2026, every pose checked)
+- [ ] Moves chess pieces on the real arm
 - [ ] Detects the human's move with a camera on the arm (ArUco calibration + occupancy change)
 - [ ] Plays complete games against Stockfish, including captures, castling and promotion
 - [ ] Waits until no hand is above the board before moving (MediaPipe Hands)
@@ -49,12 +50,19 @@ src/arm/    servo interface, inverse kinematics, trajectories
 src/vision/ calibration, board and hand detection
 src/games/  game modules (chess, ...)
 tests/      unit tests (e.g. forward(inverse(x)) == x)
+games/      PGN files to replay
+web/        3D replay viewer (replay.html + replay_data.json)
 media/      images and GIFs for this README
 ```
 
 ## Getting started
 
-<!-- TODO: installation and usage once Phase 1 is done -->
+```bash
+pip install -e .[dev] && pytest
+cd src && python -m games.chess.replay ../games/carlsen_nakamura_2026-12-03.pgn --export ../web/replay_data.json
+```
+
+Calibration and running on the real arm (German): [`docs/Software-Anleitung.md`](docs/Software-Anleitung.md)
 
 ## Roadmap
 
