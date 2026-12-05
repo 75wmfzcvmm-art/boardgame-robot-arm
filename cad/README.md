@@ -282,3 +282,7 @@ Wandler: statt Pololu D36V50F6 (ca. 55 €) ein Mini560 Pro mit festen 5 V und 5
 | T4-9 Kamerahalter | Senkung für M3 ging durch die ganze 3-mm-Fußplatte | entfernt, Rippen beginnen hinter dem Schraubenkopf |
 
 Bewusst so gelassen: T4-1 Lagerbord 0,8 mm (nur Anschlag, kaum Axiallast), Zähne der GT2-Scheiben und Finger-Rippen (dünn gewollt), Messerkante an den Kabelfenstern im hinteren Unterarm (Slicer lässt sie weg, keine Funktion). Alle Teile passen auf den Centauri Carbon (größtes Teil 212 × 37 × 45 mm). Gesamt ca. 880 g Filament.
+
+## Bewegliche Fusion-Baugruppe
+
+`fusion/Brettspiel-Roboter_V3.6_beweglich.f3d` in Fusion öffnen (Datei → Öffnen → Von meinem Computer). Der Arm besteht aus 7 starren Gruppen (G0 Basis fest bis G6 Greifer) mit 6 Drehgelenken J1–J6. Greifer mit der Maus ziehen, der Rest folgt. Die Gelenke haben noch keine Anschläge. Kabel sind ausgeblendet (`Kabel_nur_Pose_e4`), weil sie nur für die Ausgangspose stimmen. Neu erzeugen mit `python/export_gelenkig.py`, Gelenkachsen in `fusion/gelenke.json`.
