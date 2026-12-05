@@ -6,6 +6,9 @@
     # am echten Arm (vorher Kalibrierung!), Zug fuer Zug mit Enter
     python -m games.chess.replay games/carlsen_nakamura_2026-12-03.pgn --run --port COM3 --step
 
+    # Trockenlauf ohne Hardware (FakeBus, keine Kalibrierdatei noetig), erste 3 Halbzuege, 20-fach
+    python -m games.chess.replay games/carlsen_nakamura_2026-12-03.pgn --dry-run --step --speed 20 --plies 3
+
 Die Planung dauert einige Minuten (jede Pose wird geprueft). Das Ergebnis wird in
 ``build/<pgn-name>.plan.npz`` zwischengespeichert und beim naechsten Aufruf wiederverwendet.
 """
@@ -146,23 +149,40 @@ def export_web(p: dict, out: Path, fps: int = 25):
     print(f"Animationsdaten: {out} ({out.stat().st_size / 1e6:.1f} MB, {len(idx)} Bilder)")
 
 
-def run_on_arm(p: dict, port: str | None, step: bool, speed: float):
+def run_on_arm(p: dict, port: str | None, step: bool, speed: float,
+               dry_run: bool = False, max_plies: int | None = None) -> dict:
+    """Bahn am Arm abfahren. ``dry_run``: gleicher Ablauf mit ``FakeBus`` statt ``ServoBus``,
+    ohne Pruefung auf die Kalibrierdatei (fehlt sie, gelten die Standardwerte im Speicher;
+    es wird nichts gespeichert), alle Wartezeiten durch ``speed`` geteilt.
+    ``max_plies``: nur die ersten N Halbzuege fahren."""
     from arm.config import Calibration
     from arm.hardware import Arm
-    from arm.servo_bus import ServoBus
     cal = Calibration.load()
-    if not (REPO_ROOT / "config" / "servo_calibration.json").exists():
-        raise SystemExit("Keine Servo-Kalibrierung gefunden - erst `python -m arm.calibrate direction` und `zero`")
-    bus = ServoBus(port or cal.port, cal.baudrate)
+    if dry_run:
+        from arm.servo_bus import FakeBus
+        bus = FakeBus([s.id for s in cal.servos])
+        have_cal = (REPO_ROOT / "config" / "servo_calibration.json").exists()
+        print(f"TROCKENLAUF mit FakeBus - kein Servo wird angesprochen "
+              f"({'Kalibrierdatei' if have_cal else 'ohne Kalibrierung, Standardwerte'}, Tempo x{speed:g})")
+    else:
+        from arm.servo_bus import ServoBus
+        if not (REPO_ROOT / "config" / "servo_calibration.json").exists():
+            raise SystemExit("Keine Servo-Kalibrierung gefunden - erst `python -m arm.calibrate direction` und `zero`")
+        bus = ServoBus(port or cal.port, cal.baudrate)
     arm = Arm(bus, cal)
     t, q, grip = p["t"], p["q"], p["grip"]
-    print("Startaufstellung muss stehen, Reservedamen in der Ablage (siehe Animation).")
-    input("Netzteil an, Not-Aus griffbereit (Netzstecker/Schalter). Enter = Drehmoment ein")
+    plies = p["plies"][:max_plies] if max_plies else p["plies"]
+    t_start = time.perf_counter()
+    if dry_run:
+        print("(Trockenlauf: Startaufstellung, Netzteil und Not-Aus werden nicht abgefragt)")
+    else:
+        print("Startaufstellung muss stehen, Reservedamen in der Ablage (siehe Animation).")
+        input("Netzteil an, Not-Aus griffbereit (Netzstecker/Schalter). Enter = Drehmoment ein")
     arm.enable()
-    arm.move_to(q[0], grip[0], duration=4.0)
+    arm.move_to(q[0], grip[0], duration=4.0 / speed if dry_run else 4.0)
     bounds = [0] + [int(np.searchsorted(t, ply["t1"])) for ply in p["plies"]] + [len(t) - 1]
     try:
-        for k, ply in enumerate(p["plies"]):
+        for k, ply in enumerate(plies):
             a, b = bounds[k], bounds[k + 1] + 1
             if step:
                 input(f"Enter = {ply['label']}")
@@ -170,12 +190,21 @@ def run_on_arm(p: dict, port: str | None, step: bool, speed: float):
                 print(ply["label"])
             tt = (t[a:b] - t[a]) / speed
             arm.play(tt, q[a:b], grip[a:b])
-        arm.play((t[bounds[-2]:] - t[bounds[-2]]) / speed, q[bounds[-2]:], grip[bounds[-2]:])
+        if len(plies) == len(p["plies"]):
+            arm.play((t[bounds[-2]:] - t[bounds[-2]]) / speed, q[bounds[-2]:], grip[bounds[-2]:])
     finally:
         arm.hold()
-        if input("Drehmoment aus? Arm vorher abstuetzen! [j/n] ").lower().startswith("j"):
+        if dry_run:
+            arm.disable()
+        elif input("Drehmoment aus? Arm vorher abstuetzen! [j/n] ").lower().startswith("j"):
             arm.disable()
         bus.close()
+    res = dict(plies=len(plies), seconds=time.perf_counter() - t_start, bus=bus,
+               packets=getattr(bus, "sent", None))
+    if dry_run:
+        print(f"Trockenlauf fertig: {res['plies']} Halbzuege, {res['packets']} Sync-Pakete, "
+              f"{res['seconds']:.1f} s (geplant {t[bounds[len(plies)]] / 60:.1f} min bei Tempo 1)")
+    return res
 
 
 def main(argv=None):
@@ -183,11 +212,15 @@ def main(argv=None):
     ap.add_argument("pgn", type=Path)
     ap.add_argument("--export", type=Path, help="JSON fuer web/replay.html schreiben")
     ap.add_argument("--no-cache", action="store_true")
-    ap.add_argument("--run", action="store_true", help="am echten Arm ausfuehren")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--run", action="store_true", help="am echten Arm ausfuehren")
+    mode.add_argument("--dry-run", action="store_true",
+                      help="wie --run, aber mit FakeBus (keine Hardware, keine Kalibrierdatei noetig)")
     ap.add_argument("--port")
     ap.add_argument("--step", action="store_true", help="vor jedem Halbzug auf Enter warten")
     ap.add_argument("--speed", type=float, default=1.0,
                     help="<1 = langsamer (fuer die ersten Versuche z. B. 0.5); >1 nur nach Tests")
+    ap.add_argument("--plies", type=int, metavar="N", help="nur die ersten N Halbzuege fahren")
     args = ap.parse_args(argv)
     if args.speed > 1.0 and args.run:
         print("Achtung: schneller als geplant - Gelenkgrenzen werden ueberschritten.", file=sys.stderr)
@@ -196,7 +229,9 @@ def main(argv=None):
     if args.export:
         export_web(p, args.export)
     if args.run:
-        run_on_arm(p, args.port, args.step, args.speed)
+        run_on_arm(p, args.port, args.step, args.speed, max_plies=args.plies)
+    elif args.dry_run:
+        run_on_arm(p, args.port, args.step, args.speed, dry_run=True, max_plies=args.plies)
 
 
 if __name__ == "__main__":
