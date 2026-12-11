@@ -62,10 +62,17 @@ Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version st
 - **Prüfung**: 170 Posen (alle 64 Felder in Brett- und Tragehöhe, Extremlagen) ohne Kollision; nur bei 108° Schulter und voll eingeklapptem Ellbogen berührt die Kamera minimal die Kante (außerhalb des Arbeitsbereichs). Beide Hälften lassen sich seitlich kollisionsfrei aufschieben.
 - **Ersetzt**: T5-1 bis T5-4 aus V3.6 (archiviert unter `cad/archiv/V3.6_Schulterhaube`), die 2× M3×35 entfallen.
 
+## Passungen nach Stufentest (11.12.2026)
+
+- Erster Passtest T0-0: alle Bohrungen deutlich zu eng. Danach Stufentest T0-0b (Ringe mit steigendem Durchmesser).
+- **Welle 8 h6 (W)**: 8,30 mm lässt sich von Hand einschieben, ohne Spiel → `SHAFT_HOLE = 8.30` (vorher 8,25). Betrifft T2-1 Oberarm-Nabe und T3-1/T3-2 Unterarm-Wangen.
+- **Stift 8 × 16 (S)**: Presssitz knapp unter dem Schiebesitz → `PIN_HOLE = 8.25` (vorher 8,15). Betrifft T3-3.
+- Offen: Lagersitze 6806/6804 (Lager noch nicht geliefert), M3-Durchgang.
+
 ## Offene Punkte
 
 - [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
-- [ ] Passungstest: Lagersitze 6806/6804, Wellen- und Stiftbohrung auswerten (Gewindeeinsätze erledigt)
+- [ ] Passungstest: Lagersitze 6806/6804 und M3 auswerten (Welle, Stift und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
 - [ ] Lochbild der unteren Drehtellerplatte prüfen
 - [ ] STS3032 und STS3215 gemeinsam an einem Bus testen

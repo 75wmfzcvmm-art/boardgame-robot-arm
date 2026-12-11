@@ -270,7 +270,7 @@ def _wange_scheibe(sg):
     n = n.union(cy(fl/2, SC_Y1 - FLANGE_T, SC_Y1))
     n = n.union(cy(fl/2 - 1.5, SC_Y1, CHEEK_IN + 0.5))                  # Steg zur Wange
     n = n.union(cy(CHEEK_R, CHEEK_IN, CHEEK_OUT))
-    n = n.cut(cy((SHAFT_D + HOLE_COMP)/2, W_OUT - 1, SHAFT_E/2))       # Sackloch fuer die Welle (gedruckt ca. 8,0)
+    n = n.cut(cy(SHAFT_HOLE/2, W_OUT - 1, SHAFT_E/2))                   # Sackloch fuer die Welle, V3.7: Schiebesitz nach Stufentest
     a, b = sorted((sg*(SC_Y0 + FLANGE_T), sg*(CHEEK_IN - 0.5)))
     n = n.cut(cq.Workplane("XZ").workplane(offset=-a).polarArray(11.5, 0, 360, 6).circle(4.2).extrude(-(b - a)))   # Erleichterung
     return n
@@ -356,7 +356,7 @@ def unterarm_vorne():
     rails = rails.union(box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[0], -S.BODY_W/2 - 3.5, -S.BODY_W/2 - 0.5))
     wall = box(P_X - 12, P_X + 6, PIN_WALL[0], PIN_WALL[1], -9, 9)
     wall = wall.union(box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[1], -9, 9).cut(box(bx0 - 1, P_X + 1, P_EAR_Y - 1, PIN_WALL[0] + 0.01, -S.BODY_W/2 - 0.3, S.BODY_W/2 + 0.3)))
-    wall = wall.cut(holes_y([(P_X, 0)], 8.0 + HOLE_COMP - 0.1, PIN_WALL[0] - 1, PIN_WALL[1] + 1))   # Stift 8x16 (Wellenrest) eingepresst
+    wall = wall.cut(holes_y([(P_X, 0)], PIN_HOLE, PIN_WALL[0] - 1, PIN_WALL[1] + 1))   # Stift 8x16 (Wellenrest) eingepresst, V3.7: Presssitz nach Stufentest
     v = v.union(plate).union(rails).union(wall)
     # Fase oben am Traegerende: Freigang fuer den Handkoerper beim Nicken > 95 Grad (waagrechtes Greifen nah am Roboter)
     fase = (cq.Workplane("XZ").polyline([(P_X - 44, 14.5), (P_X - 21, 6.6), (P_X - 21, 30), (P_X - 44, 30)]).close()

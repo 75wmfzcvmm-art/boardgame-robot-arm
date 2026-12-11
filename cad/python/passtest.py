@@ -6,7 +6,7 @@ def passtest():
     L, B, H = 128.0, 58.0, 7.0
     p = cq.Workplane("XY").box(L, B, H, centered=False).edges("|Z").fillet(3)
     holes = [(25, 31, eb.BRG_SEAT, "6806"), (72, 31, h3.RB_SEAT, "6804"),
-             (100, 46, SHAFT_D + HOLE_COMP, "W"), (100, 31, SHAFT_D + HOLE_COMP - 0.1, "S"),
+             (100, 46, SHAFT_HOLE, "W"), (100, 31, PIN_HOLE, "S"),
              (116, 46, INSERT_HOLE - 0.2, "-"), (116, 31, INSERT_HOLE, "o"), (116, 16, INSERT_HOLE + 0.2, "+"),
              (100, 16, M3_CLEAR, "M3")]
     for x, y, d, t in holes:

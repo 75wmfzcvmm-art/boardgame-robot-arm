@@ -8,6 +8,8 @@ import math
 CLEAR = 0.3            # Spiel pro Seite fuer Passungen mit Luft
 BEARING_PRESS = 22.20  # Lagersitz 608: Testdruck 30.11. (Ring 3 = 22,20 sitzt fest, 22,10/22,15 zu eng)
 INSERT_HOLE = 4.0      # Loch fuer M3-Gewindeeinsatz (Aussen 4,5-5); mit Testkoerper pruefen
+SHAFT_HOLE = 8.30      # Welle 8 h6 im Druckteil, Schiebesitz (Stufentest 11.12.: 8,30 laesst sich von Hand einschieben, 8,25 zu eng)
+PIN_HOLE = 8.25        # Stift 8 x 16 eingepresst, Presssitz knapp unter dem Schiebesitz (8,15 war zu eng)
 HOLE_COMP = 0.25       # Testdruck 30.11.: Bohrungen kommen ca. 0,25-0,35 mm zu klein, Passbohrungen werden um diesen Wert groesser gezeichnet
 INSERT_DEPTH = 6.0
 # Durchgangsloecher ISO 273 Reihe "mittel"; Senkungen fuer Zylinderschrauben ISO 4762 nach DIN 974-1
