@@ -50,6 +50,18 @@ Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version st
   - T4-9: Senkung ging durch die ganze Fußplatte.
   - Kamera-USB-Kabel lief durch Wandler, Wange und Treiber, neu geführt (1,52 m im Roboter).
 
+## V3.7: Schultergehäuse (8.–9.12.2026)
+
+- **Anlass**: Riemenscheiben, Nabe und Servos der Schulter lagen offen; Haube, Wangendeckel und Frontabdeckung waren drei verschiedene Formen.
+- **Erster Versuch verworfen**: Kappe als Ring R 46 um die Schulterachse, an die Wangendeckel angeformt. Sah unruhig aus (Ring, Deckel und Haube passten optisch nicht zusammen).
+- **Lösung**: ein Gehäuse aus zwei Halbschalen, Trennung in der Mitte wie bei den Oberarmschalen.
+  - Seitenansicht: oben R 48 um die Schulterachse, hinten schräg abfallend; Draufsicht: Kreis R 70 um die Basisachse; Seiten eben bei ±47,5 (bündig mit der Grundplatte).
+  - Kanten R 7, Wand überall 2,2 mm (Innenform per 3D-Offset aus derselben Kernform, deshalb auch in den Rundungen gleich dick).
+  - Armschlitz ±19,6 mm breit, radial geschnitten (keine Messerkanten), gibt die Schulter von etwa 12° bis 108° frei. Arbeitsbereich inkl. Tragehöhe: 18,6° bis 101,6°.
+  - Befestigung: je Hälfte 2× M3×10 in die vorhandenen Einsätze außen an den Wangen, Kopf versenkt; Steckfalz an der Naht.
+- **Prüfung**: 170 Posen (alle 64 Felder in Brett- und Tragehöhe, Extremlagen) ohne Kollision; nur bei 108° Schulter und voll eingeklapptem Ellbogen berührt die Kamera minimal die Kante (außerhalb des Arbeitsbereichs). Beide Hälften lassen sich seitlich kollisionsfrei aufschieben.
+- **Ersetzt**: T5-1 bis T5-4 aus V3.6 (archiviert unter `cad/archiv/V3.6_Schulterhaube`), die 2× M3×35 entfallen.
+
 ## Offene Punkte
 
 - [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
@@ -57,3 +69,4 @@ Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version st
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
 - [ ] Lochbild der unteren Drehtellerplatte prüfen
 - [ ] STS3032 und STS3215 gemeinsam an einem Bus testen
+- [ ] Schultergehäuse: Spiel am Steckfalz nach dem ersten Druck prüfen

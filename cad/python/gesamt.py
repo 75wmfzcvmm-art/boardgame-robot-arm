@@ -25,6 +25,8 @@ def parts():
     c["servohalter"] = t1.servohalter().val(); c["servohalter2"] = t1.servohalter(SERVO2_XP, vorne=True).val()
     c["scheibe40"] = t1.scheibe_klein_welt(); c["scheibe40_2"] = t1.scheibe_klein_welt(SERVO2_XP)
     c["haube"] = huelle.haube().val(); c["deckel_r"] = huelle.wangendeckel(1).val(); c["deckel_l"] = huelle.wangendeckel(-1).val()
+    import schulter_gehaeuse as SG   # V3.7: Schultergehaeuse ersetzt Haube, Wangendeckel und Frontabdeckung
+    c["gehaeuse_r"] = SG.halbschale(1).val(); c["gehaeuse_l"] = SG.halbschale(-1).val()
     c["abdeckung_v"] = huelle.abdeckung_vorne().val()
     c["nabe"] = arm.oberarm_nabe().val()
     c["kopf_l"] = eb.ellbogenkopf(L1, "l").val(); c["kopf_r"] = eb.ellbogenkopf(L1, "r").val()
@@ -62,7 +64,7 @@ def parts():
     return c
 
 COL = {"manschette":"#3a3d42","anschlag_l":"#2b2f36","anschlag_r":"#2b2f36","basis":"#2b2f36","basis_deckel":"#2b2f36","tt_unten":"silver","tt_oben":"silver","grundplatte":"steelblue","wange_r":"darkorange","wange_l":"darkorange","servohalter":"seagreen","servohalter2":"seagreen",
-       "scheibe40":"gold","scheibe40_2":"gold","haube":"#2b2f36","deckel_r":"#2b2f36","deckel_l":"#2b2f36","abdeckung_v":"#2b2f36",
+       "scheibe40":"gold","scheibe40_2":"gold","haube":"#2b2f36","deckel_r":"#2b2f36","deckel_l":"#2b2f36","abdeckung_v":"#2b2f36","gehaeuse_r":"#eceef0","gehaeuse_l":"#eceef0",
        "nabe":"darkorange","rohr1":"#b8bcc2","abd_l":"#eef0f2","abd_r":"#eef0f2","scheibe_ea":"gold","scheibe_eb":"gold","lager_el":"silver","lager_er":"silver","welle_e":"silver","riemen_a":"#202020","riemen_b":"#202020","kopf_l":"seagreen","kopf_r":"seagreen","uah_l":"#eef0f2","uah_r":"#eef0f2","ua_l":"darkorange","ua_r":"darkorange","ua_v":"steelblue",
        "lager":"silver","hand":"darkorange","kam_halter":"darkorange","kamera":"#1a3d1a","zinke":"darkorange","g_basis":"#4a4f57","g_fuehrung":"#4a4f57","ritzel":"#4a4f57","zst_o":"#4a4f57","zst_u":"#4a4f57","finger_o":"#202020","finger_u":"#202020","rollflansch":"#4a4f57","lager_roll":"silver","lager_nick":"silver","stift":"silver","backe":"gold","welle":"silver",
        "oa_l":"#eef0f2","oa_r":"#eef0f2"}
@@ -86,7 +88,7 @@ def assemble(yaw, a1, a2, a4=0.0, a5=0.0, a6=0.0, covers=True):
     B, L1T, L2T, L2bT, L3T, L4T = frames(yaw, a1, a2, a4, a5, a6)
     out = []
     fixed = ["grundplatte","wange_r","wange_l","servohalter","servohalter2","scheibe40","scheibe40_2","welle"] + \
-            (["haube","deckel_r","deckel_l","abdeckung_v"] if covers else [])
+            (["gehaeuse_r","gehaeuse_l"] if covers else [])
     for k in fixed: out.append((k, place(P[k], B)))
     for k in ("basis", "basis_deckel", "tt_unten", "servo_basis", "treiber", "manschette", "anschlag_l", "anschlag_r"): out.append((k, P[k]))
     out.append(("tt_oben", place(P["tt_oben"], B)))
@@ -160,7 +162,7 @@ IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo
           ("servo_schulter","servohalter"),("servo_schulter2","servohalter2"),
           ("servo_ellbogen","kopf_l"),("servo_ellbogen2","kopf_r"),("servo_ellbogen","kopf_r"),("servo_ellbogen2","kopf_l"),
           ("servo_ellbogen","scheibe_ea"),("servo_ellbogen2","scheibe_eb"),("kopf_l","kopf_r"),("oa_l","nabe"),("oa_r","nabe"),
-          ("abd_l","kopf_l"),("abd_r","kopf_r"),("abd_l","kopf_r"),("abd_r","kopf_l"),
+          ("gehaeuse_r","gehaeuse_l"),("abd_l","kopf_l"),("abd_r","kopf_r"),("abd_l","kopf_r"),("abd_r","kopf_l"),
           ("lager_el","kopf_l"),("lager_er","kopf_r"),("lager_el","kopf_r"),("lager_er","kopf_l"),
           ("lager_el","welle_e"),("lager_er","welle_e"),("lager_el","ua_l"),("lager_er","ua_r"),
           ("welle_e","ua_l"),("welle_e","ua_r"),

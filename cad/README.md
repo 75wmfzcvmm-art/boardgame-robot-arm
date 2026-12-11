@@ -87,9 +87,8 @@ Die Riemen sind als Körper mitmodelliert: Abstand zur Abdeckung mindestens 0,9 
 | T4-6 | Ritzel m1 z24 (100 % Füllung) | 1 |
 | T4-7 | Zahnstange mit Backenträger (100 % Füllung) | **2** |
 | T4-8 | Fin-Ray-Finger, **TPU 95A**, 3 Wände, 15 % Füllung | **2** |
-| T5-1 | Schulterhaube | 1 |
-| T5-2/3 | Wangendeckel rechts / links | je 1 |
-| T5-4 | Abdeckung vorne (über Schulterservo 2) | 1 |
+| T5-1 | Schultergehäuse rechts (V3.7, ersetzt Haube, Wangendeckel und Frontabdeckung) | 1 |
+| T5-2 | Schultergehäuse links, mit Steckfalz | 1 |
 | T6-1/2 | Oberarm-Trägerschale links / rechts (tragend, 6 Wände drucken) | je 1 |
 | T6-3/4 | Unterarmhaube links / rechts | je 1 |
 
@@ -227,9 +226,7 @@ Geprüft wurden alle STL-Dateien automatisch: Überhänge über 45°, freie Brü
 | T4-5 Rollflansch, T4-6 Ritzel | Flanschseite | keine | |
 | T4-7 Zahnstangen | Rückenfläche | keine | |
 | T4-8 Finger (TPU) | flach | keine | |
-| T5-1 Schulterhaube | Oberseite | keine | |
-| T5-2/3 Wangendeckel | flach | keine | |
-| T5-4 Abdeckung vorne | Vorderwand | keine | |
+| T5-1/2 Schultergehäuse | Seitenwand (Außenfläche) | keine | alle Wände senkrecht, Wand 2,2 mm |
 | T6-1/2 Trägerschalen | Außenseite | keine | Rundung am Bett: Elephant-Foot-Kompensation 0,15 mm |
 | T6-3/4 Unterarmhauben | Vorderkante | keine | |
 

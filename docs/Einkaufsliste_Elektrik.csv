@@ -26,4 +26,4 @@ nein;Zylinderschraube M2×12 + Mutter M2;4;0.15;Kamera;Platine auf den Halter;;
 nein;Zylinderschraube M3×8 + Gewindeeinsatz M3;2;0.25;Kamera;Halter auf den Handkörper;;
 nein;Zylinderschraube M3×45 ISO 4762;2;0.2;Mechanik;Quersteg Unterarm;;neu V3.6
 nein;Senk-Holzschraube 4×16;6;0.05;Mechanik;Brettanschläge T0-4;;
-nein;Zylinderschraube M3×35 ISO 4762;2;0.2;Mechanik;Schulterhaube T5-1;;neu V3.6
+nein;Zylinderschraube M3×10 ISO 4762;4;0.15;Mechanik;Schultergehäuse T5-1/T5-2 an die Wangen;;neu V3.7 (ersetzt 2× M3×35)

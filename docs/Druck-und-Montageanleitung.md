@@ -32,7 +32,7 @@ Insgesamt ca. 880 g Filament und grob 75 Stunden, aus dem Volumen geschätzt (ca
 | 2 Schulter | T1-1 Grundplatte | Oberseite, Nabe oben | keine | 57 | 4 |
 | 2 | T1-2 / T1-3 Wangen | Außenfläche | keine | 42 | 3 |
 | 2 | T1-4 / T1-5 Servohalter + T1-6 GT2-Scheibe 4× | Hornseite / äußere Bordscheibe | keine | 32 | 3 |
-| 2 | T5-1 bis T5-4 Haube, Wangendeckel, Abdeckung | Oberseite / flach / Vorderwand | keine | 52 | 4 |
+| 2 | T5-1 / T5-2 Schultergehäuse rechts / links | Seitenwand (Außenfläche) | keine | 130 | 9 |
 | 3 Oberarm | T2-1 Oberarm-Nabe | Zahnkranzseite | nur unter dem freien Ende der Aufnahme | 102 | 7 |
 | 3 | T2-2 / T2-3 Ellbogenköpfe | Oberseite | nur unter dem Halsübergang | 84 | 6 |
 | 3 | T6-1 / T6-2 Trägerschalen | Außenseite | keine | 53 | 4 |
@@ -71,7 +71,7 @@ T4-9 erst drucken, wenn Platinenmaß und Lochabstand der Kamera nachgemessen sin
 ## Montage
 
 1. **Basis**: Basisservo unter das Deck (4× M2×6 DIN 965). Drehteller-Unterteil aufs Deck. Schalter, DC-Buchse, Elko einbauen. Treiber auf den Bodendeckel (4× M3×6), K1 stecken, USB durch den Durchlass bei 195°. Bodendeckel 3× M3×8 ISO 10642.
-2. **Schulter**: Wangen an die Grundplatte, 608 einpressen. Grundplatte auf Drehteller und Horn (4× M3×16), K2 vorher durch den Schlitz. Servohalter montieren, Schulterservos mit GT2-Scheiben. Nabe mit Welle 8 × 80 und Passscheibe 8 × 14 × 0,5. Riemen 350 spannen, K3/K4 stecken. Haube mit 2× M3×35 durch die Säulen, Wangendeckel, vordere Abdeckung, Manschette. Basis mit 3 Holzschrauben 4 × 20 festschrauben.
+2. **Schulter**: Wangen an die Grundplatte, 608 einpressen. Grundplatte auf Drehteller und Horn (4× M3×16), K2 vorher durch den Schlitz. Servohalter montieren, Schulterservos mit GT2-Scheiben. Nabe mit Welle 8 × 80 und Passscheibe 8 × 14 × 0,5. Riemen 350 spannen, K3/K4 stecken. Manschette aufsetzen. Schultergehäuse: rechte Hälfte seitlich aufschieben und mit 2× M3×10 in die Einsätze der rechten Wange schrauben, dann die linke Hälfte so aufschieben, dass ihr Falz in die rechte greift, ebenfalls 2× M3×10. Basis mit 3 Holzschrauben 4 × 20 festschrauben.
 3. **Oberarm und Ellbogen**: Servo A links, Servo B rechts (je 4× M2), 40er-Scheiben, 608 einpressen. K4/K5 einlegen, Hälften verschrauben (vorne 2× M3×25, hinten 2× M3×16). Trägerschalen verkleben und anschrauben.
 4. **Unterarm**: Drehservo und 6806 in eine Hälfte, T3-3 aufs Horn, zweite Hälfte. Welle 8 × 80, Riemen 200/320, Quersteg 2× M3×45 (Kopf in der linken Wange), Rohrwand 2× M3×16. Riemenabdeckungen, K6/K7, Mini560 und Verteiler, Hauben.
 5. **Handgelenk und Greifer**: Stift 8 × 16 einpressen, Nickservo, Handkörper aufs Horn, 608 in die Zinke, Zinke 2× M3×12. Rollservo, 6804, Rollflansch (2× M2×6). Greifer mit Ritzel (2× M2×8), Zahnstangen, Fingern, 2× M3×10 an den Flansch.
