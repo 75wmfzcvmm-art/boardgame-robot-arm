@@ -49,16 +49,18 @@ T4-9 erst drucken, wenn Platinenmaß und Lochabstand der Kamera nachgemessen sin
 
 ## Vorbereitung
 
-**Passungstest T0-0**
+**Passungstest T0-0 / Stufentest T0-0b**
 
 | Bohrung | Gezeichnet | Soll | Ergebnis |
 | --- | --- | --- | --- |
-| 6806 | 42,20 mm | Lager mit festem Daumendruck oder im Schraubstock einpressbar | offen |
-| 6804 | 32,20 mm | wie oben | offen |
-| W | 8,25 mm | Welle 8 h6 schiebt sich mit leichtem Widerstand hinein | offen |
-| S | 8,15 mm | Zylinderstift 8 m6 nur im Schraubstock einpressbar | offen |
+| 6806 | 42,20 mm | Lager mit festem Daumendruck oder im Schraubstock einpressbar | offen, Lager noch nicht da |
+| 6804 | 32,20 mm | wie oben | offen, Lager noch nicht da |
+| W | **8,30 mm** | Welle 8 h6 schiebt sich von Hand hinein, kein Spiel | 11.12.: 8,25 zu eng, 8,30 passt |
+| S | **8,25 mm** | Stift 8 × 16 nur im Schraubstock einpressbar | 11.12.: 8,15 zu eng, knapp unter W festgelegt |
 | − / o / + | 3,8 / 4,0 / 4,2 mm | Gewindeeinsatz sitzt gerade | 4.12.: alle passen, festgelegt 4,0 mm |
-| M3 | 3,40 mm | Schraube geht ohne Druck durch | offen |
+| M3 | **3,70 mm** | Schraube geht ohne Druck durch | 11.12.: 3,4 zu eng, 3,5–4,1 passen, 3,7 am besten |
+
+**Drehteller**: Lochbild gemessen 11.12.: innen 77,35 mm, Löcher Ø 4 → **81,35 mm Mitte zu Mitte** (vorher 83 angenommen), obere und untere Platte gleich. Wie die Platten an T0-1 und T1-1 befestigt werden, ist noch offen – T0-1 und T1-1 erst danach drucken.
 
 **Gewindeeinsätze M3** (57 Stück, Lötkolben ca. 230 °C): T0-1 3, T0-2 4, T1-1 8, T1-2/T1-3 je 4, T2-1 6, T2-2/T2-3 je 6, T3-2 4, T4-1 4, T4-5 2, T6-2 6.
 

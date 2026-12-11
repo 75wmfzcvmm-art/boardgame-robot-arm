@@ -15,7 +15,7 @@ INSERT_DEPTH = 6.0
 # Durchgangsloecher ISO 273 Reihe "mittel"; Senkungen fuer Zylinderschrauben ISO 4762 nach DIN 974-1
 # (M3: Senk-D 6,5 / Tiefe 3,4; M2: 4,4 / 2,1). Gedruckte Loecher werden etwas kleiner: nach dem Druck
 # mit Spiralbohrer auf Nennmass aufbohren.
-M3_CLEAR = 3.4
+M3_CLEAR = 3.7        # Stufentest 11.12.: 3,5-4,1 passen, 3,7 am besten (vorher 3,4 zu eng)
 M3_HEAD_D, M3_HEAD_CB = 6.5, 3.4
 M2_CLEAR = 2.4
 M2_HEAD_D, M2_HEAD_CB = 4.4, 2.1
@@ -32,7 +32,7 @@ SERVO_MOUNT = [(-16.5, 10.25), (-16.5, -10.25), (4.2, 10.25), (4.2, -10.25)]  # 
 
 # --- Drehteller-Platte (ersetzt "1.Layerbasis", Masse von Tobias uebernommen) ---
 PLATE, PLATE_T = 95.0, 8.0             # Tobias: 5 mm; 8 mm fuer Gewindeeinsaetze
-TT_PITCH, TT_HOLE = 83.0, 2.0          # Loecher zum Drehteller (wie Tobias' Datei)
+TT_PITCH, TT_HOLE = 81.35, 2.0         # Drehteller-Lochbild: gemessen 11.12. innen 77,35 + Loch 4,0 = 81,35 Mitte-Mitte (vorher 83 aus alter Datei)
 RECESS_D, RECESS_T = 50.0, 2.0         # Aussparung unten (wie Tobias' Datei)
 CABLE_SLOT = (2.0, 14.0, 23.5, 29.0)   # V3.5: Kabelschlitz X/Y, innerhalb der Drehteller-Oeffnung (r < 33), neben Servo 2b
 

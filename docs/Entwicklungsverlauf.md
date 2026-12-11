@@ -67,13 +67,15 @@ Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version st
 - Erster Passtest T0-0: alle Bohrungen deutlich zu eng. Danach Stufentest T0-0b (Ringe mit steigendem Durchmesser).
 - **Welle 8 h6 (W)**: 8,30 mm lässt sich von Hand einschieben, ohne Spiel → `SHAFT_HOLE = 8.30` (vorher 8,25). Betrifft T2-1 Oberarm-Nabe und T3-1/T3-2 Unterarm-Wangen.
 - **Stift 8 × 16 (S)**: Presssitz knapp unter dem Schiebesitz → `PIN_HOLE = 8.25` (vorher 8,15). Betrifft T3-3.
-- Offen: Lagersitze 6806/6804 (Lager noch nicht geliefert), M3-Durchgang.
+- **M3-Durchgang**: 3,5 bis 4,1 passen, 3,7 am besten → `M3_CLEAR = 3.7` (vorher 3,4). Keine neuen dünnen Stellen (Vergleich alt/neu mit duenn.py).
+- **Drehteller**: Lochbild innen 77,35 mm bei Löchern Ø 4 → 81,35 Mitte-Mitte (vorher 83), beide Platten gleich. Befestigung noch offen.
+- Offen: Lagersitze 6806/6804 (Lager noch nicht geliefert).
 
 ## Offene Punkte
 
 - [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
-- [ ] Passungstest: Lagersitze 6806/6804 und M3 auswerten (Welle, Stift und Gewindeeinsätze erledigt)
+- [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
-- [ ] Lochbild der unteren Drehtellerplatte prüfen
+- [ ] Befestigung des Drehtellers an T0-1 und T1-1 festlegen (Lochbild gemessen: 81,35 mm, Ø 4)
 - [ ] STS3032 und STS3215 gemeinsam an einem Bus testen
 - [ ] Schultergehäuse: Spiel am Steckfalz nach dem ersten Druck prüfen

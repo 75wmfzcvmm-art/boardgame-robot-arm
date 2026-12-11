@@ -28,7 +28,7 @@ RIB_H, RIB_T = 8.0, 2.0
 BOSS_ANG = (60, 180, 300)     # Deckelschrauben und Laschen
 BOSS_R, BOSS_D = 66.5, 9.0
 TAB_R_HOLE, TAB_W = 82.0, 18.0
-TT_HOLES = [(sx*41.5, sy*41.5) for sx in (1, -1) for sy in (1, -1)]
+TT_HOLES = [(sx*TT_PITCH/2, sy*TT_PITCH/2) for sx in (1, -1) for sy in (1, -1)]   # 11.12.: 81,35 gemessen
 BOARD_C = (-42.0, 0.0)        # Servo-Treiber, Lochbild 48 x 28 (wie Tobias' Datei)
 BOARD_HOLES = [(BOARD_C[0] + dx, BOARD_C[1] + dy) for dx in (-14.0, 14.0) for dy in (-24.0, 24.0)]
 STANDOFF_H = 6.0
@@ -130,7 +130,7 @@ def deckel():
         d = d.union(tab).union(cq.Workplane("XY").workplane(offset=Z_FLOOR).center(*tc).circle(TAB_W/2).extrude(COVER_T))
         d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*tc).circle((4.5 + HOLE_COMP)/2).extrude(COVER_T + 2))
         # Deckelschraube M3 Senkkopf (ISO 10642) von unten
-        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*c).circle((M3_CLEAR + HOLE_COMP)/2).extrude(COVER_T + 2))
+        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*c).circle(M3_CLEAR/2).extrude(COVER_T + 2))
         d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 0.01).center(*c).circle(3.2).workplane(offset=1.71).circle(1.75).loft())
     d = d.edges("|Z").fillet(2.0)
     # Freiraum fuer die Lagerbuchse unter dem Servo

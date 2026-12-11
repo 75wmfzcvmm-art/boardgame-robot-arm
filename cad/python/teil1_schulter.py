@@ -38,7 +38,7 @@ def grundplatte():
     r = HORN_PCD/2
     hp = [(r,0),(-r,0),(0,r),(0,-r)]
     z_head = B.HORN_FACE_Z + 16.0 - 3.5
-    p = p.cut(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z - 0.1).pushPoints(hp).circle((M3_CLEAR + HOLE_COMP)/2).extrude(PLATE_T - B.HORN_FACE_Z + 0.2))
+    p = p.cut(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z - 0.1).pushPoints(hp).circle(M3_CLEAR/2).extrude(PLATE_T - B.HORN_FACE_Z + 0.2))
     p = p.cut(cq.Workplane("XY").workplane(offset=z_head).pushPoints(hp).circle(M3_HEAD_D/2).extrude(PLATE_T - z_head + 0.1))
     # mittige Bohrung: Zugang zur Hornschraube
     p = p.cut(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z - 0.1).circle(7/2).extrude(PLATE_T - B.HORN_FACE_Z + 0.2))
