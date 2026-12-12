@@ -6,7 +6,7 @@ import math, cadquery as cq
 from OCP.gp import gp_Trsf
 from params import *
 
-TT_H = 9.0                    # Drehteller-Hoehe (Tobias: 9 mm)
+TT_H = 8.9                    # Drehteller-Hoehe (gemessen 12.12.: 8,9 mm)
 TT_W = 93.0                   # Drehteller-Breite (wie im CAD)
 D_OUT = 148.5
 WALL = 2.4
@@ -28,7 +28,9 @@ RIB_H, RIB_T = 8.0, 2.0
 BOSS_ANG = (60, 180, 300)     # Deckelschrauben und Laschen
 BOSS_R, BOSS_D = 66.5, 9.0
 TAB_R_HOLE, TAB_W = 82.0, 18.0
-TT_HOLES = [(sx*TT_PITCH/2, sy*TT_PITCH/2) for sx in (1, -1) for sy in (1, -1)]   # 11.12.: 81,35 gemessen
+TT_HOLES = [(sx*TT_PITCH/2, sy*TT_PITCH/2) for sx in (1, -1) for sy in (1, -1)]   # 11.12.: 81,35 gemessen; Zugang zur oberen Platte
+TT_LOWER = [(TT_PITCH/2**0.5, 0.0), (0.0, TT_PITCH/2**0.5), (0.0, -TT_PITCH/2**0.5)]   # untere Platte, 45 Grad gedreht (3 von 4 Loechern)
+TT_ACCESS = 7.0               # Zugangsloch fuer M3-Flachkopf (Kopf 5,7) und Inbus
 BOARD_C = (-42.0, 0.0)        # Servo-Treiber, Lochbild 48 x 28 (wie Tobias' Datei)
 BOARD_HOLES = [(BOARD_C[0] + dx, BOARD_C[1] + dy) for dx in (-14.0, 14.0) for dy in (-24.0, 24.0)]
 STANDOFF_H = 6.0
@@ -88,10 +90,15 @@ def gehaeuse():
                     .rect(rr, 3.0).extrude(Z_DECK_U - Z_SHELL_BOT + 0.1)
                     .rotate((*_polar(BOSS_R + rr/2, a), 0), (*_polar(BOSS_R + rr/2, a), 1), a))
         g = g.cut(cq.Workplane("XY").workplane(offset=Z_SHELL_BOT - 0.01).center(*c).circle(INSERT_HOLE/2).extrude(INSERT_DEPTH))
-    # Dome an den Drehteller-Loechern (Tobias: 5,5 mm), jetzt durchgehend: Schraubendreher-Zugang von unten
+    # V3.7c Drehteller-Befestigung (Lochbild 81,35, Loecher Ø4, beide Platten gleich):
+    # untere Platte um 45 Grad gedreht: 3x M3x6 ISO 7380 von oben in Einsaetze (0, 90, 270 Grad; bei 180 liegt der Servo-Treiber darunter)
+    for p in TT_LOWER:
+        g = g.union(cq.Workplane("XY").workplane(offset=Z_DECK - 9.0).center(*p).circle(4.5).extrude(9.0 - DECK_T + 0.1))
+        g = g.cut(cq.Workplane("XY").workplane(offset=Z_DECK - 7.0).center(*p).circle(INSERT_HOLE/2).extrude(7.1))
+    # obere Platte: 4x M3x6 ISO 7380 von unten in Einsaetze der Grundplatte; Zugang durch diese Rohre (Arm auf J1 = 0 drehen, Bodendeckel ab)
     for p in TT_HOLES:
-        g = g.union(cq.Workplane("XY").workplane(offset=Z_DECK - 14.0).center(*p).circle(5.0).extrude(14.0 - DECK_T + 0.1))
-        g = g.cut(cq.Workplane("XY").workplane(offset=Z_DECK - 15.0).center(*p).circle((5.5 + HOLE_COMP)/2).extrude(16.0))
+        g = g.union(cq.Workplane("XY").workplane(offset=Z_DECK - 14.0).center(*p).circle(5.5).extrude(14.0 - DECK_T + 0.1))
+        g = g.cut(cq.Workplane("XY").workplane(offset=Z_DECK - 15.0).center(*p).circle(TT_ACCESS/2).extrude(16.0))
     # Tasche fuer die erhabene Mitte der Servo-Oberseite (bis Servo-z 17,0)
     g = g.cut(cq.Workplane("XY").workplane(offset=Z_DECK_U - 0.1).center(0, -22.1).rect(15.0, 26.6).extrude(1.3))
     # Horndurchgang
@@ -157,11 +164,17 @@ def manschette():
     return cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
 def drehteller():
-    """Platzhalter Drehteller 93 x 93 x 9 (unten fest, oben dreht mit). Mitte offen."""
-    lo = cq.Workplane("XY").workplane(offset=-TT_H).rect(TT_W, TT_W).extrude(TT_H/2 - 0.5).cut(
-        cq.Workplane("XY").workplane(offset=-TT_H - 1).circle(33).extrude(TT_H))
-    hi = cq.Workplane("XY").workplane(offset=-TT_H/2 + 0.5).rect(TT_W, TT_W).extrude(TT_H/2 - 0.5).cut(
-        cq.Workplane("XY").workplane(offset=-TT_H).circle(33).extrude(TT_H + 1))
+    """Platzhalter Drehteller 93 x 93 x 8,9 (gemessen 11.12.): zwei Bleche (angenommen 1,5 mm) mit Kugelring dazwischen,
+    Loecher Ø4 auf 81,35 Lochbild. Untere Platte 45 Grad gedreht eingebaut (siehe TT_LOWER), obere wie die Grundplatte."""
+    T = 1.5; h = TT_PITCH/2
+    def blech(z0, rot):
+        b = (cq.Workplane("XY").workplane(offset=z0).rect(TT_W, TT_W).extrude(T)
+             .cut(cq.Workplane("XY").workplane(offset=z0 - 1).circle(33).extrude(T + 2))
+             .cut(cq.Workplane("XY").workplane(offset=z0 - 1).pushPoints([(h, h), (-h, h), (h, -h), (-h, -h)]).circle(2.0).extrude(T + 2)))
+        return b.rotate((0, 0, 0), (0, 0, 1), rot)
+    ring = cq.Workplane("XY").workplane(offset=-TT_H + T).circle(43).circle(35).extrude(TT_H - 2*T)
+    lo = blech(-TT_H, 45).union(ring)
+    hi = blech(-T, 0)
     return lo.val(), hi.val()
 
 if __name__ == "__main__":

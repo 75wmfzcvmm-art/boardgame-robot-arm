@@ -92,11 +92,19 @@ Anlass: Die rechte Schulterwange war so nicht druckbar. Die Aussparungen für di
 Nicht geändert, weil Messeffekt oder gewollt: Zahnflanken (GT2-Scheiben, 120 Z, 60 Z), spitze Schnittkanten an Bohrungen in gewölbten Flächen, Bord 0,8 mm (T4-1, T4-2), Fin-Ray-Rippen 0,8 mm (TPU), Manschettenlippe (TPU), T3-3-Fenster (56°-Kante).
 Prüfposen danach: alle Greif-/Tragposen, Ablage, Seitgriff e5/e6/h8, Unterarm 90° ohne Kollision (e1–e4 waagrecht sind wie bisher ungültige IK-Lösungen).
 
+## V3.7c: Befestigung des Drehtellers (12.12.2026)
+
+- Gemessen: Lochbild 81,35 mm Mitte-Mitte, Löcher Ø 4, beide Platten gleich, Gesamthöhe 8,9 mm.
+- Untere Platte 45° gedreht: 3× M3×6 ISO 7380 von oben in Einsätze im Deck von T0-1 (0°, 90°, 270°; bei 180° liegt der Servo-Treiber darunter).
+- Obere Platte: 4× M3×6 ISO 7380 von unten in Einsätze der Grundplatte; Zugang durch 4 Rohre Ø 7 im Basis-Gehäuse an den Diagonalen (bei J1 = 0 genau unter den Löchern; Weg geprüft, frei).
+- Flachköpfe, weil sich untere und obere Köpfe zwischen den Platten begegnen (je 1,65 mm, Spalt angenommen ~5,9 mm bei 1,5 mm Blechdicke).
+- Drehteller-Platzhalter im CAD jetzt als zwei Bleche mit Kugelring statt Vollblock.
+
 ## Offene Punkte
 
 - [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
 - [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
-- [ ] Befestigung des Drehtellers an T0-1 und T1-1 festlegen (Lochbild gemessen: 81,35 mm, Ø 4)
+- [ ] Drehteller: beim Einbau prüfen, dass die Schraubenköpfe zwischen den Platten nicht streifen
 - [ ] STS3032 und STS3215 gemeinsam an einem Bus testen
 - [ ] Schultergehäuse: Spiel am Steckfalz nach dem ersten Druck prüfen

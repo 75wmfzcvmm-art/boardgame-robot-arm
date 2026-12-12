@@ -60,9 +60,17 @@ T4-9 erst drucken, wenn Platinenmaß und Lochabstand der Kamera nachgemessen sin
 | − / o / + | 3,8 / 4,0 / 4,2 mm | Gewindeeinsatz sitzt gerade | 4.12.: alle passen, festgelegt 4,0 mm |
 | M3 | **3,70 mm** | Schraube geht ohne Druck durch | 11.12.: 3,4 zu eng, 3,5–4,1 passen, 3,7 am besten |
 
-**Drehteller**: Lochbild gemessen 11.12.: innen 77,35 mm, Löcher Ø 4 → **81,35 mm Mitte zu Mitte** (vorher 83 angenommen), obere und untere Platte gleich. Wie die Platten an T0-1 und T1-1 befestigt werden, ist noch offen – T0-1 und T1-1 erst danach drucken.
+**Drehteller**: Lochbild gemessen 11.12.: innen 77,35 mm, Löcher Ø 4 → **81,35 mm Mitte zu Mitte** (vorher 83 angenommen), obere und untere Platte gleich. Gesamthöhe 8,9 mm (gemessen 12.12.).
 
-**Gewindeeinsätze M3** (57 Stück, Lötkolben ca. 230 °C): T0-1 3, T0-2 4, T1-1 4, T1-2/T1-3 je 4, T2-1 6, T2-2/T2-3 je 6, T3-2 4, T4-1 4, T4-5 2, T6-2 6.
+**Drehteller montieren (V3.7c)**
+1. Untere Platte **um 45° gedreht** auf das Deck von T0-1 legen (ihre Ecklöcher zeigen nach vorne, hinten, links und rechts) und mit 3× M3×6 Flachkopf (ISO 7380) von oben in die Einsätze schrauben. Das vierte Loch über dem Servo-Treiber bleibt frei. Die obere Platte dafür so drehen, dass sie die Löcher nicht verdeckt.
+2. Grundplatte T1-1 auf die obere Platte setzen und mit 4× M3×16 auf das Basis-Horn schrauben.
+3. Bodendeckel abnehmen, Arm auf J1 = 0 drehen (Grundplatte gerade zur Basis). Dann liegen die Löcher der oberen Platte genau über den vier Rohren im Basis-Gehäuse.
+4. Je eine M3×6 Flachkopf auf einen langen 2-mm-Inbus stecken, von unten durch das Rohr führen und in die Einsätze der Grundplatte schrauben.
+
+Flachköpfe deshalb, weil die Köpfe der unteren und der oberen Schrauben zwischen den beiden Platten aneinander vorbeilaufen (je 1,65 mm hoch). Prüf beim Einbau einmal von Hand, dass sich der Drehteller ganz herum drehen lässt, ohne dass Köpfe streifen.
+
+**Gewindeeinsätze M3** (57 Stück, Lötkolben ca. 230 °C): T0-1 6, T0-2 4, T1-1 8, T1-2/T1-3 je 4, T2-1 6, T2-2/T2-3 je 6, T3-2 4, T4-1 4, T4-5 2, T6-2 6.
 
 **Servos**: IDs 1 Basis, 2/3 Schulter, 4/5 Ellbogen, 6 Unterarm-Drehen, 7 Nicken, 8 Rollen, 9 Greifer. Vor dem Aufsetzen von Horn oder Scheibe auf Mittelstellung 2048 fahren. STS3032 und STS3215 vorher gemeinsam an einem Bus testen. STS3215 an 12 V, STS3032 an 5 V vom Mini560, nie direkt an 12 V.
 

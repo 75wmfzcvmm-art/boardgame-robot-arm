@@ -27,3 +27,4 @@ nein;Zylinderschraube M3×8 + Gewindeeinsatz M3;2;0.25;Kamera;Halter auf den Han
 nein;Zylinderschraube M3×45 ISO 4762;2;0.2;Mechanik;Quersteg Unterarm;;neu V3.6
 nein;Senk-Holzschraube 4×16;6;0.05;Mechanik;Brettanschläge T0-4;;
 nein;Senkschraube M3×8 ISO 10642;4;0.15;Mechanik;Schultergehäuse T5-1/T5-2 an die Wangen;;neu V3.7b (ersetzt 2× M3×35)
+nein;Flachkopfschraube M3×6 ISO 7380;7;0.15;Basis;Drehteller: untere Platte 3× ins Basis-Gehäuse, obere 4× in die Grundplatte;;neu V3.7c
