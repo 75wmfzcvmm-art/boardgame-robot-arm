@@ -124,15 +124,26 @@ def ellbogenkopf(xj, half=None):
     for sg, xs in ((-1, XA), (1, XB)):
         x = xj + xs
         a, b = sorted((sg*(W_IN - 1), sg*(W_OUT + 1)))
-        h = h.cut(cyl_y(x, 0, HORN_D/2 + 1.25, a, b))
+        h = h.cut(cyl_y(x, 0, HORN_D/2 + 0.6, a, b))                         # V3.7b: 0,6 statt 1,25 Spiel
         mp = [(x + xm - SERVO_SHAFT_OFF, ym) for xm, ym in SERVO_MOUNT]
         for px, pz in mp:
             h = h.cut(box(px - 1.5, px + 1.5, a, b, pz - M2_CLEAR/2, pz + M2_CLEAR/2))
             h = h.cut(cyl_y(px - 1.5, pz, M2_CLEAR/2, a, b)).cut(cyl_y(px + 1.5, pz, M2_CLEAR/2, a, b))
+            if abs(px - x) < 10:   # V3.7b: Langloch am Horn lief fast in die Hornoeffnung (Steg 0 bis 0,5 mm): sauber verbinden
+                h = h.cut(box(min(px, x), max(px, x), a, b, pz - M2_CLEAR/2, pz + M2_CLEAR/2))
         # Anschlagrippen an beiden Gehaeuseenden
         for xr in (x - SERVO_SHAFT_OFF - SERVO_X/2 - 3.2, x - SERVO_SHAFT_OFF + SERVO_X/2 + 0.2):
             for zs in (1, -1):
                 h = h.union(box(xr, xr + 3, -W_IN, W_IN, *sorted((zs*(SERVO_Y/2 + 0.3), zs*(HEAD_Z - 1)))))
+    # V3.7b: Taschen fuer die Servo-Unterseiten. Innenweite 2*W_IN = 32,8, Gehaeuse 33,1 lang; unten stehen dazu Lagerbuckel
+    # (Ø20 unter der Welle) und ein Polster (12,6 x 18,4) rund 1,9 mm vor. Vorher drueckte jeder Servo bis 2,5 mm in die Gegenwand.
+    for sg, xs in ((1, XA), (-1, XB)):            # A: Unterseite zeigt nach +Y (rechte Wand), B nach -Y (linke Wand)
+        c = xj + xs - SERVO_SHAFT_OFF                # Gehaeusemitte (Servo-x = 0)
+        a, b = sorted((sg*(W_IN - 0.1), sg*(W_IN + 0.7)))
+        h = h.cut(box(c - SERVO_X/2 - 0.3, c + SERVO_X/2 + 0.3, a, b, -SERVO_Y/2 - 0.3, SERVO_Y/2 + 0.3))
+        a, b = sorted((sg*(W_IN - 0.1), sg*(W_IN + 2.5)))
+        h = h.cut(cyl_y(c + SERVO_SHAFT_OFF, 0, 10.4, a, b))
+        h = h.cut(box(c - 17.7, c - 4.5, a, b, -9.5, 9.5))
     # Rohraufnahme (reicht nach hinten in die Oberarmschale), Stege oben/unten
     xs0, xs1 = xj - SOCK[0], xj - SOCK[1]
     sock = box(xs0, xs1, -12.5, 12.5, -12.5, 12.5)
@@ -144,7 +155,7 @@ def ellbogenkopf(xj, half=None):
         y0, y1 = sorted((sg*12.5, sg*(12.5 - INSERT_DEPTH)))
         h = h.cut(holes_y([(xs_a, 7.0), (xs_a, -7.0)], INSERT_HOLE, y0 - 0.01, y1 + 0.01))
     # Verbindung der Haelften: Bosse bei Z = 0 zwischen den Servos und vorne, M3x25 von rechts
-    pts = [(xj - 30.0, 0.0), (xj + XA - SERVO_SHAFT_OFF - SERVO_X/2 - 4.9, 0.0), (xj - 165.0, 9.5), (xj - 165.0, -9.5)]
+    pts = [(xj - 30.0, 0.0), (xj + XA - SERVO_SHAFT_OFF - SERVO_X/2 - 4.9, 0.0), (xj - 165.0, 8.0), (xj - 165.0, -8.0)]   # V3.7b: Z 9,5 -> 8 (Senkung brach oben aus)
     boss = holes_y(pts[:2], 8.0, -W_IN - 0.5, W_IN + 0.5)
     h = h.union(boss)
     h = h.cut(holes_y(pts, INSERT_HOLE, -INSERT_DEPTH, 0.01))
@@ -249,7 +260,7 @@ def _housing(y0, y1):
     h = h.cut(box(XC1 + 2, R4_BOT - 3, -30, 30, 0, 28))                 # Kabelfenster
     return h
 
-JOINT_CB = [(XC0 + 3.3, 6.0), (XC0 + 3.3, -6.0)]       # Quersteg (X, Z)
+JOINT_CB = [(XC0 + 3.3, 6.5), (XC0 + 3.3, -5.0)]       # Quersteg (X, Z); V3.7b: mittig im Steg CB_Z, 1,25 mm ueber/unter den Koepfen
 JOINT_TUBE = [(160.0, 21.5), (160.0, -21.5)]           # durch die Rohrwand
 COVER_SCREWS = [(88.7, 30.0, "wange"), (128.0, 12.0, "wand"), (168.0, 0.0, "wand")]
 
@@ -296,7 +307,8 @@ def unterarm_rechts():
     return g
 
 # Unterarmhaube (zwei Halbschalen, je 3x ST2,2 ISO 7049)
-UA_SECS = [(83.4, 0, 15.85, 88.2, 54.3, 10.0), (92.0, 0, 13.7, 88.2, 58.6, 10.0), (120.0, 0, 13.0, 58.0, 60.0, 12.0),
+UA_SECS = [(83.4, 0, 16.0, 90.4, 62.0, 6.0), (92.0, 0, 14.7, 90.4, 64.6, 6.0),   # V3.7b: breiter, 4 mm hoeher, Ecke R6 - die Wangen (bis Z 41, Y 43,1) lagen in der Haubenwand
+           (120.0, 0, 13.0, 58.0, 60.0, 12.0),
            (150.0, 0, 7.0, 58.0, 70.0, 16.0), (182.0, 0, 0.0, 58.0, 58.0, 29.0)]
 UA_T = 1.6
 
@@ -304,7 +316,10 @@ def unterarm_haube(seite):
     o = loft(UA_SECS)
     i = loft([(UA_SECS[0][0] + UA_T,) + inset([UA_SECS[0]], UA_T)[0][1:]] + inset(UA_SECS[1:-1], UA_T) +
              [(UA_SECS[-1][0] + 0.5,) + inset([UA_SECS[-1]], UA_T)[0][1:]])
-    h = o.cut(i)
+    FASE = [(78, -8.5), (95, -12.5), (99.5, -12.5), (99.5, -24), (78, -24)]   # V3.7b: Ende senkrecht statt schraeg (vorher Federkante)
+    fase = cq.Workplane("XZ").polyline(FASE).close().extrude(60, both=True)
+    fase_i = cq.Workplane("XZ").polyline(FASE).close().offset2D(UA_T).extrude(60, both=True)
+    h = o.cut(i).cut(fase_i)                     # V3.7b: Fase um UA_T groesser geschnitten, die 0,4-mm-Haut unten vorne entfaellt
     h = h.cut(cq.Workplane("YZ").workplane(offset=UA_SECS[0][0] - 1).center(0, 16).rect(30, 14).extrude(4))   # Kabel
     for x, z, kind in COVER_SCREWS:
         if kind == "wand":
@@ -313,7 +328,9 @@ def unterarm_haube(seite):
         h = h.cut(holes_y([(x, z)], 2.4, -60, 60))                        # Durchgang ST2,2
     h = h.cut(cq.Workplane("XZ").center(HAUBE_EXIT[0], HAUBE_EXIT[1]).circle(HAUBE_EXIT[2]/2).extrude(-60))   # V3.5: Kabelaustritt rechts
     # V3.5: Fase unten vorne, Freigang zum Ellbogenkopf bei voller Faltung (d1 greifen, Basis 12 mm hoeher)
-    h = h.cut(cq.Workplane("XZ").polyline([(78, -8.5), (95, -12.5), (100, -20), (78, -20)]).close().extrude(60, both=True))
+    h = h.cut(fase)
+    for cy in (CY_L, CY_R):   # V3.7b: Schlitze in der hinteren Stirnwand, durch die die Wangen laufen (vorher ueberlappten sie die Stirnwand)
+        h = h.cut(box(UA_SECS[0][0] - 1, UA_SECS[0][0] + UA_T + 0.1, cy[0] - 0.3, cy[1] + 0.3, CB_Z[0] - 0.3, CHEEK_TOP + 0.3))
     h = h.intersect(box(70, 200, -60, 0, -60, 60) if seite < 0 else box(70, 200, 0, 60, -60, 60))
     return h
 

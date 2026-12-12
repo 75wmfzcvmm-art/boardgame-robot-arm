@@ -158,9 +158,9 @@ def kollisionen(items, ignore=()):
     return res
 
 # gewollte Kontakte (Welle in Nabe, Servohorn in Gabel, Rohre in Aufnahmen usw. beruehren sich nur)
+# V3.7b: Servos im Ellbogenkopf, Unterarmhaube/Wangen und 6804/Hand wieder geprueft (vorher hier ausgenommen, dabei waren es echte Fehler)
 IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo_schulter","scheibe40"),("servo_schulter2","scheibe40_2"),
           ("servo_schulter","servohalter"),("servo_schulter2","servohalter2"),
-          ("servo_ellbogen","kopf_l"),("servo_ellbogen2","kopf_r"),("servo_ellbogen","kopf_r"),("servo_ellbogen2","kopf_l"),
           ("servo_ellbogen","scheibe_ea"),("servo_ellbogen2","scheibe_eb"),("kopf_l","kopf_r"),("oa_l","nabe"),("oa_r","nabe"),
           ("gehaeuse_r","gehaeuse_l"),("abd_l","kopf_l"),("abd_r","kopf_r"),("abd_l","kopf_r"),("abd_r","kopf_l"),
           ("lager_el","kopf_l"),("lager_er","kopf_r"),("lager_el","kopf_r"),("lager_er","kopf_l"),
@@ -169,10 +169,10 @@ IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo
           ("oa_l","kopf_l"),("oa_r","kopf_l"),("oa_l","kopf_r"),("oa_r","kopf_r"),
           ("servo_unterarm","ua_l"),("servo_unterarm","ua_r"),("servo_unterarm","ua_v"),
           ("lager","ua_l"),("lager","ua_r"),("lager","ua_v"),("ua_l","ua_r"),
-          ("uah_l","uah_r"),("uah_l","ua_l"),("uah_r","ua_r"),("uah_l","ua_r"),("uah_r","ua_l"),
+          ("uah_l","uah_r"),
           ("servo_nicken","ua_v"),("servo_nicken","hand"),("servo_rollen","hand"),("servo_rollen","greifer"),
           ("servo_greifer","g_basis"),("servo_greifer","g_fuehrung"),("servo_greifer","ritzel"),("g_basis","g_fuehrung"),
           ("zst_o","g_fuehrung"),("zst_u","g_fuehrung"),("zst_o","finger_o"),("zst_u","finger_u"),
-          ("rollflansch","servo_rollen"),("rollflansch","g_basis"),("rollflansch","lager_roll"),("lager_roll","hand"),
+          ("rollflansch","servo_rollen"),("rollflansch","g_basis"),("rollflansch","lager_roll"),
           ("riemen_a","scheibe_ea"),("riemen_b","scheibe_eb"),("riemen_a","ua_l"),("riemen_b","ua_r"),
           ("kam_halter","hand"),("kamera","kam_halter"),("lager_nick","zinke"),("lager_nick","stift"),("stift","ua_v"),("stift","zinke")]}

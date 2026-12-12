@@ -39,7 +39,7 @@ CABLE_SLOT = (2.0, 14.0, 23.5, 29.0)   # V3.5: Kabelschlitz X/Y, innerhalb der D
 # --- Schulter ---
 SHOULDER = (15.0, 80.0)                # Schulterachse X, Z
 GAP = 60.0                             # Innenabstand der Wangen
-CHEEK_T = 10.0
+CHEEK_T = 14.5         # V3.7: Schulterwangen nach aussen verdickt (vorher 10), Platz unter dem Schultergehaeuse; Steckertaschen 8 tief, Haut 6,5
 SHAFT_D = 8.0
 BEARING = (8.0, 22.0, 7.0)             # 608-2RS
 BEARING_LIP_D = 16.0

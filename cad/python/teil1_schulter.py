@@ -39,7 +39,8 @@ def grundplatte():
     hp = [(r,0),(-r,0),(0,r),(0,-r)]
     z_head = B.HORN_FACE_Z + 16.0 - 3.5
     p = p.cut(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z - 0.1).pushPoints(hp).circle(M3_CLEAR/2).extrude(PLATE_T - B.HORN_FACE_Z + 0.2))
-    p = p.cut(cq.Workplane("XY").workplane(offset=z_head).pushPoints(hp).circle(M3_HEAD_D/2).extrude(PLATE_T - z_head + 0.1))
+    # V3.7b: Kopfsenkungen und Mittelloch als eine Tasche (vorher blieben zwischen ihnen 0,25-mm-Stege stehen)
+    p = p.cut(cq.Workplane("XY").workplane(offset=z_head).circle(HORN_PCD/2 + M3_HEAD_D/2 + 0.3).extrude(PLATE_T - z_head + 0.1))
     # mittige Bohrung: Zugang zur Hornschraube
     p = p.cut(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z - 0.1).circle(7/2).extrude(PLATE_T - B.HORN_FACE_Z + 0.2))
     # Kabelschlitz (Tobias)
@@ -53,9 +54,7 @@ def grundplatte():
     # Servohalter: Gewindeeinsaetze von oben
     ip = [(xp + dx, HOLDER_SLOT_Y) for xp in (SERVO_XP, SERVO2_XP) for dx in HOLDER_SLOTS_DX]
     p = p.cut(cq.Workplane("XY").workplane(offset=PLATE_T-5.5).pushPoints(ip).circle(INSERT_HOLE/2).extrude(5.5))
-    # Gewindeeinsaetze fuer die Haube
-    p = p.cut(cq.Workplane("XY").workplane(offset=PLATE_T-5.5).pushPoints([(-44.0, 36.0), (-44.0, -36.0)] + FRONT_COVER_PTS)
-              .circle(INSERT_HOLE/2).extrude(5.5))
+    # V3.7: Einsaetze fuer Haube und Frontabdeckung entfallen (Schultergehaeuse sitzt an den Wangen)
     return p
 
 CHEEK_SCREWS_X = (-15.0, 15.0)
@@ -74,6 +73,7 @@ def wange_profil():
     for i in range(0, 360, 5):
         a = math.radians(i); pts.append((XS + r*math.cos(a), ZS + r*math.sin(a)))
     pts += [(-40, PLATE_T + 12), (45, PLATE_T + 12)]
+    pts += [(-44, PLATE_T), (-44, 40.0)]    # V3.7: hinterer Schenkel um die Stecker von Servo 2a herum (Stecker bis X -36, Z 34)
     # konvexe Huelle
     pts = sorted(set((round(x,3), round(z,3)) for x, z in pts))
     def cross(o,a,b): return (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0])
@@ -113,17 +113,20 @@ def wange(seite):
     for x, z in COVER_PTS:
         w = w.cut(cq.Workplane("XZ").workplane(offset=-CHEEK_T).center(x, z).circle(INSERT_HOLE/2).extrude(INSERT_DEPTH))
     if seite > 0:
-        # Durchbruch fuer Servostecker und Kabel (nur rechte Wange)
-        for xp in (SERVO_XP, SERVO2_XP):
-            x0, x1 = t_conn_x(xp)
-            x0 = max(x0, -38.0); x1 = min(x1, 43.0)
-            if x1 - x0 > 8:
-                w = w.cut(cq.Workplane("XZ").center((x0+x1)/2, 23.5).rect(x1-x0, 21).extrude(-CHEEK_T)
-                          .edges("|Y").fillet(3))
+        # V3.7: Steckertaschen statt Durchbruch. Die Stecker beider Schulterservos zeigen in die rechte Wange (bis Y 32,2),
+        # die Kabel biegen dort um (K3, K4, USB bei Y 35). Taschen POCKET_D tief von innen, zum Fenster hin offen,
+        # dahinter bleibt CHEEK_T - POCKET_D volles Material, zum Aussenumriss ein Rand von mindestens POCKET_RIM.
+        rim = cq.Workplane("XZ").polyline(hull).close().offset2D(-POCKET_RIM).extrude(-POCKET_D)
+        for xp, (dl, dr) in ((SERVO_XP, (5.5, 8.0)), (SERVO2_XP, (8.0, 5.5))):
+            x0, x1 = t_conn_x(xp); xc = (x0 + x1)/2
+            p = (cq.Workplane("XZ").center(xc + (dr - dl)/2, 24.0).rect(dl + dr, 22.0).extrude(-POCKET_D).edges("|Y").fillet(2.5))
+            w = w.cut(p.intersect(rim))
     w = w.translate((0, GAP/2, 0))
     if seite < 0:
         w = w.mirror("XZ")
     return w
+
+POCKET_D, POCKET_RIM = 8.0, 3.0   # Steckertasche: 8 mm tief (Stecker bis Y 32,2, Kabel bei Y 35 + 2,3), Haut 6,5 mm, Rand 3 mm
 
 def t_conn_x(xp=None):
     xp = SERVO_XP if xp is None else xp
@@ -137,7 +140,7 @@ def servohalter(xp=None, vorne=False):
     """Servohalter Schulter. xp: Wellen-X. Spannen: hinten nach -X, vorne nach +X."""
     xp = SERVO_XP if xp is None else xp
     x0, x1 = xp - 15.6, xp + 37.4
-    xf0, xf1 = xp - 15.6, xp + 24.4
+    xf0, xf1 = xp - 15.6, xp + 29.5          # V3.7b: +5 mm, damit das Langloch nicht aus dem Boden laeuft (mind. 2,6 mm Rand)
     y_w0, y_w1 = SERVO_FACE_Y - HOLDER_T, SERVO_FACE_Y
     y_f1 = 16.0
     z0 = PLATE_T
@@ -146,7 +149,7 @@ def servohalter(xp=None, vorne=False):
     rib = (cq.Workplane("YZ").polyline([(y_w1, z0+HOLDER_FLOOR), (12.0, z0+HOLDER_FLOOR), (y_w1, HOLDER_TOP-4)])
            .close().extrude(4.0).translate((x0, 0, 0)))
     h = wall.union(floor).union(rib)
-    h = h.cut(cq.Workplane("XZ").center(xp, SERVO_ZC).circle(HORN_D/2 + 1.25).extrude(-100, both=True))
+    h = h.cut(cq.Workplane("XZ").center(xp, SERVO_ZC).circle(HORN_D/2 + 0.6).extrude(-100, both=True))   # V3.7b: 0,6 statt 1,25 Spiel
     xc = xp + SERVO_SHAFT_OFF
     mp = [(xc - xs, SERVO_ZC - ys) for xs, ys in SERVO_MOUNT]
     h = h.cut(cq.Workplane("XZ").pushPoints(mp).circle(M2_CLEAR/2).extrude(-100, both=True))
@@ -159,10 +162,11 @@ def servohalter(xp=None, vorne=False):
         h = h.cut(cq.Workplane("XY").center(xc_s, HOLDER_SLOT_Y).slot2D(L, M3_CLEAR, 0).extrude(100))
     if vorne:
         # Freiraum unter dem Boden fuer die Koepfe der Basis-Hornschrauben (ueber den Verstellweg)
-        r = HORN_PCD/2
-        for px, py in [(r, 0), (-r, 0), (0, r), (0, -r)]:
-            h = h.cut(cq.Workplane("XY").workplane(offset=z0 - 0.1).center(px - (back - fwd)/2, py)
-                      .slot2D(M3_HEAD_D + 1 + back + fwd, M3_HEAD_D + 1, 0).extrude(1.0))
+        # V3.7b: eine gemeinsame Tasche statt vier Langloechern (zwischen ihnen blieben 0,03-mm-Keile stehen)
+        r = HORN_PCD/2; rr = (M3_HEAD_D + 1)/2
+        xa = -(back - fwd)/2 - (r + rr) - (back + fwd)/2; xb = xp + HOLDER_SLOTS_DX[0] + (back - fwd)/2 - (back + fwd + M3_CLEAR)/2 + 1.5
+        h = h.cut(cq.Workplane("XY").workplane(offset=z0 - 0.1).center((xa + xb)/2, 0)
+                  .rect(xb - xa, 2*(r + rr)).extrude(1.0).edges("|Z").fillet(rr))   # laeuft 1,5 mm ins Langloch (vorher 0,4-mm-Steg dazwischen)
     return h
 
 # ---------------------------------------------------------------- Riemenscheibe klein

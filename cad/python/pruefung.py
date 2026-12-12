@@ -1,8 +1,8 @@
 import math, time, gesamt as G, kin
 from params import *
 pick = 0.5*0.53*KING_H; carry = KING_H + 15 + 0.5*KING_H
-FIX = {"grundplatte","wange_r","wange_l","servohalter","servohalter2","scheibe40","scheibe40_2","welle","haube","deckel_r",
-       "deckel_l","abdeckung_v","servo_schulter","servo_schulter2"}
+FIX = {"grundplatte","wange_r","wange_l","servohalter","servohalter2","scheibe40","scheibe40_2","welle","gehaeuse_r","gehaeuse_l",
+       "servo_schulter","servo_schulter2"}
 env = [(n, s) for n, s, c in G.umgebung()]
 def check(name, tgt, modus="senkrecht", roll=0.0, figs=None, a4=0.0):
     t0 = time.time()

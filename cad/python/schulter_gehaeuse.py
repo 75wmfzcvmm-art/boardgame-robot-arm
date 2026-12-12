@@ -5,7 +5,7 @@ Form: Seitenansicht = konvexe Huelle aus Sockel und Kreis R 48 um die Schulterac
 Draufsicht = Kreis R 70 um die Basisachse (wie Basis/Manschette), Seitenflaechen eben bei Y +-47,5 (buendig mit der Grundplatte).
 Alle Aussenkanten gerundet, Wand ueberall gleich dick (Innenform = Aussenform um W versetzt).
 Offen bleibt nur ein Schlitz fuer den Oberarm. Riemen, Scheiben, Servos und Wangen liegen innen.
-Befestigung: je Haelfte 2x M3x10 seitlich in die vorhandenen Einsaetze der Wangen (COVER_PTS), Steckfalz an der Naht."""
+Befestigung: je Haelfte 2x M3x8 Senkkopf seitlich in die vorhandenen Einsaetze der Wangen (COVER_PTS), Steckfalz an der Naht."""
 import math, cadquery as cq
 from params import *
 import teil1_schulter as t1
@@ -23,7 +23,7 @@ ARM = (12.0, 108.0)     # Schlitz: Armwinkel a1 (Arbeitsbereich 18,6..101,6 Grad
 ARM_H = 21.0            # halbe Schlitzhoehe quer zum Arm (Schale 18,8 + 2,2)
 ARM_Y = 19.6            # halbe Schlitzbreite (Schale 18,4 + 1,2)
 BOSS_D = 10.0
-SCREW_CB = 3.0          # Senkung M3-Kopf von aussen
+CS_D = 6.4              # Senkung fuer M3-Senkkopf (Kopf 6,0 + Spiel)
 
 def _tangent(P, side):
     """Beruehrpunkt (Winkel, Grad) der Tangente vom Punkt P an den Kreis R_TOP um die Schulterachse."""
@@ -92,7 +92,7 @@ def _y_box(y0, y1):
     return cq.Workplane("XY").box(400, y1 - y0, 400, centered=(True, False, True)).translate((0, y0, 0))
 
 def _bosse(seite):
-    """Schraubdome von der Wangen-Aussenseite (Y 40) bis an die Seitenwand, M3x10 mit Kopfsenkung aussen."""
+    """Schraubdome von der Wangen-Aussenseite (Y 40) bis an die Seitenwand, M3x8 Senkkopf mit Kopfsenkung aussen."""
     y_ch = GAP/2 + CHEEK_T
     b = None
     for x, z in t1.COVER_PTS:
@@ -100,7 +100,12 @@ def _bosse(seite):
         b = d if b is None else b.union(d)
     b = b.intersect(cq.Workplane("XY").workplane(offset=Z_BOT).rect(400, 400).extrude(300))
     holes = cq.Workplane("XZ").workplane(offset=-(y_ch - 1)).pushPoints(t1.COVER_PTS).circle(M3_CLEAR/2).extrude(-(Y_OUT - y_ch + 2))
-    cb = cq.Workplane("XZ").workplane(offset=-(Y_OUT - SCREW_CB)).pushPoints(t1.COVER_PTS).circle(M3_HEAD_D/2).extrude(-(SCREW_CB + 1))
+    # V3.7b: Senkschraube M3x8 ISO 10642 (Kopf 6,0, 90 Grad); Wand 2,2 + Dom bis zur Wange = 3,0 mm Material
+    cb = None
+    for x, z in t1.COVER_PTS:
+        c = (cq.Workplane("XZ").workplane(offset=-(Y_OUT - CS_D/2 - 0.1)).center(x, z).circle(0.1)
+             .workplane(offset=-(CS_D/2 + 0.6)).circle(CS_D/2 + 0.6).loft())
+        cb = c if cb is None else cb.union(c)
     return b, holes.union(cb)
 
 def _falz():

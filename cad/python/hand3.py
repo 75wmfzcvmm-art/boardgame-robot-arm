@@ -55,7 +55,7 @@ def hand_koerper():
     ring = cq.Workplane("YZ").workplane(offset=RB_LIP).circle(RB_RING_R).extrude(RB_X1 - RB_LIP)
     ring = ring.cut(cq.Workplane("YZ").workplane(offset=RB_X0).circle(RB_SEAT/2).extrude(RB_X1 - RB_X0 + 1))
     ring = ring.cut(cq.Workplane("YZ").workplane(offset=RB_LIP - 1).circle(13.5).extrude(RB_X0 - RB_LIP + 1.01))
-    arms = box(R_PLATE[0], RB_LIP + 1, -16.8, -12.8, -6, 6).union(box(R_PLATE[0], RB_LIP + 1, -6, 6, -16.8, -12.8))
+    arms = box(R_PLATE[0], RB_X0, -16.8, -12.8, -6, 6).union(box(R_PLATE[0], RB_X0, -6, 6, -16.8, -12.8))   # V3.7b: endeten 0,2 mm im Lagersitz
     arms = arms.union(box(*R_PLATE, -16.8, -9.4, -6, 6)).union(box(*R_PLATE, -6, 6, -16.8, -12.4))
     h = h.union(ring).union(arms)
     # V3.6: Einsaetze fuer den Kamerahalter (Dach, von oben)

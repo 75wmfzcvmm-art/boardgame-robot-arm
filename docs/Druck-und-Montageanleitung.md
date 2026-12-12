@@ -30,12 +30,12 @@ Insgesamt ca. 880 g Filament und grob 75 Stunden, aus dem Volumen geschätzt (ca
 | 1 | T0-4 Brettanschlag, 1× normal + 1× gespiegelt | flach | keine | 25 | 2 |
 | 1 | T0-3 Manschette (TPU) | Lippe unten | keine | 26 | 4,5 |
 | 2 Schulter | T1-1 Grundplatte | Oberseite, Nabe oben | keine | 57 | 4 |
-| 2 | T1-2 / T1-3 Wangen | Außenfläche | keine | 42 | 3 |
+| 2 | T1-2 / T1-3 Wangen (14,5 mm) | Außenfläche | keine | 69 | 4,5 |
 | 2 | T1-4 / T1-5 Servohalter + T1-6 GT2-Scheibe 4× | Hornseite / äußere Bordscheibe | keine | 32 | 3 |
 | 2 | T5-1 / T5-2 Schultergehäuse rechts / links | Seitenwand (Außenfläche) | keine | 130 | 9 |
 | 3 Oberarm | T2-1 Oberarm-Nabe | Zahnkranzseite | nur unter dem freien Ende der Aufnahme | 102 | 7 |
 | 3 | T2-2 / T2-3 Ellbogenköpfe | Oberseite | nur unter dem Halsübergang | 84 | 6 |
-| 3 | T6-1 / T6-2 Trägerschalen | Außenseite | keine | 53 | 4 |
+| 3 | T6-1 / T6-2 Trägerschalen | Außenseite | keine | 63 | 4,5 |
 | 3 | T2-4 / T2-5 Riemenabdeckungen | Außenfläche | keine | 32 | 2,5 |
 | 4 Unterarm | T3-1 / T3-2 Unterarm-Wangen | Wangen-Außenfläche | unter der Gehäusehälfte | 107 | 7,5 |
 | 4 | T6-3 / T6-4 Unterarmhauben | Vorderkante | keine | 44 | 3 |
@@ -62,7 +62,7 @@ T4-9 erst drucken, wenn Platinenmaß und Lochabstand der Kamera nachgemessen sin
 
 **Drehteller**: Lochbild gemessen 11.12.: innen 77,35 mm, Löcher Ø 4 → **81,35 mm Mitte zu Mitte** (vorher 83 angenommen), obere und untere Platte gleich. Wie die Platten an T0-1 und T1-1 befestigt werden, ist noch offen – T0-1 und T1-1 erst danach drucken.
 
-**Gewindeeinsätze M3** (57 Stück, Lötkolben ca. 230 °C): T0-1 3, T0-2 4, T1-1 8, T1-2/T1-3 je 4, T2-1 6, T2-2/T2-3 je 6, T3-2 4, T4-1 4, T4-5 2, T6-2 6.
+**Gewindeeinsätze M3** (57 Stück, Lötkolben ca. 230 °C): T0-1 3, T0-2 4, T1-1 4, T1-2/T1-3 je 4, T2-1 6, T2-2/T2-3 je 6, T3-2 4, T4-1 4, T4-5 2, T6-2 6.
 
 **Servos**: IDs 1 Basis, 2/3 Schulter, 4/5 Ellbogen, 6 Unterarm-Drehen, 7 Nicken, 8 Rollen, 9 Greifer. Vor dem Aufsetzen von Horn oder Scheibe auf Mittelstellung 2048 fahren. STS3032 und STS3215 vorher gemeinsam an einem Bus testen. STS3215 an 12 V, STS3032 an 5 V vom Mini560, nie direkt an 12 V.
 
@@ -73,7 +73,7 @@ T4-9 erst drucken, wenn Platinenmaß und Lochabstand der Kamera nachgemessen sin
 ## Montage
 
 1. **Basis**: Basisservo unter das Deck (4× M2×6 DIN 965). Drehteller-Unterteil aufs Deck. Schalter, DC-Buchse, Elko einbauen. Treiber auf den Bodendeckel (4× M3×6), K1 stecken, USB durch den Durchlass bei 195°. Bodendeckel 3× M3×8 ISO 10642.
-2. **Schulter**: Wangen an die Grundplatte, 608 einpressen. Grundplatte auf Drehteller und Horn (4× M3×16), K2 vorher durch den Schlitz. Servohalter montieren, Schulterservos mit GT2-Scheiben. Nabe mit Welle 8 × 80 und Passscheibe 8 × 14 × 0,5. Riemen 350 spannen, K3/K4 stecken. Manschette aufsetzen. Schultergehäuse: rechte Hälfte seitlich aufschieben und mit 2× M3×10 in die Einsätze der rechten Wange schrauben, dann die linke Hälfte so aufschieben, dass ihr Falz in die rechte greift, ebenfalls 2× M3×10. Basis mit 3 Holzschrauben 4 × 20 festschrauben.
+2. **Schulter**: Wangen an die Grundplatte, 608 einpressen. Grundplatte auf Drehteller und Horn (4× M3×16), K2 vorher durch den Schlitz. Servohalter montieren, Schulterservos mit GT2-Scheiben. Nabe mit Welle 8 × 80 und Passscheibe 8 × 14 × 0,5. Riemen 350 spannen, K3/K4 stecken. Manschette aufsetzen. Schultergehäuse: rechte Hälfte seitlich aufschieben und mit 2× M3×8 Senkkopf (ISO 10642) in die Einsätze der rechten Wange schrauben, dann die linke Hälfte so aufschieben, dass ihr Falz in die rechte greift, ebenfalls 2× M3×8 Senkkopf. Basis mit 3 Holzschrauben 4 × 20 festschrauben.
 3. **Oberarm und Ellbogen**: Servo A links, Servo B rechts (je 4× M2), 40er-Scheiben, 608 einpressen. K4/K5 einlegen, Hälften verschrauben (vorne 2× M3×25, hinten 2× M3×16). Trägerschalen verkleben und anschrauben.
 4. **Unterarm**: Drehservo und 6806 in eine Hälfte, T3-3 aufs Horn, zweite Hälfte. Welle 8 × 80, Riemen 200/320, Quersteg 2× M3×45 (Kopf in der linken Wange), Rohrwand 2× M3×16. Riemenabdeckungen, K6/K7, Mini560 und Verteiler, Hauben.
 5. **Handgelenk und Greifer**: Stift 8 × 16 einpressen, Nickservo, Handkörper aufs Horn, 608 in die Zinke, Zinke 2× M3×12. Rollservo, 6804, Rollflansch (2× M2×6). Greifer mit Ritzel (2× M2×8), Zahnstangen, Fingern, 2× M3×10 an den Flansch.

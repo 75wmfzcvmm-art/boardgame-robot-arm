@@ -20,7 +20,7 @@ Z_SHELL_BOT = Z_FLOOR + COVER_T
 SERVO_TOP = 15.9              # Servo-z der Anschraubflaeche (Hornseite, aus STEP)
 HORN_FACE_Z = Z_DECK_U + (HORN_FACE - SERVO_TOP)     # -9,2
 
-HORN_HOLE = 23.5
+HORN_HOLE = 21.2              # V3.7b: Horn 20 + 0,6 Spiel (vorher 23,5, die M2-Senkungen liefen hinein)
 CABLE_R = (21.0, 33.0)
 CABLE_SECTORS = [(-35.0, 110.0), (125.0, 215.0)]
 RIB_ANG = (30, 90, 150, 210, 270, 330)

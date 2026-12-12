@@ -180,7 +180,7 @@ def greifer_fuehrung():
     for sg in (1, -1):                                                              # Erleichterungsfenster
         h = h.cut(box(X_BW[0] - 1, X_BW[1] + 1, -15.0, 15.0, *sorted((sg*8.5, sg*(HZ - 3.0)))))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, *sorted((sg*10.5, sg*(HW - 3.0))), -9.5, 9.5))
-    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(4.0))   # Kanten runden
+    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(1.4))   # Kanten runden; V3.7b: 1,4 statt 4 (Platten sind 1,6 dick)
     return h
 
 def masse_g():

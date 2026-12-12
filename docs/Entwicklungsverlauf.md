@@ -71,6 +71,27 @@ Chronik der Konstruktion bis Stand V3.6 (4.12.2026). Details zu jeder Version st
 - **Drehteller**: Lochbild innen 77,35 mm bei Löchern Ø 4 → 81,35 Mitte-Mitte (vorher 83), beide Platten gleich. Befestigung noch offen.
 - Offen: Lagersitze 6806/6804 (Lager noch nicht geliefert).
 
+## V3.7b: Gesamtdurchsicht Stabilität und Druckbarkeit (12.12.2026)
+
+Anlass: Die rechte Schulterwange war so nicht druckbar. Die Aussparungen für die Servostecker liefen in die Fenster, die Schenkel hingen an 0,03–0,4 mm dünnen Stegen. Danach wurde der ganze Roboter Teil für Teil geprüft: dünne Wände (Strahlverfahren, `duenn.py`), Schnittbilder an jeder auffälligen Stelle, Kollisionen über alle Prüfposen (`pruefung.py`). Dabei wurde auch die Ausnahmeliste für „absichtliche“ Kontakte (`gesamt.IGNORE`) einzeln nachgeprüft.
+
+| Teil | Fehler | Änderung |
+| --- | --- | --- |
+| T1-2/T1-3 Wangen | Stecker beider Schulterservos zeigen in die rechte Wange (bis Y 32,2), beim hinteren Servo teils außerhalb des Umrisses; Kabel biegen in der Wange um (Y 35). Durchbruch ließ 0,03–0,4 mm Stege | Wangen 14,5 statt 10 mm (nach außen, unter dem Schultergehäuse), hinterer Schenkel senkrecht bis Z 40; Steckertaschen 8 mm tief, zum Fenster offen, dahinter 6,5 mm volles Material, außen 3 mm Rand. Stecker und alle Kabel frei |
+| T5-1/T5-2 Schultergehäuse | Folge der dickeren Wangen | Senkschrauben M3×8 ISO 10642 statt Zylinderkopf M3×10 |
+| T1-1 Grundplatte | Mittelloch und vier Kopfsenkungen der Hornschrauben ließen 0,25-mm-Stege | eine gemeinsame Tasche; Einsätze für die alte Haube und Frontabdeckung entfallen (8 → 4 Einsätze) |
+| T1-4/T1-5 Servohalter | Steg Hornöffnung–M2-Loch 0,74 mm; Langloch lief aus dem Boden (0,03 mm); Kopftaschen ließen Keile | Hornöffnung Spiel 0,6 statt 1,25 (Steg 1,39 mm); Boden 5 mm länger; eine gemeinsame Kopftasche |
+| T2-2/T2-3 Ellbogenkopf | **Servos passten nicht**: Innenweite 32,8, Gehäuse 33,1 + Lagerbuckel/Polster unten 1,9 mm → bis 2,5 mm in der Gegenwand (war in `IGNORE` ausgenommen). M2-Langloch lief fast in die Hornöffnung. Senkung im Sockel brach oben aus | Taschen für die Servo-Unterseiten (0,8 bzw. 2,6 mm tief); Hornöffnung 0,6 Spiel, Langloch sauber mit ihr verbunden; Schrauben im Sockel Z ±8 statt ±9,5 |
+| T6-1/T6-2 Oberarm-Trägerschalen | Rippen nur 6 mm breit: Gewindeeinsatz Ø4 mit 0,5–0,7 mm Seitenwand, Kopfsenkung Ø6,5 breiter als die Rippe | Rippen 10 mm; Schrauben Z ±11,5 statt ±12,5 |
+| T6-3/T6-4 Unterarmhauben | Stirnwand und Innenseite lagen in den Unterarm-Wangen (bis 620 mm³, in `IGNORE` ausgenommen); Fase ließ eine 0,4-mm-Haut | Querschnitt am Ellbogen breiter/höher, Ecke R6, Schlitze in der Stirnwand; Fase senkrecht beendet |
+| T3-1 Unterarm-Wange | Kopfsenkung im Quersteg ließ unten 0,25 mm | Schrauben Z +6,5/−5 (je 1,25 mm Material) |
+| T4-1 Handkörper | Arme ragten 0,2 mm in den 6804-Sitz (in `IGNORE` ausgenommen) | Arme enden am Lagersitz |
+| T4-4 Greifer-Führung | Rundung R4 an 1,6-mm-Platten → Messerkanten | R1,4 |
+| T0-1 Basis | M2-Senkungen liefen in die Hornöffnung | Hornöffnung 21,2 statt 23,5 |
+
+Nicht geändert, weil Messeffekt oder gewollt: Zahnflanken (GT2-Scheiben, 120 Z, 60 Z), spitze Schnittkanten an Bohrungen in gewölbten Flächen, Bord 0,8 mm (T4-1, T4-2), Fin-Ray-Rippen 0,8 mm (TPU), Manschettenlippe (TPU), T3-3-Fenster (56°-Kante).
+Prüfposen danach: alle Greif-/Tragposen, Ablage, Seitgriff e5/e6/h8, Unterarm 90° ohne Kollision (e1–e4 waagrecht sind wie bisher ungültige IK-Lösungen).
+
 ## Offene Punkte
 
 - [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
