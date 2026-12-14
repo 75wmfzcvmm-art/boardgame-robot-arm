@@ -74,7 +74,7 @@ SLOT_BACK, SLOT_FWD = 5.0, 3.0  # Verstellweg Riemenspannung
 
 # --- Gliederlaengen (neu optimiert: Schulter mit 1:3, Ellbogen direkt) ---
 L1, L2 = 330.0, 260.0
-L_GRIP = 126.2        # V3.3b: Nickachse bis Greifpunkt (greifer2.L_GRIP3), leichter Greifer
+L_GRIP = 137.2        # V3.8: Nickachse bis Greifpunkt (greifer2.L_GRIP3), STS3032 gemessen (+11)
 GRIP_ZOFF = 0.0       # V3.3: Greifer symmetrisch zur Rollachse
 GRIP_OFF = 0.0          # Greifpunkt liegt auf der Greiferachse
 

@@ -49,7 +49,7 @@ def parts():
     c["rollflansch"] = h3.rollflansch().val()
     c["lager_roll"] = (cq.Workplane("YZ").workplane(offset=h3.RB_X0).circle(h3.RBRG[1]/2).circle(h3.RBRG[0]/2).extrude(h3.RBRG[2])).val()
     c["lager_nick"] = eb.cyl_y(0, 0, 11.0, *h3.PIN_BRG).cut(eb.cyl_y(0, 0, 4.0, 0, 40)).val()
-    c["stift"] = eb.cyl_y(0, 0, 4.0, 12.0, 28.0).val()
+    c["stift"] = eb.cyl_y(0, 0, 4.0, eb.PIN_WALL[0], eb.PIN_WALL[0] + 16.0).val()
     c["servo"] = arm.servo_solid(); c["servo_k"] = S.solid()
     import basis as BA
     c["basis"] = BA.gehaeuse().val(); c["basis_deckel"] = BA.deckel().val(); c["manschette"] = BA.manschette().val()
@@ -170,9 +170,8 @@ IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo
           ("servo_unterarm","ua_l"),("servo_unterarm","ua_r"),("servo_unterarm","ua_v"),
           ("lager","ua_l"),("lager","ua_r"),("lager","ua_v"),("ua_l","ua_r"),
           ("uah_l","uah_r"),
-          ("servo_nicken","ua_v"),("servo_nicken","hand"),("servo_rollen","hand"),("servo_rollen","greifer"),
-          ("servo_greifer","g_basis"),("servo_greifer","g_fuehrung"),("servo_greifer","ritzel"),("g_basis","g_fuehrung"),
+          ("g_basis","g_fuehrung"),                                # V3.8: Servo-Paare entfernt (STS3032 gemessen, Ueberlappung 0)
           ("zst_o","g_fuehrung"),("zst_u","g_fuehrung"),("zst_o","finger_o"),("zst_u","finger_u"),
-          ("rollflansch","servo_rollen"),("rollflansch","g_basis"),("rollflansch","lager_roll"),
+          ("rollflansch","g_basis"),("rollflansch","lager_roll"),
           ("riemen_a","scheibe_ea"),("riemen_b","scheibe_eb"),("riemen_a","ua_l"),("riemen_b","ua_r"),
           ("kam_halter","hand"),("kamera","kam_halter"),("lager_nick","zinke"),("lager_nick","stift"),("stift","ua_v"),("stift","zinke")]}

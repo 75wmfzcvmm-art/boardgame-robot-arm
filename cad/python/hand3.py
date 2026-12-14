@@ -10,13 +10,13 @@ def trsf(rows):
     t = gp_Trsf(); t.SetValues(*rows[0], *rows[1], *rows[2]); return t
 
 # ---------------- Hand
-HORN_PRONG = (-20.25, -16.25)              # liegt auf dem Horn des Nickservos (Hornflaeche Y -16,25)
-PIN_PRONG = (19.8, 27.6)                   # Lagerzinke mit 608, Achse: Zylinderstift ISO 8734 8x16 in der Unterarmwand
-PIN_BRG = (20.6, 27.6)                     # 608 in der Lagerzinke (Sitz von aussen, Bord innen)
+HORN_PRONG = (-23.0, -19.0)                # liegt auf dem Horn des Nickservos (Hornflaeche Y -19,0, V3.8)
+PIN_PRONG = (22.1, 29.9)                   # Lagerzinke mit 608, Achse: Zylinderstift ISO 8734 8x16 in der Unterarmwand
+PIN_BRG = (22.9, 29.9)                     # 608 in der Lagerzinke (Sitz von aussen, Bord innen)
 CB_X = (15.5, 21.5)                        # Quersteg (Freigang zur Nickservo-Aufnahme ca. 3 mm)
 R_BOT = 22.0                               # Unterseite Rollservo
-R_PLATE = (R_BOT + S.EAR_Z0 - 4.0, R_BOT + S.EAR_Z0)   # 33,5 .. 37,5
-X_ROLL = R_BOT + S.HORN_TOP                # 49,5 = Ursprung Glied 4
+R_PLATE = (R_BOT + S.EAR_Z0 - 4.0, R_BOT + S.EAR_Z0)   # V3.8: 39,0 .. 43,0
+X_ROLL = R_BOT + S.HORN_TOP                # V3.8: 55,0 = Ursprung Glied 4
 HZ = (-12.5, 24.0)                         # Hoehe des Handkoerpers (Rollservo liegt bei Z -6 .. 17,2)
 CB_SCREWS = [(18.5, -8.0), (18.5, 19.5)]   # Lagerzinke an Quersteg, M3x10 in Einsatz
 
@@ -50,7 +50,7 @@ def hand_koerper():
     # Kabeldurchlass Rollservo nach hinten
     h = h.cut(box(CB_X[0] - 1, CB_X[1] + 1, -4, 4, 0, 12))
     # Aussenkanten runden (Optik)
-    h = h.intersect(box(-13, R_PLATE[1], HORN_PRONG[0], PIN_PRONG[0], HZ[0], HZ[1]).edges("|Y").fillet(5.0))
+    h = h.intersect(box(-13, R_PLATE[1], HORN_PRONG[0], PIN_PRONG[0], HZ[0], HZ[1]).edges("|Y and <X").fillet(5.0))   # V3.8: nur hinten, Laschenauflage vorher nur 42 %
     # Rolllager 6804-2RS: Ring vorne, zwei Arme zur Rollservo-Platte (Servo wird weiter von +Y eingeschoben)
     ring = cq.Workplane("YZ").workplane(offset=RB_LIP).circle(RB_RING_R).extrude(RB_X1 - RB_LIP)
     ring = ring.cut(cq.Workplane("YZ").workplane(offset=RB_X0).circle(RB_SEAT/2).extrude(RB_X1 - RB_X0 + 1))
@@ -76,7 +76,7 @@ def hand_lagerzinke():
 # ---------------- Rolllager (Duennringlager 6804-2RS, 20x32x7, DIN 625-1)
 RBRG = (20.0, 32.0, 7.0)
 RB_SEAT = 32.20                            # wie 608: +0,20 (Testdruck)
-RB_X0 = X_ROLL + 5.5                       # 55,0 Lager innen
+RB_X0 = X_ROLL + 5.5                       # 60,5 Lager innen
 RB_X1 = RB_X0 + RBRG[2]                    # 62,0 Lager aussen = Ringende
 RB_LIP = RB_X0 - 0.8                       # Bord fuer den Aussenring (Bohrung 27 > Flansch 24)
 RB_RING_R = 18.5

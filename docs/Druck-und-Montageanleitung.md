@@ -4,7 +4,7 @@ Stand 4.12.2026 · Tobias Bohn. Lebende Fassung: [Claude-Doc](https://claude.ai/
 
 ## Überblick
 
-Du druckst zuerst eine kleine Passungsplatte, dann den Roboter von unten nach oben. Die Teile, die am STS3032 hängen (Unterarm vorne, Hand, Greifer, Kamerahalter), kommen zuletzt: Ihre Servomaße sind noch aus dem Datenblatt geschätzt und müssen erst am echten Servo nachgemessen werden. Alle Teile passen auf den Centauri Carbon (256 × 256 × 256 mm), das größte ist der Ellbogenkopf mit 212 mm.
+Du druckst zuerst eine kleine Passungsplatte, dann den Roboter von unten nach oben. Die Teile, die am STS3032 hängen (Unterarm vorne, Hand, Greifer, Kamerahalter), kommen zuletzt: Die Servomaße sind seit V3.8 gemessen, offen sind nur noch das Lochbild im Horn und der Kabelaustritt. Alle Teile passen auf den Centauri Carbon (256 × 256 × 256 mm), das größte ist der Ellbogenkopf mit 212 mm.
 
 **Druckereinstellungen (Centauri Carbon, Düse 0,4)**
 
@@ -39,7 +39,7 @@ Insgesamt ca. 880 g Filament und grob 75 Stunden, aus dem Volumen geschätzt (ca
 | 3 | T2-4 / T2-5 Riemenabdeckungen | Außenfläche | keine | 32 | 2,5 |
 | 4 Unterarm | T3-1 / T3-2 Unterarm-Wangen | Wangen-Außenfläche | unter der Gehäusehälfte | 107 | 7,5 |
 | 4 | T6-3 / T6-4 Unterarmhauben | Vorderkante | keine | 44 | 3 |
-| 5 Hand (erst nach Nachmessen des STS3032) | T3-3 Unterarm vorne | Hornzapfen unten, 8-mm-Brim | keine | 32 | 2,5 |
+| 5 Hand (erst nach Messung Horn-Lochbild und Kabelaustritt) | T3-3 Unterarm vorne | Hornzapfen unten, 8-mm-Brim | keine | 32 | 2,5 |
 | 5 | T4-1 Handkörper | Oberseite | unter dem Lagerring | 13 | 1 |
 | 5 | T4-2, T4-3, T4-4, T4-5, T4-9 | Innenfläche / Rückseite / Seite / Flanschseite / Fußplatte | keine | 20 | 2 |
 | 5 | T4-6 Ritzel + T4-7 Zahnstange 2× | Flanschseite / Rückenfläche | keine | 7 | 1 |
@@ -84,7 +84,7 @@ Flachköpfe deshalb, weil die Köpfe der unteren und der oberen Schrauben zwisch
 2. **Schulter**: Wangen an die Grundplatte, 608 einpressen. Grundplatte auf Drehteller und Horn (4× M3×16), K2 vorher durch den Schlitz. Servohalter montieren, Schulterservos mit GT2-Scheiben. Nabe mit Welle 8 × 80 und Passscheibe 8 × 14 × 0,5. Riemen 350 spannen, K3/K4 stecken. Manschette aufsetzen. Schultergehäuse: rechte Hälfte seitlich aufschieben und mit 2× M3×8 Senkkopf (ISO 10642) in die Einsätze der rechten Wange schrauben, dann die linke Hälfte so aufschieben, dass ihr Falz in die rechte greift, ebenfalls 2× M3×8 Senkkopf. Basis mit 3 Holzschrauben 4 × 20 festschrauben.
 3. **Oberarm und Ellbogen**: Servo A links, Servo B rechts (je 4× M2), 40er-Scheiben, 608 einpressen. K4/K5 einlegen, Hälften verschrauben (vorne 2× M3×25, hinten 2× M3×16). Trägerschalen verkleben und anschrauben.
 4. **Unterarm**: Drehservo und 6806 in eine Hälfte, T3-3 aufs Horn, zweite Hälfte. Welle 8 × 80, Riemen 200/320, Quersteg 2× M3×45 (Kopf in der linken Wange), Rohrwand 2× M3×16. Riemenabdeckungen, K6/K7, Mini560 und Verteiler, Hauben.
-5. **Handgelenk und Greifer**: Stift 8 × 16 einpressen, Nickservo, Handkörper aufs Horn, 608 in die Zinke, Zinke 2× M3×12. Rollservo, 6804, Rollflansch (2× M2×6). Greifer mit Ritzel (2× M2×8), Zahnstangen, Fingern, 2× M3×10 an den Flansch.
+5. **Handgelenk und Greifer**: Stift 8 × 16 einpressen, Nickservo, Handkörper aufs Horn, 608 in die Zinke, Zinke 2× M3×12. Rollservo, 6804, Rollflansch (2× M2×6). Greifer in dieser Reihenfolge: Servo in die Basis, Führungsgehäuse auf die Laschen, beide Laschenschrauben (2× ST2,2×9,5) von vorne durch Langloch und Kerbe der Vorderwand. Dann das Horn seitlich ins Gehäuse schieben, auf die Verzahnung drücken und die Mittelschraube durch das mittlere Loch anziehen. Danach das Ritzel seitlich einschieben (2× M2×8 durch die Löcher der Vorderwand), dann die Zahnstangen, die TPU-Finger und 2× M3×10 an den Flansch. Bei Nick- und Rollservo die Laschenschrauben vor dem Aufsetzen des Horns anziehen (eine liegt unter dem Horn).
 6. **Kamera**: Platine 4× M2×12 mit Mutter an T4-9, Halter 2× M3×8 aufs Handdach, USB-Kabel am Bus entlang bis in die Basis.
 7. **Brett**: Feldkante 120 mm vor der Basisachse, mittig. Anschläge an die beiden Ecken auf der Roboterseite, je 3 Holzschrauben 4 × 16.
 

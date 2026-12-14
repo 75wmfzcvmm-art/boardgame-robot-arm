@@ -339,10 +339,10 @@ UAV_WIN = (191.0, 223.0, 9.0)               # Fenster fuer Wandler und Verteiler
 
 # ---------------- Unterarm vorne (dreht mit R4), Nickservo P (STS3032)
 P_X = L2                                    # Nickachse
-P_Y0 = 11.25                                # Servo-Unterseite bei Y (Horn zeigt nach -Y)
-P_HORN_Y = P_Y0 - S.HORN_TOP                # -16.25
-P_EAR_Y = P_Y0 - S.EAR_Z0                   # -4.25 (Auflage der Laschen)
-PIN_WALL = (12.0, 19.0)                     # Wand mit Einsatz fuer ISO 7379-4-M3-6 (Gewinde 7 mm)
+P_Y0 = 14.0                                 # V3.8: Servo-Unterseite bei Y (Horn zeigt nach -Y); Servo 5,5 laenger -> je 2,75 nach aussen
+P_HORN_Y = P_Y0 - S.HORN_TOP                # -19,0
+P_EAR_Y = P_Y0 - S.EAR_Z0                   # -7,0 (Auflage der Laschen)
+PIN_WALL = (P_Y0 + 0.3, P_Y0 + 7.3)         # V3.8: 14,3 .. 21,3, Wand fuer den eingepressten Stift 8x16
 
 def p_trsf():
     """STS3032: x -> +X (Welle bei P_X), y -> +Z, z -> -Y."""
@@ -376,15 +376,18 @@ def unterarm_vorne():
     wall = wall.cut(holes_y([(P_X, 0)], PIN_HOLE, PIN_WALL[0] - 1, PIN_WALL[1] + 1))   # Stift 8x16 (Wellenrest) eingepresst, V3.7: Presssitz nach Stufentest
     v = v.union(plate).union(rails).union(wall)
     # Fase oben am Traegerende: Freigang fuer den Handkoerper beim Nicken > 95 Grad (waagrechtes Greifen nah am Roboter)
-    fase = (cq.Workplane("XZ").polyline([(P_X - 44, 14.5), (P_X - 21, 6.6), (P_X - 21, 30), (P_X - 44, 30)]).close()
+    FA, FB = (P_X - 44, 12.0), (P_X - 21, 3.8)                               # V3.8: Fase tiefer (vorher 6,6): Greifer 11 mm laenger -> Nicken bis 108 Grad
+    fase = (cq.Workplane("XZ").polyline([FA, FB, (P_X - 21, 30), (P_X - 44, 30)]).close()
             .extrude(30, both=True))
     v = v.cut(fase)
     # V3.6: 2,2-mm-Deckel unter der Fase (vorher streifte die Fase den Hohlraum, Haut 0,2 mm)
-    n = (-0.325, -0.946)
-    band = (cq.Workplane("XZ").polyline([(P_X - 44, 14.5), (P_X - 21, 6.6), (P_X - 21 + 2.2*n[0], 6.6 + 2.2*n[1]),
-                                         (P_X - 44 + 2.2*n[0], 14.5 + 2.2*n[1])]).close().extrude(30, both=True))
+    dl = math.hypot(FB[0] - FA[0], FB[1] - FA[1]); n = ((FB[1] - FA[1])/dl, -(FB[0] - FA[0])/dl)
+    band = (cq.Workplane("XZ").polyline([FA, FB, (FB[0] + 2.2*n[0], FB[1] + 2.2*n[1]),
+                                         (FA[0] + 2.2*n[0], FA[1] + 2.2*n[1])]).close().extrude(30, both=True))
     outer = cq.Workplane("YZ").placeSketch(section(x0b, 0, 0, 38, 38, 19), section(P_X - 22, 0, 0, 28, 28, 14)).loft()
     v = v.union(band.intersect(outer))
+    # V3.8: Schraege an der hinteren Oberkante von Fuehrungsleisten/Wand (Quersteg der Hand streifte bei 108 Grad Nicken)
+    v = v.cut(cq.Workplane("XZ").polyline([(P_X - 22.5, 6.8), (P_X - 15.5, 10.5), (P_X - 22.5, 10.5)]).close().extrude(30, both=True))
     v = v.cut(box(P_X - S.SHAFT_X - S.BODY_L/2 - 0.3, P_X - S.SHAFT_X + S.BODY_L/2 + 0.3, P_HORN_Y - 1, P_Y0 + 0.3, -S.BODY_W/2 - 0.3, S.BODY_W/2 + 0.3))
     # V3.5: Fenster auf der +Y-Seite fuer Spannungswandler und Verteiler (liegen innen im Rohr)
     v = v.cut(box(UAV_WIN[0], UAV_WIN[1], 4.0, 30.0, -UAV_WIN[2], UAV_WIN[2]).edges("|Y").fillet(3.0))

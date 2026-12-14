@@ -100,9 +100,38 @@ Prüfposen danach: alle Greif-/Tragposen, Ablage, Seitgriff e5/e6/h8, Unterarm 9
 - Flachköpfe, weil sich untere und obere Köpfe zwischen den Platten begegnen (je 1,65 mm, Spalt angenommen ~5,9 mm bei 1,5 mm Blechdicke).
 - Drehteller-Platzhalter im CAD jetzt als zwei Bleche mit Kugelring statt Vollblock.
 
+## V3.8: STS3032 nach echten Messwerten (14.12.2026)
+
+Gemessen mit dem Messschieber (vorher alles aus dem Datenblatt geschätzt):
+
+| Maß | vorher angenommen | gemessen |
+|---|---|---|
+| Gehäusehöhe (ohne Buckel) | 22,5 | **27,6** |
+| Laschen (Unterseite … Oberseite) | 15,5 … 18,0 | **21,0 … 22,4** (1,4 dick) |
+| Laschenlöcher Mitte–Mitte / Ø | 27,8 / 2,2 | **28,0** (innen 25,75 + 2,25) / **2,25** |
+| Welle bis nächstes Gehäuseende | 6,0 | 6,0 ✓ |
+| Höhe mit Horn | 27,5 | **33,0** |
+| Horn | Ø 20, 3,5 dick | **Ø 18**, Scheibe 2,0 + schmale Nabe 2,25 |
+
+Der Servo ist also 5,5 mm länger. Der Abstand Hornfläche–Laschenunterseite bleibt aber 12,0 mm, deshalb bleiben alle Laschenplatten und Hornflächen an ihrem Platz; nur der Körper ragt weiter nach hinten.
+
+| Teil | Änderung |
+|---|---|
+| T3-3 Unterarm vorne | Nickservo je 2,75 mm nach außen verteilt: Hornfläche Y −19,0, Servoboden Y 14,0, Stiftwand 14,3…21,3 |
+| T3-3 Unterarm vorne | Fase oben am Trägerende tiefer (Ende Z 3,8 statt 6,6) und Schräge an den Führungsleisten: Nicken bis 108° frei (Seitgriff e5) |
+| T4-1 Handkörper | Rollservo-Platte 39…43 (Hornfläche/Rollachse X 55 statt 49,5), Gabel 5,5 mm breiter: Hornzinke −23…−19 |
+| T4-1 Handkörper | Rundung nur noch an den hinteren Kanten: Laschenauflage Rollservo vorher nur 42 %, jetzt voll |
+| T4-2 Lagerzinke | 22,1…29,9 (608 bei 22,9…29,9) |
+| T4-3/T4-4 Greifer | 5,5 mm weiter vorne; Rückwand liegt auf der 1,4-mm-Lasche |
+| T4-4 Führungsgehäuse | Vorderwand: Zugang zu beiden Laschenschrauben des Greiferservos (Langloch bei Y +8,4, Kerbe bei Y −19,6); vorher war eine Schraube nicht erreichbar |
+| Kinematik | L_GRIP 126,2 → 137,2 mm (Rollservo + Greiferservo je 5,5 länger); Nickmoment waagrecht 1,44 kg·cm (Nenn 1,5 / Spitze 4,5) |
+
+Unabhängige Durchsicht (zweiter Agent): alle drei Servos ohne Überschneidung, Laschenbohrungen fluchten, Hornflächen liegen an, Schraubenlängen ST2,2×9,5 und M2×6 passen weiter. Die Servo-Paare stehen nicht mehr in `IGNORE`.
+
 ## Offene Punkte
 
-- [ ] STS3032 nachmessen (Wellenlage, Laschenbohrungen, Horn-Lochbild) – bisher aus dem Datenblatt geschätzt
+- [x] STS3032 nachgemessen (V3.8)
+- [ ] STS3032: Lochbild im Horn, Nabendurchmesser und Kabelaustritt (Seite, Höhe) noch messen – Annahme 2 Löcher auf r 7
 - [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
 - [ ] Drehteller: beim Einbau prüfen, dass die Schraubenköpfe zwischen den Platten nicht streifen

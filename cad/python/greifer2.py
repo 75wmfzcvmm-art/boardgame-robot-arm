@@ -17,8 +17,8 @@ def cyl_x(y, z, r, x0, x1):
 
 # ---------------- Masse
 GS_BOT = FL_X1 + 6.9                       # 19,5: Unterseite Greiferservo
-X_EAR = GS_BOT + S.EAR_Z0                  # 35,0: Laschen liegen hier auf
-X_HORN = GS_BOT + S.HORN_TOP               # 47,0: Hornflaeche
+X_EAR = GS_BOT + S.EAR_Z0                  # 40,5: Laschen liegen hier auf
+X_HORN = GS_BOT + S.HORN_TOP               # 52,5: Hornflaeche
 M, ZP, PW = 1.0, 24, 6.0                   # Ritzel: Modul, Zaehne, Breite
 RP = M*ZP/2                                # 12: Teilkreisradius
 X_P0, X_P1 = X_HORN + 0.2, X_HORN + 0.2 + PW    # Ritzel / Zahnstangen in X
@@ -26,7 +26,7 @@ RACK_TIP, RACK_ROOT, RACK_TOP = RP - M, RP + 1.25*M, 16.5    # Zahnstange (oben)
 RACK_L = 36.0
 HW = 22.5                                  # halbe Gehaeusebreite in Y (Zahnstangen duerfen seitlich herausfahren)
 HZ = RACK_TOP + 0.3 + 1.6                  # 18,4: halbe Gehaeusehoehe in Z
-X_BW = (X_EAR + 2.5, X_EAR + 4.5)          # Rueckwand der Fuehrung (liegt auf den Laschen)
+X_BW = (X_EAR + S.EAR_Z1 - S.EAR_Z0, X_EAR + S.EAR_Z1 - S.EAR_Z0 + 2.0)   # Rueckwand der Fuehrung liegt auf den Laschen (V3.8: Lasche 1,4)
 X_FW = (X_P1 + 0.4, X_P1 + 2.4)            # Vorderwand mit Schlitzen
 X_CAR = (X_FW[1] + 0.2, X_FW[1] + 2.7)     # Backentraeger
 X_FB = (X_CAR[1], X_CAR[1] + 4.0)          # Fingerfuss
@@ -139,7 +139,7 @@ def finger(g=G_MIN):
 # ---------------- Gehaeuse
 SB_Y = (-S.SHAFT_X - S.BODY_L/2, -S.SHAFT_X + S.BODY_L/2)      # Servokoerper in Y (-17,2 .. 6,0)
 SB_Z = S.BODY_W/2                                                # Servokoerper in Z (+-6,05)
-EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,3 / -19,5), Z = 0
+EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,4 / -19,6), Z = 0
 
 def greifer_basis():
     """Anschraubscheibe am Rollflansch + Wiege fuer den Greiferservo + Laschenplatte."""
@@ -177,6 +177,8 @@ def greifer_fuehrung():
         ya, yb = sorted((sg*(G_MIN + F_DEPTH/2 - 3.6), sg*(HW + 1)))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, ya, yb, za, zb))
     h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).pushPoints([(7.0, 0), (-7.0, 0), (0, 0)]).circle(2.6).extrude(5))
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, 7.0, 10.6, -2.6, 2.6))                     # V3.8: Zugang Laschenschraube Y +8,4 (Loch Y 7 bis ins Fenster verlaengert)
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -2.6, 2.6))     # V3.8: Kerbe fuer Laschenschraube Y -19,6 (Greifer zu)
     for sg in (1, -1):                                                              # Erleichterungsfenster
         h = h.cut(box(X_BW[0] - 1, X_BW[1] + 1, -15.0, 15.0, *sorted((sg*8.5, sg*(HZ - 3.0)))))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, *sorted((sg*10.5, sg*(HW - 3.0))), -9.5, 9.5))

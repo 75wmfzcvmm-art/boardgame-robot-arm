@@ -33,7 +33,8 @@ def grundplatte():
     p = p.union(cq.Workplane("XY").workplane(offset=B.HORN_FACE_Z).circle(HORN_D/2 - 0.5).extrude(0.6))
     # Drehteller-Loecher (Tobias)
     h = TT_PITCH/2
-    p = p.cut(cq.Workplane("XY").pushPoints([(h,h),(-h,h),(h,-h),(-h,-h)]).circle(TT_HOLE/2).extrude(PLATE_T))
+    # V3.7c: Einsaetze von unten fuer die obere Drehtellerplatte (4x M3x6 ISO 7380 von unten)
+    p = p.cut(cq.Workplane("XY").workplane(offset=-0.01).pushPoints([(h,h),(-h,h),(h,-h),(-h,-h)]).circle(INSERT_HOLE/2).extrude(INSERT_DEPTH))
     # Basis-Horn: 4x M3x16 von oben, Lochkreis 14, Kopf sitzt bei Z = Hornflaeche + 16 - 3,5
     r = HORN_PCD/2
     hp = [(r,0),(-r,0),(0,r),(0,-r)]
