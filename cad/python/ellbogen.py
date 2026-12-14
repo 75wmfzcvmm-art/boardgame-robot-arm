@@ -367,8 +367,8 @@ def unterarm_vorne():
     plate = box(bx0, bx1, P_EAR_Y, P_EAR_Y + 3, -9, 9)                      # V3.6: Z +-9 (vorher +-7: 0,75-mm-Stege neben dem Servo)
     cut_x0 = P_X - S.SHAFT_X - S.BODY_L/2 - 0.2
     plate = plate.cut(box(cut_x0, cut_x0 + S.BODY_L + 0.4, P_EAR_Y - 1, P_EAR_Y + 4, -S.BODY_W/2 - 0.2, S.BODY_W/2 + 0.2))
-    ears = [(P_X - S.SHAFT_X + s*S.EAR_HOLE_X, 0) for s in (1, -1)]
-    plate = plate.cut(holes_y(ears, 1.8, P_EAR_Y - 1, P_EAR_Y + 4))          # M2 Blechschrauben (Annahme)
+    ears = [(P_X - S.SHAFT_X + hx, hy) for hx, hy in S.EAR_HOLES]          # V3.8b: 4 Laschenloecher
+    plate = plate.cut(holes_y(ears, 1.8, P_EAR_Y - 1, P_EAR_Y + 4))          # Vorbohrung Blechschraube ST2,2
     rails = box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[0], S.BODY_W/2 + 0.5, S.BODY_W/2 + 3.5)
     rails = rails.union(box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[0], -S.BODY_W/2 - 3.5, -S.BODY_W/2 - 0.5))
     wall = box(P_X - 12, P_X + 6, PIN_WALL[0], PIN_WALL[1], -9, 9)
@@ -391,7 +391,10 @@ def unterarm_vorne():
     v = v.cut(box(P_X - S.SHAFT_X - S.BODY_L/2 - 0.3, P_X - S.SHAFT_X + S.BODY_L/2 + 0.3, P_HORN_Y - 1, P_Y0 + 0.3, -S.BODY_W/2 - 0.3, S.BODY_W/2 + 0.3))
     # V3.5: Fenster auf der +Y-Seite fuer Spannungswandler und Verteiler (liegen innen im Rohr)
     v = v.cut(box(UAV_WIN[0], UAV_WIN[1], 4.0, 30.0, -UAV_WIN[2], UAV_WIN[2]).edges("|Y").fillet(3.0))
-    v = v.cut(cq.Workplane("YZ").workplane(offset=P_X - 28.0).center(6.0, 0).circle(3.5).extrude(9.0))   # Servokabel Nicken ins Rohr
+    # V3.8b: Servokabel Nicken kommt vorne (Wellenseite) heraus -> Kanal an der -Z-Seite neben dem Servo zurueck ins Rohr
+    cy = P_Y0 - sum(S.CABLE_Z)/2
+    v = v.cut(box(P_X - 23.0, P_X - S.SHAFT_X + S.BODY_L/2 + 1.5, cy - 3.0, cy + 3.0, -S.BODY_W/2 - 5.0, -S.BODY_W/2 - 0.2))
+    v = v.cut(cq.Workplane("YZ").workplane(offset=P_X - 28.0).center(4.5, -6.0).circle(2.8).extrude(8.0))   # durch die Stirnwand ins Rohr (r < 10,3)
     # Hornschrauben R4 von vorne (lange Senkungen)
     hp = [(z, y) for y, z in horn_pts()]
     hp = [(p[1], p[0]) for p in hp]

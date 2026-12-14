@@ -139,7 +139,8 @@ def finger(g=G_MIN):
 # ---------------- Gehaeuse
 SB_Y = (-S.SHAFT_X - S.BODY_L/2, -S.SHAFT_X + S.BODY_L/2)      # Servokoerper in Y (-17,2 .. 6,0)
 SB_Z = S.BODY_W/2                                                # Servokoerper in Z (+-6,05)
-EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,4 / -19,6), Z = 0
+EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,1 / -19,9)
+EAR_PTS = [(-S.SHAFT_X + hx, hy) for hx, hy in S.EAR_HOLES]       # V3.8b: 4 Loecher (Y, Z), Z +-3,6
 
 def greifer_basis():
     """Anschraubscheibe am Rollflansch + Wiege fuer den Greiferservo + Laschenplatte."""
@@ -153,8 +154,8 @@ def greifer_basis():
         b = b.union(box(FL_X1 + 1, X_EAR, SB_Y[0] - 1, SB_Y[1] + 1, *sorted((sg*wz, sg*(wz + 2.0)))))
     plate = box(X_EAR - 3.0, X_EAR, SB_Y[0] - 5.8, SB_Y[1] + 6.0, -wz - 2.0, wz + 2.0)
     plate = plate.cut(box(X_EAR - 4, X_EAR + 1, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -wz, wz))
-    for y in EAR_Y:
-        plate = plate.cut(cyl_x(y, 0, 0.9, X_EAR - 4, X_EAR + 1))                # Vorbohrung ST2,2
+    for y, z in EAR_PTS:
+        plate = plate.cut(cyl_x(y, z, 0.9, X_EAR - 4, X_EAR + 1))                # Vorbohrung ST2,2 (4x)
     return b.union(plate)
 
 def greifer_fuehrung():
@@ -169,16 +170,17 @@ def greifer_fuehrung():
         for yr in (-HW + 1.0, -9.0, 7.4, HW - 2.6):                                   # Stuetzrippen zur Rueckwand
             h = h.union(box(X_BW[1] - 0.01, X_P0 - 1.9, yr, yr + 1.6, za, zb))
     h = h.cut(box(X_BW[0] - 1, GS_BOT + S.BODY_H + 0.5, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -SB_Z - 0.3, SB_Z + 0.3))   # Servokoerper
-    for y in EAR_Y:
-        h = h.cut(cyl_x(y, 0, 1.2, X_BW[0] - 1, X_BW[1] + 0.5))                    # ST2,2 x 9,5 durch Wand + Lasche
+    for y, z in EAR_PTS:
+        h = h.cut(cyl_x(y, z, 1.2, X_BW[0] - 1, X_BW[1] + 0.5))                    # ST2,2 x 9,5 durch Wand + Lasche (4x)
     # Vorderwand: Schlitze fuer die Laschen, Zugang zu den Ritzelschrauben
     for sg in (1, -1):
         za, zb = sorted((sg*(TAB_Z[0] - 0.4), sg*(TAB_Z[1] + 0.4)))
         ya, yb = sorted((sg*(G_MIN + F_DEPTH/2 - 3.6), sg*(HW + 1)))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, ya, yb, za, zb))
     h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).pushPoints([(7.0, 0), (-7.0, 0), (0, 0)]).circle(2.6).extrude(5))
-    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, 7.0, 10.6, -2.6, 2.6))                     # V3.8: Zugang Laschenschraube Y +8,4 (Loch Y 7 bis ins Fenster verlaengert)
-    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -2.6, 2.6))     # V3.8: Kerbe fuer Laschenschraube Y -19,6 (Greifer zu)
+    ez = S.EAR_HOLE_Y + 2.6
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, EAR_Y[0] - 2.4, 10.6, -ez, ez))          # V3.8b: Zugang Laschenschrauben Y +8,1 (2x), bis ins Fenster
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -ez, ez))       # V3.8b: Kerbe fuer Laschenschrauben Y -19,9 (2x)
     for sg in (1, -1):                                                              # Erleichterungsfenster
         h = h.cut(box(X_BW[0] - 1, X_BW[1] + 1, -15.0, 15.0, *sorted((sg*8.5, sg*(HZ - 3.0)))))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, *sorted((sg*10.5, sg*(HW - 3.0))), -9.5, 9.5))

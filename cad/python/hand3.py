@@ -38,8 +38,8 @@ def hand_koerper():
     # Freiraum fuer Rollservo (Koerper Z -6..17,2), nach +Y offen zum Einschieben
     h = h.cut(box(CB_X[1], R_PLATE[1] + 1, -S.BODY_W/2 - 0.25, 30, -6.3, 17.5))
     # Laschenbohrungen Rollservo (Blechschraube ST2,2 ISO 7049)
-    ears = [(R_PLATE[1], S.SHAFT_X - s*S.EAR_HOLE_X) for s in (1, -1)]
-    h = h.cut(cq.Workplane("YZ").workplane(offset=R_PLATE[0] - 1).pushPoints([(0, z) for _, z in ears]).circle(0.9).extrude(6))
+    ears = [(hy, S.SHAFT_X - hx) for hx, hy in S.EAR_HOLES]                       # V3.8b: 4 Laschenloecher (Y, Z)
+    h = h.cut(cq.Workplane("YZ").workplane(offset=R_PLATE[0] - 1).pushPoints(ears).circle(0.9).extrude(6))
     # Hornschrauben Nickservo (2x M2 bei X +-7) + Freiraum Mittelschraube
     hp = [(x, 0.0) for x, _ in S.HORN_HOLES]
     h = h.cut(holes_y(hp, M2_CLEAR, HORN_PRONG[0] - 1, HORN_PRONG[1] + 1))

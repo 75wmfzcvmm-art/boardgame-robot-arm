@@ -128,10 +128,31 @@ Der Servo ist also 5,5 mm länger. Der Abstand Hornfläche–Laschenunterseite b
 
 Unabhängige Durchsicht (zweiter Agent): alle drei Servos ohne Überschneidung, Laschenbohrungen fluchten, Hornflächen liegen an, Schraubenlängen ST2,2×9,5 und M2×6 passen weiter. Die Servo-Paare stehen nicht mehr in `IGNORE`.
 
+## V3.8b: STS3032-Feinabgleich mit STEP-Modell (14.12.2026)
+
+Tobias hat ein nachgebautes STEP-Modell des Servos geschickt ("Feetech STS2032 20g v7", Fusion) und zwei Werte nachgemessen.
+
+| Maß | V3.8 | V3.8b | Quelle |
+|---|---|---|---|
+| Laschenlöcher | 2, mittig | **4** (2 pro Lasche), längs 28,0, quer 7,25 | gemessen (quer außen 9,5) |
+| Laschenunterseite bis Hornoberkante | 12,0 | **12,33** | gemessen |
+| Welle bis Gehäuseende | 6,0 | **5,7** | STEP |
+| Kabelaustritt | Gegenseite (Annahme) | **Wellenseite**, 7,5 über der Unterseite, Block 6 × 4 | gemessen + STEP |
+
+| Teil | Änderung |
+|---|---|
+| T3-3 Unterarm vorne | Kabel kommt jetzt vorne zur Hand hin heraus: Kanal an der −Z-Seite neben dem Servo, durch die Stirnwand ins Rohr. Altes Kabelloch hinten entfällt. Kabelbogen bleibt innerhalb r 14 um die Nickachse (Quersteg der Hand ab r 15,5) |
+| T3-3, T4-1, T4-3 | 4 Vorbohrungen pro Servo |
+| T4-4 Führungsgehäuse | Zugänge in der Vorderwand auf Z ±6,3 vergrößert (4 Schrauben) |
+| Kabel S6/S7 | Rollservo: Stecker zeigt nach unten, Kabel unter dem Servo nach +Y heraus. Greiferservo: Stecker zur +Y-Seite, Kabel als Bogen r 26,5 um die Rollachse (geprüft Rollen ±150°) |
+| Kabellängen bis Verteiler | S5 58 mm, S6 135 mm, S7 188 mm (bei Rollen ±150° bis 250 mm) |
+
 ## Offene Punkte
 
 - [x] STS3032 nachgemessen (V3.8)
-- [ ] STS3032: Lochbild im Horn, Nabendurchmesser und Kabelaustritt (Seite, Höhe) noch messen – Annahme 2 Löcher auf r 7
+- [x] STS3032: Kabelaustritt (V3.8b, Wellenseite)
+- [ ] STS3032: Lochbild im Horn noch messen – Annahme 2 Löcher auf r 7
+- [ ] STS3032: Länge des Steckers am Servo prüfen (Annahme 6 mm ab Gehäuse)
 - [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
 - [ ] Drehteller: beim Einbau prüfen, dass die Schraubenköpfe zwischen den Platten nicht streifen
