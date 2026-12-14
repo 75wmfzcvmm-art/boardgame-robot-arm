@@ -151,7 +151,7 @@ Tobias hat ein nachgebautes STEP-Modell des Servos geschickt ("Feetech STS2032 2
 
 - [x] STS3032 nachgemessen (V3.8)
 - [x] STS3032: Kabelaustritt (V3.8b, Wellenseite)
-- [ ] STS3032: Lochbild im Horn noch messen – Annahme 2 Löcher auf r 7
+- [x] STS3032: Lochbild im Horn gemessen (V3.8c: innen 10,55, Ø 1,55 → Lochkreis r 6,05; Vorderwand T4-4 jetzt mit Langloch)
 - [ ] STS3032: Länge des Steckers am Servo prüfen (Annahme 6 mm ab Gehäuse)
 - [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen

@@ -6,7 +6,8 @@ Hoehe mit Horn 33,0, 4 Laschenloecher D 2,25: laengs innen 25,75 (Mitte 28,0), q
 Rundhorn D 18: Scheibe 2,0 + schmale Nabe 2,25. Kabel kommt an der Wellenseite heraus.
 Aus dem STEP-Modell: Welle 5,7 vom naechsten Ende, Kabelblock 6 x 4 mm, 3 mm vorstehend (+ Lasche 2 mm),
 Mitte 7,5 ueber der Unterseite, Buckel D 9 / 1 mm.
-ANNAHMEN (noch nicht gemessen): Lochbild im Horn (2 Loecher r = 7), Nabendurchmesser 7, Stecker 6 mm lang.
+Horn: gegenueberliegende Loecher innen 10,55, D 1,55 -> Lochkreis r 6,05.
+ANNAHMEN (noch nicht gemessen): Nabendurchmesser 7, Stecker 6 mm lang.
 Servo-Koordinaten: x = Laenge, y = Breite, z = Hoehe, Welle bei (SHAFT_X, 0) in +z, Kabel am +x-Ende."""
 import cadquery as cq
 
@@ -21,7 +22,8 @@ SHAFT_X = BODY_L/2 - 5.7                        # 5,9: Welle 5,7 vom Ende (STEP)
 BOSS_R, BOSS_Z1 = 4.5, 28.75                    # Horn sitzt 1,15 ueber dem Gehaeuse
 HUB_R, HUB_Z1 = 3.5, 31.0                       # schmale Nabe 2,25 (D Annahme)
 HORN_R = 9.0                                    # Scheibe D 18, 2,0 dick
-HORN_HOLES = [(7.0, 0.0), (-7.0, 0.0)]          # Annahme: 2 Loecher fuer M2-Schrauben, r = 7
+HORN_HOLE_R = (10.55 + 1.55)/2                  # 6,05: gemessen innen 10,55, Loch D 1,55 (M2-Gewinde)
+HORN_HOLES = [(HORN_HOLE_R, 0.0), (-HORN_HOLE_R, 0.0)]
 HORN_SCREW_HEAD = (5.0, 1.5)                    # Mittelschraube M2,3: Kopf-D, Hoehe ueber Horn
 CABLE_Z = (5.5, 9.5)                            # Kabelblock am +x-Ende (Wellenseite), Hoehe ueber der Unterseite
 CABLE_W = 6.0

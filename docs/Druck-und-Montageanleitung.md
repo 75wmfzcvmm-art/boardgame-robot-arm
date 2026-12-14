@@ -4,7 +4,7 @@ Stand 4.12.2026 · Tobias Bohn. Lebende Fassung: [Claude-Doc](https://claude.ai/
 
 ## Überblick
 
-Du druckst zuerst eine kleine Passungsplatte, dann den Roboter von unten nach oben. Die Teile, die am STS3032 hängen (Unterarm vorne, Hand, Greifer, Kamerahalter), kommen zuletzt: Die Servomaße sind seit V3.8 gemessen, offen ist nur noch das Lochbild im Horn. Alle Teile passen auf den Centauri Carbon (256 × 256 × 256 mm), das größte ist der Ellbogenkopf mit 212 mm.
+Du druckst zuerst eine kleine Passungsplatte, dann den Roboter von unten nach oben. Die Teile, die am STS3032 hängen (Unterarm vorne, Hand, Greifer, Kamerahalter), kommen zuletzt: Die Servomaße sind seit V3.8c vollständig gemessen; Greifer und Lagerzinke kannst du jetzt drucken, Handkörper, Rollflansch und Unterarm vorne warten noch auf den Lagertest (6804 bzw. 6806). Alle Teile passen auf den Centauri Carbon (256 × 256 × 256 mm), das größte ist der Ellbogenkopf mit 212 mm.
 
 **Druckereinstellungen (Centauri Carbon, Düse 0,4)**
 

@@ -68,10 +68,10 @@ def _involute_gear_pts(m, z, alpha=20.0, n=8):
     return [(r*math.cos(t), r*math.sin(t)) for r, t in pts]
 
 def ritzel():
-    """Ritzel m1 z24, Breite 6, auf das Horn des Greiferservos (2x M2 auf r = 7, Zugang durch die Vorderwand)."""
+    """Ritzel m1 z24, Breite 6, auf das Horn des Greiferservos (2x M2 auf r = 6,05, Zugang durch die Vorderwand)."""
     pts = _involute_gear_pts(M, ZP)
     g = (cq.Workplane("YZ").workplane(offset=X_P0).polyline([(y, z) for y, z in pts]).close().extrude(PW))
-    hp = [(s*7.0, 0) for s in (1, -1)]                                       # Hornloecher jetzt bei Y +-7
+    hp = [(x, 0) for x, _ in S.HORN_HOLES]                                   # Hornloecher Y +-6,05 (V3.8c gemessen)
     g = g.cut(cq.Workplane("YZ").workplane(offset=X_P0 - 1).pushPoints(hp).circle(M2_CLEAR/2).extrude(PW + 2))
     g = g.cut(cq.Workplane("YZ").workplane(offset=X_P1 - M2_HEAD_CB).pushPoints(hp).circle(M2_HEAD_D/2).extrude(5))
     g = g.cut(cyl_x(0, 0, 3.0, X_P0 - 1, X_P0 + S.HORN_SCREW_HEAD[1] + 0.5))
@@ -177,7 +177,7 @@ def greifer_fuehrung():
         za, zb = sorted((sg*(TAB_Z[0] - 0.4), sg*(TAB_Z[1] + 0.4)))
         ya, yb = sorted((sg*(G_MIN + F_DEPTH/2 - 3.6), sg*(HW + 1)))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, ya, yb, za, zb))
-    h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).pushPoints([(7.0, 0), (-7.0, 0), (0, 0)]).circle(2.6).extrude(5))
+    h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).slot2D(2*S.HORN_HOLE_R + 5.2, 5.2).extrude(5))   # V3.8c: Langloch fuer Mittel- und Ritzelschrauben (r 6,05: Stege waren 0,85)
     ez = S.EAR_HOLE_Y + 2.6
     h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, EAR_Y[0] - 2.4, 10.6, -ez, ez))          # V3.8b: Zugang Laschenschrauben Y +8,1 (2x), bis ins Fenster
     h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -ez, ez))       # V3.8b: Kerbe fuer Laschenschrauben Y -19,9 (2x)
