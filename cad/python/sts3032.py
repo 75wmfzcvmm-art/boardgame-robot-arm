@@ -7,7 +7,8 @@ Rundhorn D 18: Scheibe 2,0 + schmale Nabe 2,25. Kabel kommt an der Wellenseite h
 Aus dem STEP-Modell: Welle 5,7 vom naechsten Ende, Kabelblock 6 x 4 mm, 3 mm vorstehend (+ Lasche 2 mm),
 Mitte 7,5 ueber der Unterseite, Buckel D 9 / 1 mm.
 Horn: gegenueberliegende Loecher innen 10,55, D 1,55 -> Lochkreis r 6,05.
-ANNAHMEN (noch nicht gemessen): Nabendurchmesser 7, Stecker 6 mm lang.
+Stecker steht 3 mm vor, Kabel 150 mm lang.
+ANNAHMEN (noch nicht gemessen): Nabendurchmesser 7.
 Servo-Koordinaten: x = Laenge, y = Breite, z = Hoehe, Welle bei (SHAFT_X, 0) in +z, Kabel am +x-Ende."""
 import cadquery as cq
 
@@ -27,7 +28,7 @@ HORN_HOLES = [(HORN_HOLE_R, 0.0), (-HORN_HOLE_R, 0.0)]
 HORN_SCREW_HEAD = (5.0, 1.5)                    # Mittelschraube M2,3: Kopf-D, Hoehe ueber Horn
 CABLE_Z = (5.5, 9.5)                            # Kabelblock am +x-Ende (Wellenseite), Hoehe ueber der Unterseite
 CABLE_W = 6.0
-PLUG_L = 6.0                                    # Stecker/Block steht so weit vor (STEP: 3 + 2; Reserve)
+PLUG_L = 3.0                                    # Stecker steht 3 mm vor (gemessen 14.12.)
 MASS = 20.6
 
 def solid():
