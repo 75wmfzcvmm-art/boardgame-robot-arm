@@ -75,7 +75,7 @@ def hand_lagerzinke():
 
 # ---------------- Rolllager (Duennringlager 6804-2RS, 20x32x7, DIN 625-1)
 RBRG = (20.0, 32.0, 7.0)
-RB_SEAT = 32.20                            # wie 608: +0,20 (Testdruck)
+RB_SEAT = 32.20                            # Testdruck 16.12.: passt perfekt (6804)
 RB_X0 = X_ROLL + 5.5                       # 60,5 Lager innen
 RB_X1 = RB_X0 + RBRG[2]                    # 62,0 Lager aussen = Ringende
 RB_LIP = RB_X0 - 0.8                       # Bord fuer den Aussenring (Bohrung 27 > Flansch 24)

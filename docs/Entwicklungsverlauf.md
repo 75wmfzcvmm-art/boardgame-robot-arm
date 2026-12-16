@@ -147,6 +147,15 @@ Tobias hat ein nachgebautes STEP-Modell des Servos geschickt ("Feetech STS2032 2
 | Kabel S6/S7 | Rollservo: Stecker zeigt nach unten, Kabel unter dem Servo nach +Y heraus. Greiferservo: Stecker zur +Y-Seite, Kabel als Bogen r 26,5 um die Rollachse (geprüft Rollen ±150°) |
 | Kabellängen bis Verteiler | S5 58 mm, S6 135 mm, S7 188 mm (bei Rollen ±150° bis 250 mm) |
 
+## V3.8d: Lagertest (16.12.2026)
+
+| Lager | Sitz | Ergebnis | Änderung |
+|---|---|---|---|
+| 6804 (Hand, Rollachse) | 32,20 | passt perfekt | keine |
+| 6806 (Unterarm, Drehachse) | 42,20 | geht rein, etwas locker | **42,10** (T3-1/T3-2) |
+
+Neu: **T0-0c Passtest 6806** mit dem neuen Außensitz 42,10 und einem Stufenzapfen 30,0 / 29,9 / 29,8 / 29,7 für den Innenring (Zapfen von T3-3, bisher ungetestet).
+
 ## Offene Punkte
 
 - [x] STS3032 nachgemessen (V3.8)
