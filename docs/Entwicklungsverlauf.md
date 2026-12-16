@@ -156,12 +156,22 @@ Tobias hat ein nachgebautes STEP-Modell des Servos geschickt ("Feetech STS2032 2
 
 Neu: **T0-0c Passtest 6806** mit dem neuen Außensitz 42,10 und einem Stufenzapfen 30,0 / 29,9 / 29,8 / 29,7 für den Innenring (Zapfen von T3-3, bisher ungetestet).
 
-## Offene Punkte
+## V3.8e: Kamerahalter für innomaker U20CAM-1080P (16.12.2026)
+
+Gemessen: Platine 32,1 × 32,1 mm, 4 Löcher Ø 2,5, innen zu innen 24,9 → Lochbild 27,4 × 27,4.
+
+| Teil | Änderung |
+|---|---|
+| T4-9 Kamerahalter | Platte 32,1 statt 38, ein Lochbild 27,4 (vorher 28 und 34 für die Arducam), Distanzhülsen Ø 4,4 |
+| T4-9 / T4-1 | Halterschrauben 3,5 mm nach vorn (Einsätze im Handdach bei X 22 statt 18,5): die Schraubenköpfe hätten bei 106–108° Nicken den Unterarm gestreift (vorher nicht geprüft, Köpfe waren nicht modelliert); Fußplatte beginnt bei X 18, M3-Bohrung hatte vorher keinen Rand |
+
+
 
 - [x] STS3032 nachgemessen (V3.8)
 - [x] STS3032: Kabelaustritt (V3.8b, Wellenseite)
 - [x] STS3032: Lochbild im Horn gemessen (V3.8c: innen 10,55, Ø 1,55 → Lochkreis r 6,05; Vorderwand T4-4 jetzt mit Langloch)
-- [ ] STS3032: Länge des Steckers am Servo prüfen (Annahme 6 mm ab Gehäuse)
+- [x] STS3032: Stecker 3 mm, Kabel 150 mm (Greifer braucht Verlängerung)
+- [ ] Kamera: Objektiv (Durchmesser, Länge, Blickwinkel) und Kabelabgang messen
 - [ ] Passungstest: Lagersitze 6806/6804 auswerten (Welle, Stift, M3 und Gewindeeinsätze erledigt)
 - [ ] Kamera: Platinenmaß, Lochabstand und Gewicht nachmessen
 - [ ] Drehteller: beim Einbau prüfen, dass die Schraubenköpfe zwischen den Platten nicht streifen
