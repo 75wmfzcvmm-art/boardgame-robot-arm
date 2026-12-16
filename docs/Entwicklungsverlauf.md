@@ -156,6 +156,8 @@ Tobias hat ein nachgebautes STEP-Modell des Servos geschickt ("Feetech STS2032 2
 
 Neu: **T0-0c Passtest 6806** mit dem neuen Außensitz 42,10 und einem Stufenzapfen 30,0 / 29,9 / 29,8 / 29,7 für den Innenring (Zapfen von T3-3, bisher ungetestet).
 
+Ergebnis T0-0c (16.12.): Außensitz 42,10 passt, Innenring sitzt stramm auf 30,0 → Zapfen von T3-3 bleibt 30,0.
+
 ## V3.8e: Kamerahalter für innomaker U20CAM-1080P (16.12.2026)
 
 Gemessen: Platine 32,1 × 32,1 mm, 4 Löcher Ø 2,5, innen zu innen 24,9 → Lochbild 27,4 × 27,4.
