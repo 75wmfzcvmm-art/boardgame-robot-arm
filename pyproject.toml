@@ -6,7 +6,11 @@ requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "chess>=1.10", "pyserial>=3.5"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "aiohttp>=3.9", "pillow>=10"]
+# Fernsteuerung (python -m remote.server): Server + simulierte Kamera, QR-Code im Terminal
+remote = ["aiohttp>=3.9", "pillow>=10", "qrcode>=7"]
+# echte UVC-Kamera an der Hand
+camera = ["opencv-python-headless>=4.8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

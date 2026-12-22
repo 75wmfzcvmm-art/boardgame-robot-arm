@@ -49,6 +49,7 @@ docs/       design history, print and assembly guide, shopping list
 src/arm/    servo interface, inverse kinematics, trajectories
 src/vision/ calibration, board and hand detection
 src/games/  game modules (chess, ...)
+src/remote/ remote control server for the phone app (robot service, camera, WebSocket)
 tests/      unit tests (e.g. forward(inverse(x)) == x)
 games/      PGN files to replay
 web/        3D replay viewer (replay.html + replay_data.json)
@@ -63,6 +64,14 @@ cd src && python -m games.chess.replay ../games/carlsen_nakamura_2026-12-03.pgn 
 ```
 
 Calibration and running on the real arm (German): [`docs/Software-Anleitung.md`](docs/Software-Anleitung.md)
+
+### Remote control from phone or laptop
+
+```bash
+pip install -e .[remote] && cd src && python -m remote.server --sim     # or --port COM3 --camera 0
+```
+
+Live camera view, jogging, gripper, chess moves by tapping the board, PGN replay, servo telemetry and an always-available stop button. The app is a separate PWA ([robot-arm-remote](https://github.com/75wmfzcvmm-art/robot-arm-remote), GitHub Pages). Setup, safety and protocol (German): [`docs/Fernsteuerung.md`](docs/Fernsteuerung.md)
 
 ## Roadmap
 

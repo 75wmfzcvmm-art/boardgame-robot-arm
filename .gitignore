@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Fernsteuerung: Zugangs-Token nie einchecken
+config/remote_token.txt
