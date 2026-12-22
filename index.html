@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Arm">
+  <meta name="description" content="Fernsteuerung für den Brettspiel-Roboterarm: Kamerabild, Befehle, Schach.">
+  <title>Arm-Fernsteuerung</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- ============================================================ Navigationsleiste -->
+  <header class="navbar">
+    <button class="conn" id="connInfo" type="button" aria-label="Verbindung">
+      <span class="dot" id="dot" aria-hidden="true"></span>
+      <span class="conn-text"><span class="conn-name" id="srvName">Nicht verbunden</span><span class="conn-sub" id="connSub">Verbindung einrichten</span></span>
+    </button>
+    <span class="badge" id="modeBadge" hidden></span>
+    <button class="pill-btn" id="ctlBtn" type="button" disabled>Steuern</button>
+  </header>
+
+  <main class="layout">
+    <!-- ============================================================ Kamera -->
+    <section class="viewer" aria-label="Kamera">
+      <div class="video-wrap" id="videoWrap">
+        <img id="video" alt="Kamerabild des Arms">
+        <div class="video-off" id="videoOff">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10l7-4v12l-7-4"/><path d="M3 3l18 18"/></svg>
+          <span>Kein Kamerabild</span>
+        </div>
+        <div class="crosshair" id="cross" hidden aria-hidden="true"></div>
+        <div class="ov ov-tl"><span class="glass" id="fps">– fps</span><span class="glass" id="lat" hidden></span></div>
+        <div class="ov ov-tr">
+          <button class="glass icon-btn" id="crossBtn" type="button" aria-label="Fadenkreuz ein/aus" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+          <button class="glass icon-btn" id="snapBtn" type="button" aria-label="Foto in voller Auflösung">
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <button class="glass icon-btn" id="fsBtn" type="button" aria-label="Vollbild">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Stopp: Handy unten ueber der Tab-Leiste (Daumen), breit unter dem Kamerabild -->
+      <div class="stopbar">
+        <button type="button" class="stop" id="stopBtn" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/></svg>Stopp</button>
+      </div>
+
+      <div class="group job" id="jobBar" hidden>
+        <div class="job-head"><span class="job-name" id="jobName"></span><span class="secondary num" id="jobEta"></span></div>
+        <div class="secondary job-step" id="jobStep"></div>
+        <div class="progress"><div class="progress-fill" id="jobFill"></div></div>
+      </div>
+
+      <div class="group fault" id="faultBox" role="alert" hidden>
+        <div class="fault-head">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>
+          <span>Zug unterbrochen – Figurenstand unklar</span>
+        </div>
+        <p class="secondary" id="faultText"></p>
+        <ol class="fault-steps">
+          <li>Freifahren: Greifer öffnen, senkrecht hoch über die Figuren.</li>
+          <li>Figuren von Hand richtig hinstellen.</li>
+          <li>Dann angeben, wie es auf dem Brett aussieht.</li>
+        </ol>
+        <div class="btn-row">
+          <button type="button" class="btn tinted" id="faultFree" data-req="ctl,idle,torque">Freifahren</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn filled" id="faultDone" data-req="ctl,idle">Zug steht fertig</button>
+          <button type="button" class="btn tinted" id="faultUndo" data-req="ctl,idle">Wie vor dem Zug</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Inhalt -->
+    <section class="panel">
+      <nav class="tabbar" role="tablist" aria-label="Bereiche">
+        <button role="tab" type="button" data-tab="control" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v3M12 14v3M7 12h3M14 12h3"/></svg><span>Steuern</span></button>
+        <button role="tab" type="button" data-tab="chess" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20h6M8 17h8l-1-6h-6zM9.5 11 9 8h6l-.5 3M10 8V5h1V4h2v1h1v3"/></svg><span>Schach</span></button>
+        <button role="tab" type="button" data-tab="status" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span>Status</span></button>
+        <button role="tab" type="button" data-tab="setup" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a10 10 0 0 1 14 0M8 15a6 6 0 0 1 8 0"/><circle cx="12" cy="18" r="1"/></svg><span>Verbindung</span></button>
+      </nav>
+
+      <!-- ---------------------------------------------------------- Steuern -->
+      <div class="tab" id="tab-control" role="tabpanel">
+        <h1 class="large-title">Steuern</h1>
+        <h2 class="section">Arm</h2>
+        <div class="group">
+          <div class="cell">
+            <span>Drehmoment</span>
+            <label class="switch"><input type="checkbox" id="torqueSw" role="switch" data-req="ctl,idle"><span></span></label>
+          </div>
+          <div class="cell btns">
+            <button type="button" class="btn tinted" data-cmd="park" data-req="ctl,idle,torque,nofault">Parken</button>
+            <button type="button" class="btn tinted" data-cmd="scan" data-req="ctl,idle,torque,nofault">Scanpose</button>
+          </div>
+          <div class="cell col">
+            <div class="cell-line"><span>Tempo</span><output class="secondary num" id="speedOut">50 %</output></div>
+            <input type="range" id="speed" min="10" max="100" step="10" value="50" data-req="ctl" aria-label="Tempo">
+          </div>
+        </div>
+        <p class="footnote">Beim Einschalten fährt der Arm langsam in die Parkposition. Vorher prüft die Software den Weg auf Kollisionen.</p>
+
+        <h2 class="section">Tippen</h2>
+        <div class="group">
+          <div class="cell col">
+            <div class="segmented" id="stepSeg" role="radiogroup" aria-label="Schrittweite">
+              <button type="button" role="radio" data-step="2" aria-checked="false">2 mm</button>
+              <button type="button" role="radio" data-step="10" aria-checked="true">10 mm</button>
+              <button type="button" role="radio" data-step="30" aria-checked="false">30 mm</button>
+            </div>
+            <div class="jog">
+              <div class="pad">
+                <button type="button" class="jb" data-jog="up" data-req="ctl,idle,torque,nofault" aria-label="im Bild nach oben" style="grid-area:u"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+                <button type="button" class="jb" data-jog="left" data-req="ctl,idle,torque,nofault" aria-label="im Bild nach links" style="grid-area:l"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+                <button type="button" class="jb" data-jog="right" data-req="ctl,idle,torque,nofault" aria-label="im Bild nach rechts" style="grid-area:r"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+                <button type="button" class="jb" data-jog="down" data-req="ctl,idle,torque,nofault" aria-label="im Bild nach unten" style="grid-area:d"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+                <span class="pad-center" style="grid-area:c">XY</span>
+              </div>
+              <div class="zcol">
+                <button type="button" class="jb" data-jog="zup" data-req="ctl,idle,torque" aria-label="hoch"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                <span class="pad-center">Z</span>
+                <button type="button" class="jb" data-jog="zdown" data-req="ctl,idle,torque,nofault" aria-label="runter"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="cell btns">
+            <button type="button" class="btn tinted" data-jog="rotl" data-req="ctl,idle,torque,nofault">⟲ 15°</button>
+            <button type="button" class="btn tinted" data-jog="rotr" data-req="ctl,idle,torque,nofault">⟳ 15°</button>
+          </div>
+        </div>
+        <p class="footnote">Die Pfeile wirken so, wie das Kamerabild ausgerichtet ist. Jeder Schritt wird vorher auf Kollisionen geprüft. Am Laptop gehen auch die Pfeiltasten und Bild&nbsp;↑/↓.</p>
+
+        <h2 class="section">Greifer</h2>
+        <div class="group">
+          <div class="cell btns">
+            <button type="button" class="btn tinted" data-cmd="grip" data-args='{"width":40}' data-req="ctl,idle,torque">Öffnen</button>
+            <button type="button" class="btn tinted" data-cmd="grip" data-args='{"width":6}' data-req="ctl,idle,torque,nofault">Schließen</button>
+          </div>
+          <div class="cell col">
+            <div class="cell-line"><span>Öffnung</span><output class="secondary num" id="gripOut">24 mm</output></div>
+            <input type="range" id="gripW" min="6" max="40" step="1" value="24" data-req="ctl,idle,torque" aria-label="Greiferöffnung">
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------------------------------------------------------- Schach -->
+      <div class="tab" id="tab-chess" role="tabpanel" hidden>
+        <h1 class="large-title">Schach</h1>
+        <div class="group board-group">
+          <div class="cell-line board-head"><span class="headline" id="turnText">Weiß am Zug</span><span class="secondary" id="chessHint">Figur antippen</span></div>
+          <div class="board" id="board" aria-label="Schachbrett"></div>
+        </div>
+        <div class="group sheet" id="moveSheet" hidden>
+          <div class="cell-line"><span class="headline" id="moveTitle"></span>
+            <button type="button" class="link" id="clearSel">Abbrechen</button></div>
+          <div class="promo" id="promo" hidden>
+            <span class="secondary">Umwandeln in</span>
+            <div class="segmented" id="promoSeg" role="radiogroup" aria-label="Umwandlung">
+              <button type="button" role="radio" data-p="q" aria-checked="true">Dame</button>
+              <button type="button" role="radio" data-p="r" aria-checked="false">Turm</button>
+              <button type="button" role="radio" data-p="b" aria-checked="false">Läufer</button>
+              <button type="button" role="radio" data-p="n" aria-checked="false">Springer</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn filled" id="doMove" data-req="ctl,idle,torque,nofault">Zug ausführen</button>
+            <button type="button" class="btn tinted" id="doHover" data-req="ctl,idle,torque,nofault">Nur hinfahren</button>
+          </div>
+        </div>
+
+        <h2 class="section">Partie</h2>
+        <div class="group">
+          <div class="cell col"><ol class="history" id="history"></ol></div>
+          <button type="button" class="cell action" id="newGame" data-req="ctl,idle">Neue Partie (Grundstellung)</button>
+        </div>
+
+        <h2 class="section">Partie nachspielen</h2>
+        <div class="group" id="replayIdle">
+          <label class="cell"><span>Partie</span><select id="gameSel" aria-label="Partie wählen"></select></label>
+          <div class="cell">
+            <span>Schrittweise</span>
+            <label class="switch"><input type="checkbox" id="stepMode" role="switch" checked><span></span></label>
+          </div>
+          <button type="button" class="cell action" id="replayStart" data-req="ctl,idle,torque,nofault">Nachspielen starten</button>
+        </div>
+        <div class="group" id="replayRun" hidden>
+          <div class="cell col">
+            <div class="cell-line"><span class="headline" id="replayTitle"></span><span class="secondary num" id="replayCount"></span></div>
+            <div class="progress"><div class="progress-fill" id="replayFill"></div></div>
+            <div class="secondary" id="replayNext"></div>
+          </div>
+          <div class="cell btns">
+            <button type="button" class="btn filled" id="replayNextBtn" data-req="ctl">Nächster Halbzug</button>
+            <button type="button" class="btn tinted" id="replayPauseBtn" data-req="ctl">Pause</button>
+          </div>
+        </div>
+        <p class="footnote">Im schrittweisen Modus wartet der Arm vor jedem Halbzug in der Parkposition.</p>
+      </div>
+
+      <!-- ---------------------------------------------------------- Status -->
+      <div class="tab" id="tab-status" role="tabpanel" hidden>
+        <h1 class="large-title">Status</h1>
+        <h2 class="section">Greifpunkt</h2>
+        <div class="group">
+          <div class="cell kv3">
+            <div><small>X</small><b class="num" id="px">–</b></div>
+            <div><small>Y</small><b class="num" id="py">–</b></div>
+            <div><small>Z</small><b class="num" id="pz">–</b></div>
+          </div>
+          <div id="jointList"></div>
+        </div>
+        <h2 class="section">Servos <span class="section-aside" id="busChip"></span></h2>
+        <div class="group">
+          <table class="tbl" id="servoTbl">
+            <thead><tr><th>ID</th><th>Gelenk</th><th class="num">°C</th><th class="num">V</th><th class="num">Last</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h2 class="section">Protokoll <span class="section-aside" id="clientsText"></span></h2>
+        <div class="group"><ul class="log" id="log"></ul></div>
+      </div>
+
+      <!-- ---------------------------------------------------------- Verbindung -->
+      <div class="tab" id="tab-setup" role="tabpanel" hidden>
+        <h1 class="large-title">Verbindung</h1>
+        <form id="setupForm" autocomplete="off">
+          <h2 class="section">Laptop</h2>
+          <div class="group">
+            <label class="cell field"><span>Server</span>
+              <input id="srvUrl" inputmode="url" placeholder="wss://laptop.tail1234.ts.net/ws" spellcheck="false" autocapitalize="off"></label>
+            <label class="cell field"><span>Token</span>
+              <input id="srvToken" type="password" placeholder="steht im Terminal" spellcheck="false" autocapitalize="off"></label>
+            <label class="cell field"><span>Gerätename</span>
+              <input id="devName" maxlength="40" placeholder="Handy"></label>
+          </div>
+          <p class="footnote" id="setupNote"></p>
+          <div class="group">
+            <button class="cell action" id="connectBtn" type="submit">Verbinden</button>
+            <button class="cell action destructive" id="disconnectBtn" type="button">Trennen</button>
+          </div>
+        </form>
+
+        <h2 class="section">Anzeige</h2>
+        <div class="group">
+          <div class="cell"><span>Livebild</span>
+            <label class="switch"><input type="checkbox" id="videoOn" role="switch" checked><span></span></label></div>
+          <div class="cell"><span>Bildschirm anlassen beim Steuern</span>
+            <label class="switch"><input type="checkbox" id="wakeOn" role="switch" checked><span></span></label></div>
+        </div>
+
+        <h2 class="section">So geht's</h2>
+        <div class="group help">
+          <ol>
+            <li>Am Laptop starten: <code>python -m remote.server --sim</code> ohne Arm, mit Arm <code>--port COM3</code>.</li>
+            <li><b>Im selben WLAN:</b> den Link aus dem Terminal öffnen oder den QR-Code scannen. Die App kommt dann direkt vom Laptop.</li>
+            <li><b>Über diese Seite oder unterwegs:</b> Das braucht <code>wss://</code>, z.&nbsp;B. per Tailscale mit <code>tailscale serve --bg 8765</code>.</li>
+            <li>„Steuern“ antippen. Es steuert immer nur ein Gerät, die anderen schauen zu. <b>Stopp</b> geht immer.</li>
+          </ol>
+        </div>
+        <p class="footnote">Verliert das steuernde Gerät die Verbindung, etwa weil der Bildschirm ausgeht, hält der Arm nach spätestens 2,5&nbsp;s an.</p>
+        <p class="footnote" id="versionText"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ Alert -->
+  <dialog id="confirm" class="alert">
+    <form method="dialog">
+      <div class="alert-body">
+        <h3 id="cfTitle"></h3>
+        <p id="cfText"></p>
+      </div>
+      <div class="alert-actions">
+        <button value="cancel" type="submit">Abbrechen</button>
+        <button value="ok" type="submit" id="cfOk" class="default">OK</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

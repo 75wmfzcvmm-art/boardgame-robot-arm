@@ -1,0 +1,63 @@
+# Arm-Fernsteuerung (App)
+
+App für Handy und Laptop zum [Brettspiel-Roboterarm](https://github.com/75wmfzcvmm-art/boardgame-robot-arm): Sie zeigt das Bild der Handkamera und steuert den Arm. Die App ist eine Web-App (PWA) ohne Build-Schritt und lässt sich auf den Home-Bildschirm legen.
+
+**App öffnen:** https://75wmfzcvmm-art.github.io/robot-arm-remote/
+
+```
+Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket──▶ diese App
+```
+
+## Was sie kann
+
+- **Kamerabild** live (10 fps), Foto in voller Auflösung teilen oder speichern, Fadenkreuz, Vollbild
+- **Stopp** immer sichtbar, von jedem Gerät; am Laptop auch mit Esc
+- **Steuern:** Drehmoment ein/aus (mit Rückfrage), Parken, Scanpose, Tempo, Tippen in X/Y relativ zum Kamerabild, Z, Drehen; Greifer
+- **Schach:** Zug auf dem Brett antippen (nur erlaubte Züge, Umwandlung wählbar), über ein Feld fahren, neue Partie, Partien aus `games/` nachspielen (schrittweise oder am Stück)
+- **Status:** Greifpunkt, Gelenkwinkel, Servo-Temperatur, -Spannung und -Last, Protokoll
+- **Sicherheit:** Nur ein Gerät steuert, die anderen schauen zu. Ohne Lebenszeichen der App hält der Arm nach 2,5 s an. Ein unterbrochener Zug muss erst geklärt werden.
+- hell und dunkel, Handy hoch und quer, Laptop zweispaltig
+
+## Verbinden
+
+1. Am Laptop im Robot-Repo starten (Simulation: `--sim`):
+   ```bash
+   cd src && python -m remote.server --port COM3 --camera 0
+   ```
+2. **Im selben WLAN:** Den QR-Code im Terminal mit dem Handy scannen. Die App kommt dann direkt vom Laptop (`http://<laptop>:8765/`), und das Token ist schon eingetragen.
+3. **Über GitHub Pages / unterwegs:** Die Seite läuft über HTTPS und braucht deshalb `wss://`. Am einfachsten mit Tailscale:
+   ```bash
+   tailscale serve --bg 8765
+   ```
+   Danach den Server mit `--public-url https://<laptop>.<tailnet>.ts.net` starten und den Link aus dem Terminal öffnen.
+
+Details, Sicherheit und alle Befehle stehen in [`docs/Fernsteuerung.md`](https://github.com/75wmfzcvmm-art/boardgame-robot-arm/blob/feature/fernsteuerung/docs/Fernsteuerung.md) im Robot-Repo. Das Protokoll ist in [PROTOCOL.md](PROTOCOL.md) beschrieben.
+
+## Entwickeln
+
+Die App braucht keinen Build-Schritt. Am einfachsten lässt man sie vom Server ausliefern:
+
+```bash
+cd ../boardgame-robot-arm/src && python -m remote.server --sim --app-dir ../../robot-arm-remote
+```
+
+Ende-zu-Ende-Test (Playwright, iPhone und Laptop, Simulation):
+
+```bash
+python -m remote.server --sim --token e2e-test-token-1 --app-dir ../../robot-arm-remote --time-scale 8
+```
+
+```bash
+node tests/e2e.cjs
+```
+
+| Datei | Inhalt |
+| --- | --- |
+| `index.html` | Oberfläche (Apple-HIG-Stil: gruppierte Listen, Tab-Leiste, Segmente) |
+| `css/app.css` | Systemfarben hell/dunkel, Layout Handy/Laptop |
+| `js/conn.js` | WebSocket, Lebenszeichen, Wiederverbinden, Befehle als Promise |
+| `js/board.js` | Schachbrett |
+| `js/app.js` | Zustand anzeigen, Befehle, Kopplung, Tastatur |
+| `sw.js` | Offline-Hülle (Netz zuerst, Verbindungen zum Laptop nie aus dem Cache) |
+
+Lizenz: MIT
