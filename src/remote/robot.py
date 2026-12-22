@@ -37,6 +37,9 @@ from arm.trajectory import DT, Segment, Trajectory, min_jerk
 from games.chess.board import square_xy
 from games.chess.move_planner import ChessTable
 
+from .errors import CommandError  # noqa: F401  (von hier importiert: server, Tests)
+from .play import PlayMixin
+
 PARK = (170.0, 0.0, BOARD.z + 230.0)    # wie PickPlacePlanner.park
 SCAN = (340.0, 0.0, BOARD.z + 320.0)    # Greifpunkt ueber Brettmitte, Kamera sieht das Brett
 HOVER_ABOVE = 15.0                      # mm Fingerspitzen ueber Figur/Brett beim Hinfahren
@@ -48,10 +51,6 @@ CLEAR_ABOVE = 5.0                       # mm Fingerspitzen ueber den Figuren, be
 APPROACH_CLEAR = 5.0                    # mm Mindestabstand bei der Anfahrt nach dem Einschalten
 SPEED_MIN, SPEED_MAX = 0.1, 1.0
 GAMES_DIR = REPO_ROOT / "games"
-
-
-class CommandError(Exception):
-    """Befehl abgelehnt oder fehlgeschlagen; der Text geht an die App."""
 
 
 class _NotStarted(Exception):
@@ -103,7 +102,7 @@ def list_games(games_dir: Path = GAMES_DIR) -> list[dict]:
     return out
 
 
-class RobotService:
+class RobotService(PlayMixin):
     POLL_S = 0.5           # Telemetrie im Leerlauf (Positionen; Status jede Sekunde)
 
     def __init__(self, bus, cal: Calibration | None = None, *, sim: bool = False,
@@ -144,6 +143,7 @@ class RobotService:
         self._half_live = self.planner.open
         self._pose: dict = {}
         self._held_live: str | None = None
+        self._play_init()
         self._disp = self._items_display()
         self._board_info: dict = {}
         self._update_board_info()
@@ -159,6 +159,7 @@ class RobotService:
         self._quit = True
         self._q.put(None)
         self._thread.join(timeout=5)
+        self._play_close()
         try:
             if self.torque:
                 self.arm.hold()
@@ -166,9 +167,9 @@ class RobotService:
             self.bus.close()
 
     # ================================================================ Befehle (aus jedem Thread)
-    IMMEDIATE = {"stop", "speed", "replay_next", "replay_pause", "sim"}
+    IMMEDIATE = {"stop", "speed", "replay_next", "replay_pause", "sim", "play"}
     QUEUED = {"enable", "disable", "park", "scan", "hover", "jog", "grip", "move", "new_game",
-              "resolve", "replay"}
+              "resolve", "replay", "look", "reference", "detect", "human_move", "robot_move"}
 
     def submit(self, name: str, args: dict | None = None) -> concurrent.futures.Future:
         """Befehl abgeben. Liefert ein Future mit dict-Ergebnis oder CommandError."""
@@ -215,11 +216,15 @@ class RobotService:
         elif name == "sim":
             if not self.sim:
                 raise CommandError("nur in der Simulation")
+            if "human_move" in args:
+                return self._imm_sim_human(str(args["human_move"]))
             if "miss_grip" in args:
                 self.sim_miss_next = bool(args["miss_grip"])
                 self.on_event("info", "Simulation: naechster Griff geht daneben" if self.sim_miss_next
                               else "Simulation: Griffe normal")
             return dict(miss_grip=self.sim_miss_next)
+        elif name == "play":
+            return self._imm_play(args)
         elif name == "replay_pause":
             if not self.replay:
                 raise CommandError("kein Replay aktiv")
@@ -547,6 +552,8 @@ class RobotService:
         self.planner = PickPlacePlanner(self.table.items, start=PARK)
         self.planner.pos, self.planner.ang, self.planner.open, self.planner.roll = state
         self.fault, self._fault_snap, self._held_live = None, None, None
+        self.ref_scan, self._last_scan, self.guess = None, None, None
+        self._sim_over.clear()
         if self._fake() is not None:
             self._fake().grip_block = None
         self._disp = self._items_display()
@@ -740,7 +747,8 @@ class RobotService:
             pc = self.table.piece_of.get(iid)
             if pc is None:
                 continue
-            out[iid] = dict(x=float(it.x), y=float(it.y), z0=float(it.z0), h=float(it.height),
+            x, y, z0 = self._sim_over.get(iid, (it.x, it.y, it.z0))   # Simulation: "Mensch" hat umgestellt
+            out[iid] = dict(x=float(x), y=float(y), z0=float(z0), h=float(it.height),
                             r=float(it.base_r), type=pc.symbol().lower(), white=pc.color == chess.WHITE)
         return out
 
@@ -786,6 +794,7 @@ class RobotService:
                 pose=dict(self._pose), servos=servos, power=power, board=dict(self._board_info),
                 grip=dict(self.last_grip) if self.last_grip else None,
                 replay=dict(self.replay) if self.replay else None,
+                vision=self._vision_state(),
             )
 
     def render_state(self):

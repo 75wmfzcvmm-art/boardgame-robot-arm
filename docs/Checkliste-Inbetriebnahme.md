@@ -8,7 +8,7 @@ Mein Port: `____________`
 
 ## 0. Vorbereitung
 
-- [ ] Software: `pip install -e .[dev]`, dann `pytest` (31 Tests grün)
+- [ ] Software: `pip install -e .[dev]`, dann `pytest` (alle Tests grün)
 - [ ] Trockenlauf ohne Hardware:
   `python -m games.chess.replay ../games/carlsen_nakamura_2026-12-03.pgn --dry-run --step --speed 20 --plies 3`
 - [ ] Animation angeschaut: `cd web && python -m http.server 8000`, dann <http://localhost:8000/replay.html>
@@ -21,7 +21,8 @@ Mein Port: `____________`
   | CH340 (ältere Adapter) | `VID:PID=1A86:7523` | `COMx`, „USB-SERIAL CH340“; Treiber CH341SER, falls nötig | `/dev/ttyUSB0` (Kernel-Treiber `ch341`) | `/dev/cu.wchusbserial…` oder `/dev/cu.usbserial-…` |
 
   Unter Linux den Benutzer in die Gruppe `dialout` aufnehmen (`sudo usermod -aG dialout $USER`, danach neu anmelden), sonst gibt es „Permission denied“.
-- [ ] Netzteile: 12 V für STS3215, 5 V für STS3032. Beide gemeinsam an einem Bus ist noch ein offener Punkt (siehe unten).
+- [ ] Netzteile: 12 V für STS3215 (Mean Well GST60A12, 5 A – **laut Einkaufsliste noch nicht gekauft**), 5 V für STS3032 über den Mini560 Pro (5 V / 5 A). Mini560 **vor** dem Anschließen der STS3032 mit dem Multimeter auf 4,8–6,0 V prüfen.
+- [ ] Gemeinsamer Bus: Signal und Masse (GND) aller Servos verbunden, die Plus-Leitungen getrennt: Servos 1–6 an 12 V, 7–9 nur an 5 V. Die Software lehnt `enable` ab, wenn ein STS3032 über 6,3 V meldet.
 - [ ] Basis festgeschraubt, Not-Aus (Schalter/Netzstecker) in Reichweite
 
 ## 1. IDs vergeben (immer nur EIN Servo am Bus)
@@ -45,6 +46,7 @@ Neue Servos melden sich mit ID 1. Jeden einzeln anschließen und umnummerieren:
 - [ ] `python -m arm.calibrate scan --port PORT`
 - [ ] Gefunden: genau 1–9
 - [ ] Spannungen plausibel: STS3215 ca. 12 V, STS3032 ca. 5 V, Temperaturen bei Raumtemperatur
+- [ ] Keine Fehlerbits in der Ausgabe (Spannung, Winkelsensor, Temperatur, Strom, Überlast). Die App zeigt sie im Status in Rot neben dem Gelenk.
 
 ## 3. Drehrichtung (bewegt Servos, schreibt `config/servo_calibration.json`)
 
@@ -90,9 +92,18 @@ Erst wenn 1–8 erledigt sind:
 
 - [ ] Startaufstellung, Reservedamen in der Ablage (wie in der Animation)
 - [ ] `python -m games.chess.replay ../games/carlsen_nakamura_2026-12-03.pgn --run --port PORT --step --speed 0.5 --plies 3`
-- [ ] Software-Halt greift bei Strg+C, Schleppfehler > 8°, Doppelantrieb uneinig > 3°, > 65 °C, Last > 85 %. Das ersetzt keinen Not-Aus.
+- [ ] Software-Halt greift bei Strg+C, Schleppfehler > 8°, Doppelantrieb uneinig > 3°, > 65 °C, Last > 85 %, Spannung außerhalb des Fensters, Fehlerbit, Schienenstrom > 4,5 A länger als 0,6 s. Das ersetzt keinen Not-Aus.
+- [ ] **Greifkontrolle einmessen:** In der App eine Figur greifen (Status → Greifkontrolle zeigt Öffnung und Last). Dann ohne Figur greifen. Die Schwellen `grip_min_gap_mm` (0,4 mm) und `grip_min_load_pct` (10 %) in `arm/hardware.py` so setzen, dass beides sicher unterschieden wird.
+
+## 10. Kamera und Zugerkennung (nur lesend, bis auf die Scanposen)
+
+- [ ] Druckvorlagen: `python -m vision.markers`, 100 % drucken, Kontrollbalken nachmessen
+- [ ] Sechs Brettmarker aufkleben (Lage auf dem Blatt und in [Fernsteuerung](Fernsteuerung.md#bilderkennung-brett-zug-des-menschen))
+- [ ] Kamera kalibrieren: `python -m vision.calibrate --camera 0` (Fehler < 0,5 px, Bildwinkel notieren: ____°)
+- [ ] App, Drehmoment aus, Arm von Hand über das Brett halten: Kamerablick zeigt das Brett gerade und vollständig
+- [ ] Mit Drehmoment: „Partie gegen den Roboter starten“, einen Zug machen, „Ich habe gezogen“ – wird der Zug richtig erkannt?
 
 ## Weitere offene Punkte (aus der Software-Anleitung)
 
-- [ ] STS3032 (5 V) und STS3215 (12 V) gemeinsam an einem Bus
+- [x] STS3032 (5 V) und STS3215 (12 V) gemeinsam an einem Bus: getrennte Versorgung, gemeinsame Masse und Signal; die Software prüft die Spannung je Servotyp (siehe Schritt 0)
 - [ ] Hüllradien in `ArmGeometry`, Tempogrenzen in `config.py` (180°/s am Servo) am Arm bestätigen

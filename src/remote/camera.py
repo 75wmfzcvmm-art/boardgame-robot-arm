@@ -1,11 +1,13 @@
 """Kamerabild fuer die App.
 
 ``OpenCVCamera``  echte UVC-Kamera an der Hand (innomaker U20CAM-1080P / Arducam B0468), per OpenCV
-``SimCamera``     berechnetes Bild aus der aktuellen Armpose: Brett, Figuren und Finger so, wie die
-                  Handkamera sie ungefaehr saehe (Lochkamera, 71 x 55 Grad, 8 Grad geneigt)
+``SimCamera``     berechnetes Bild aus der aktuellen Armpose: Brett mit ArUco-Markern, Figuren und
+                  Finger so, wie die Handkamera sie ungefaehr saehe (Lochkamera 16:9, Lage und
+                  Bildwinkel aus ``arm.config.CAMERA``, ohne Verzeichnung)
 
 Beide liefern JPEG-Bilder: ``latest()`` fuer den Livestrom (verkleinert), ``snapshot()`` in voller
-Aufloesung. Kodiert wird nur, solange jemand zuschaut (``active``).
+Aufloesung, und ``frame()`` als BGR-Array fuer die Bildauswertung. Kodiert wird nur, solange
+jemand zuschaut (``active``).
 """
 from __future__ import annotations
 
@@ -17,12 +19,21 @@ import time
 
 import numpy as np
 
-# Einbaulage der Kamera (Entwicklungsverlauf: oben auf dem Handkoerper, 8 Grad geneigt).
-# Abstaende sind Schaetzwerte fuer die Simulation, nicht fuer die Bildauswertung.
-CAM_ALONG_TOOL = 40.0     # mm von der Nickachse Richtung Greifpunkt
-CAM_OFFSET = 45.0         # mm seitlich der Werkzeugachse (Handoberseite)
-CAM_TILT_DEG = 8.0
-CAM_HFOV_DEG = 71.0
+_MARKER_BITS: dict = {}
+
+
+def _marker_bits(mid: int):
+    """6x6-Raster (mit schwarzem Rand) eines ArUco-Markers, None ohne OpenCV."""
+    if mid not in _MARKER_BITS:
+        try:
+            import cv2
+
+            from vision.layout import DICTIONARY
+            dic = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, DICTIONARY))
+            _MARKER_BITS[mid] = cv2.aruco.generateImageMarker(dic, mid, 6) > 127
+        except Exception:
+            _MARKER_BITS[mid] = None
+    return _MARKER_BITS[mid]
 
 
 class _Base:
@@ -149,10 +160,14 @@ class OpenCVCamera(_Base):
         if cap is not None:
             cap.release()
 
+    def frame(self):
+        """Letztes Vollbild (BGR) oder None."""
+        with self._frame_lock:
+            return None if self._frame is None else self._frame.copy()
+
     def snapshot(self) -> bytes:
         import cv2
-        with self._frame_lock:
-            frame = None if self._frame is None else self._frame.copy()
+        frame = self.frame()
         if frame is None:
             return placeholder_jpeg(self.error or "noch kein Bild")
         ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -166,7 +181,7 @@ class OpenCVCamera(_Base):
 class SimCamera(_Base):
     """Rendert die Sicht der Handkamera aus ``state_fn() -> (q, half_open, items)``."""
 
-    def __init__(self, state_fn, size=(640, 480), **kw):
+    def __init__(self, state_fn, size=(960, 540), **kw):
         kw.setdefault("stream_width", size[0])
         super().__init__(**kw)
         self.state_fn = state_fn
@@ -186,6 +201,10 @@ class SimCamera(_Base):
     def snapshot(self) -> bytes:
         return _pil_jpeg(self.render(scale=2), 92)
 
+    def frame(self):
+        """Vollbild 1920 x 1080 (BGR) wie die echte Kamera."""
+        return np.asarray(self.render(scale=2))[:, :, ::-1].copy()
+
     # ---------------------------------------------------------------- Rendern
     def render(self, scale: int = 1):
         from PIL import Image, ImageDraw
@@ -201,18 +220,10 @@ class SimCamera(_Base):
         except Exception:
             d.text((W // 2, H // 2), "Pose unbekannt", fill="white", anchor="mm", font=_font(18 * scale))
             return img
+        from vision.geometry import camera_frame, focal_px
         tool = fr.tool_dir / np.linalg.norm(fr.tool_dir)
-        yaw = float(q[0])
-        side = np.array([-math.sin(yaw), math.cos(yaw), 0.0])
-        up = np.cross(tool, side)                     # Handoberseite (dreht nicht mit dem Rollen)
-        up /= np.linalg.norm(up)
-        tilt = math.radians(CAM_TILT_DEG)
-        C = fr.wrist + CAM_ALONG_TOOL * tool + CAM_OFFSET * up
-        f = math.cos(tilt) * tool - math.sin(tilt) * up
-        down = -(up - (up @ f) * f)
-        down /= np.linalg.norm(down)
-        right = np.cross(down, f)
-        foc = (W / 2) / math.tan(math.radians(CAM_HFOV_DEG) / 2)
+        C, f, right, down, _ = camera_frame(q)       # eine Quelle mit der Bildauswertung
+        foc = focal_px(W)
 
         def proj(P):
             v = np.asarray(P, dtype=float) - C
@@ -229,9 +240,10 @@ class SimCamera(_Base):
         bz = BOARD.z
         sq = BOARD.square
         x0, y0 = BOARD.edge_x, 4 * sq
-        m = 25.0
+        m = 36.0                          # Brettrand (Marker liegen darauf)
         poly([(x0 - m, y0 + m, bz), (x0 + 8 * sq + m, y0 + m, bz), (x0 + 8 * sq + m, -y0 - m, bz),
               (x0 - m, -y0 - m, bz)], fill=(92, 60, 36))
+        self._draw_markers(poly, bz)
         for r in range(8):
             for c in range(8):           # Datei c: a = +Y (links aus Sicht des Arms)
                 xa, xb = x0 + r * sq, x0 + (r + 1) * sq
@@ -242,7 +254,7 @@ class SimCamera(_Base):
         # Koordinaten am Rand
         for i in range(8):
             for P, txt in (((x0 - 12, (3.5 - i) * sq, bz), "abcdefgh"[i]),
-                           ((x0 + (i + 0.5) * sq, y0 + 12, bz), str(i + 1))):
+                           ((x0 + (i + 0.5) * sq, y0 + 8, bz), str(i + 1))):
                 p = proj(P)
                 if p:
                     d.text((p[0], p[1]), txt, fill=(240, 230, 210), anchor="mm", font=_font(11 * scale))
@@ -271,17 +283,10 @@ class SimCamera(_Base):
             d.text((pt[0], pt[1]), it["type"].upper(), fill=line, anchor="mm",
                    font=_font(max(9, int(rt * 1.1))))
 
-        # Finger (vorne, ueber allem)
-        cl = fr.close_dir / np.linalg.norm(fr.close_dir)
-        for sgn in (-1, 1):
-            c0 = fr.grip + sgn * cl * (half + GEOM.finger_depth / 2)
-            a = c0 - tool * GEOM.finger_below_grip
-            b = c0 + tool * (GEOM.finger_len - GEOM.finger_below_grip)
-            pa, pb2 = proj(a), proj(b)
-            if pa and pb2:
-                w = max(2, int(foc * GEOM.finger_width / max(pa[2], 1)))
-                d.line([(pa[0], pa[1]), (pb2[0], pb2[1])], fill=(70, 74, 80), width=w)
-                d.line([(pa[0], pa[1]), (pb2[0], pb2[1])], fill=(120, 126, 134), width=max(1, w // 3))
+        # Greifergehaeuse und Finger (vorne, ueber allem; gleiche Geometrie wie die Handmaske)
+        from vision.geometry import hand_polygons
+        for poly_px in hand_polygons(q, half, (W, H)):
+            d.polygon([tuple(p) for p in poly_px], fill=(74, 78, 86))
         g = fr.grip
         for pos, txt, col, size, anchor in (
                 ((W - 10 * scale, H - 10 * scale), "SIMULATION", (255, 196, 64), 13, "rs"),
@@ -292,3 +297,26 @@ class SimCamera(_Base):
                         fill=(20, 22, 26))
             d.text(pos, txt, fill=col, anchor=anchor, font=_font(size * scale))
         return img
+
+    @staticmethod
+    def _draw_markers(poly, bz):
+        try:
+            from vision.layout import load_layout
+            markers, _ = load_layout()
+        except Exception:
+            return
+        for mk in markers:
+            bits = _marker_bits(mk.id)
+            if bits is None:
+                return
+            h, cell = mk.size / 2, mk.size / 6
+            q = h + 2.5                                      # weisser Rand (Aufkleber)
+            poly([(mk.x + q, mk.y + q, bz), (mk.x + q, mk.y - q, bz), (mk.x - q, mk.y - q, bz),
+                  (mk.x - q, mk.y + q, bz)], fill=(245, 245, 245))
+            for i in range(6):                               # Zeile: oben (+X) nach unten
+                for j in range(6):                           # Spalte: links (+Y) nach rechts
+                    if bits[i, j]:
+                        continue
+                    xa, ya = mk.x + h - i * cell, mk.y + h - j * cell
+                    poly([(xa, ya, bz), (xa, ya - cell, bz), (xa - cell, ya - cell, bz), (xa - cell, ya, bz)],
+                         fill=(12, 12, 12))

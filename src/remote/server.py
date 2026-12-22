@@ -37,7 +37,7 @@ DEFAULT_PORT = 8765
 HEARTBEAT_TIMEOUT = 2.5     # s ohne Lebenszeichen der steuernden App -> Arm haelt an
 HELLO_TIMEOUT = 5.0
 STATE_HZ = 10
-FRAME_VIDEO, FRAME_SNAPSHOT = 0x01, 0x02
+FRAME_VIDEO, FRAME_SNAPSHOT, FRAME_BOARD = 0x01, 0x02, 0x03   # 0x03: Draufsicht des Bretts (Scan)
 
 CONTROL_FREE = {"stop", "snapshot", "control", "ping"}     # duerfen alle
 STATE_TASK = web.AppKey("state_task", asyncio.Task)
@@ -76,6 +76,8 @@ class Hub:
         self._n = 0
         robot.controller_alive = self.controller_alive
         robot.on_event = self.event_threadsafe
+        robot.camera = camera               # Scan/Zugerkennung braucht Vollbilder
+        self._view_sent = 0
 
     # ---------------------------------------------------------------- Steuer-Leihe
     def controller(self) -> Client | None:
@@ -128,6 +130,11 @@ class Hub:
             await asyncio.sleep(1.0 / STATE_HZ)
             if not self.clients:
                 continue
+            if self.robot.view_seq != self._view_sent and self.robot.view_jpeg:
+                self._view_sent = self.robot.view_seq
+                frame = bytes([FRAME_BOARD]) + self.robot.view_jpeg
+                for c in list(self.clients.values()):
+                    asyncio.ensure_future(self._safe(c.send_bytes(frame)))
             s = self.state()
             body = {k: v for k, v in s.items() if k != "ts"}
             now = time.monotonic()
@@ -178,6 +185,8 @@ class Hub:
                                client_id=c.id, client_key=c.key, mode=self.robot.snapshot()["mode"],
                                log=list(self.log)[-50:]))
         await c.send_json(self.state())
+        if self.robot.view_jpeg:
+            await c.send_bytes(bytes([FRAME_BOARD]) + self.robot.view_jpeg)
         self.event("info", f"{c.name} verbunden" + (" (steuert wieder)" if c.key == self.controller_key else ""))
         try:
             async for msg in ws:
