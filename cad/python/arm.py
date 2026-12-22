@@ -159,7 +159,7 @@ def oberarm_nabe():
               .cut(box(10, 70, -40, 0, -14, 14)))
     n = n.cut(box(26, 23+SOCKET_DEPTH, -7.5, 7.5, -7.5, 7.5))                # V3.2c: Kabelkanal statt Rohr
     n = n.cut(box(28, 40, 7.0, 13.0, -6.0, 6.0).edges("|Y").fillet(2.5))          # V3.5: Kabeleinlass rechts (Schlaufe von der Wange)
-    n = n.cut(cyl_y(0, 0, (SHAFT_D + HOLE_COMP)/2, -40, 40))          # gedruckt ca. 8,0; Reibahle optional
+    n = n.cut(cyl_y(0, 0, SHAFT_HOLE/2, -40, 40))                     # V3.7: Schiebesitz nach Stufentest; Reibahle optional
     # Gewindestifte ISO 4027 M3 auf die Welle (2x), Einsatz von oben
     for y in (-8.0, 12.0):
         n = n.cut(cq.Workplane("XY").workplane(offset=22-INSERT_DEPTH).center(0, y).circle(INSERT_HOLE/2).extrude(INSERT_DEPTH+1))

@@ -16,7 +16,7 @@ def schale(x0, x1, rippen, seite, wall=WALL, anschluss=()):
     anschluss: X-Stellen, an denen die Schale mit M3x8 seitlich an einen Aufnahmeblock (Y +-12,5) geschraubt wird."""
     s = _profil(x0, x1).cut(_profil(x0 - 1, x1 + 1, wall))
     for xr in rippen:
-        s = s.union(_profil(xr - 3, xr + 3).cut(box(xr - 4, xr + 4, -TUBE_FIT/2, TUBE_FIT/2, -TUBE_FIT/2, TUBE_FIT/2)))
+        s = s.union(_profil(xr - 5, xr + 5).cut(box(xr - 6, xr + 6, -TUBE_FIT/2, TUBE_FIT/2, -TUBE_FIT/2, TUBE_FIT/2)))   # V3.7b: 10 statt 6 mm
     half = box(x0 - 1, x1 + 1, Y0 - 1, 0, -ZH - 1, ZH + 1) if seite < 0 else box(x0 - 1, x1 + 1, 0, Y1 + 1, -ZH - 1, ZH + 1)
     for xa in anschluss:                                   # Auflagen an den Aufnahmebloecken + M3x8
         for sg in (-1, 1):
@@ -28,7 +28,7 @@ def schale(x0, x1, rippen, seite, wall=WALL, anschluss=()):
             a, b = sorted((sg*(Y1 - M3_HEAD_CB), sg*(Y1 + 1)))
             s = s.cut(holes_y(ap, M3_HEAD_D, a, b))
     s = s.intersect(half)
-    pts = [(xr, z) for xr in rippen for z in (12.5, -12.5)]
+    pts = [(xr, z) for xr in rippen for z in (11.5, -11.5)]   # V3.7b: 12,5 -> 11,5, die Kopfsenkung lief in die Innenrundung
     if seite < 0:
         s = s.cut(holes_y(pts, M3_CLEAR, Y0 - 1, 0.1)).cut(holes_y(pts, M3_HEAD_D, Y0 - 1, -10.0))   # M3x16
     else:

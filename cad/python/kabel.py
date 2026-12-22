@@ -66,6 +66,17 @@ def achse4_schlaufe(pose):
     return [("L2", (168 + 18*i/n, 38*math.cos(math.radians(p0 + (p1 - p0)*i/n)), 38*math.sin(math.radians(p0 + (p1 - p0)*i/n))))
             for i in range(n + 1)]
 
+def roll_schlaufe(pose, p4=(12.0, 25.0, 0.0), p3=(60.0, 22.0, 14.0), r=26.5):
+    """V3.8b: Greiferkabel legt sich als Bogen r 26,5 um die Rollachse (ausserhalb Lagerring r 18,5)."""
+    F = frames(pose)
+    q = gp_Pnt(*p4).Transformed(F["L4"]).Transformed(F["L3"].Inverted())
+    a0 = math.degrees(math.atan2(q.Z(), q.Y())); a1 = math.degrees(math.atan2(p3[2], p3[1]))
+    while a1 - a0 > 180: a0 += 360
+    while a0 - a1 > 180: a0 -= 360
+    n = max(1, int(abs(a1 - a0)/15))
+    return [("L3", (q.X() - (q.X() - p3[0])*i/(n + 1), r*math.cos(math.radians(a0 + (a1 - a0)*i/n)), r*math.sin(math.radians(a0 + (a1 - a0)*i/n))))
+            for i in range(n + 1)]
+
 def kabel(pose):
     """Gibt {Name: [(Rahmen, (x,y,z)), ...]} zurueck."""
     sv = BA.servo_trsf()
@@ -93,12 +104,17 @@ def kabel(pose):
         ("L2", (145, 22, 20)), ("L2", (154, 22.5, 17)), ("L2", (158, 31, 16)), ("L2", (162, 34, 14))] + achse4_schlaufe(pose) + [
         ("L2b", (192, 26, 2)), ("L2b", (198, 12, 0)), ("L2b", (196, 4, 0))]
     # STS3032: feste Kabel 200 mm vom Servo zum Verteiler (L2b X 223)
-    sx_n = eb.P_X - S.SHAFT_X - S.BODY_L/2 + 0.5
-    K["S5 Nickservo (Servokabel)"] = [("L2b", (sx_n, 6, 0)), ("L2b", (sx_n - 5, 6, 0)), ("L2b", (230, 4, 0)), ("L2b", (224, 2, 0))]
+    # V3.8b: Kabel an der Wellenseite (STEP-Modell), Stecker-Ende = S.kabel_austritt()
+    P_X = eb.P_X; cy = eb.P_Y0 - sum(S.CABLE_Z)/2; xe = P_X - S.SHAFT_X + S.BODY_L/2 + S.PLUG_L; zc = -S.BODY_W/2 - 2.6
+    K["S5 Nickservo (Servokabel)"] = [("L2b", (xe - 0.5, cy, 0)), ("L2b", (xe + 1.0, cy, -2.5)), ("L2b", (xe - 1.2, cy, zc + 1.0)),
+        ("L2b", (P_X + 3, cy, zc)), ("L2b", (P_X - 19.5, cy, zc)), ("L2b", (P_X - 23, 4.5, -6.0)), ("L2b", (P_X - 30, 4, -4)), ("L2b", (224, 2, 0))]
     hin = [("L2b", (eb.P_X - 15, 34, 0)), ("L2b", (225, 28, 0)), ("L2b", (214, 14, 0)), ("L2b", (223, 2, 0))]
-    K["S6 Rollservo (Servokabel)"] = [("L3", (h3.R_BOT + 3, 3, 8)), ("L3", (h3.R_BOT + 5, 22, 8)), ("L3", (24, 34, 8)), ("L3", (0, 34, 4))] + hin
-    K["S7 Greiferservo (Servokabel)"] = [("L4", (g2.GS_BOT + 2, -S.SHAFT_X - 11.6, 0)), ("L4", (21.5, -25, 0)), ("L4", (12, -25, 0)), ("L3", (60, -20, 14)),
-        ("L3", (60, 0, 25)), ("L3", (56, 14, 26)), ("L3", (50, 25, 25)), ("L3", (38, 27, 24)), ("L3", (28, 30, 20)), ("L3", (10, 34, 8)), ("L3", (0, 34, 4))] + hin
+    xr = h3.R_BOT + sum(S.CABLE_Z)/2; zr = S.SHAFT_X - S.BODY_L/2 - S.PLUG_L          # V3.8b: Stecker unten (Wellenseite)
+    K["S6 Rollservo (Servokabel)"] = [("L3", (xr, 0, zr + 0.5)), ("L3", (xr, 2.5, zr - 1.0)), ("L3", (xr, 10, zr - 0.5)), ("L3", (xr, 26, -6)),
+        ("L3", (22, 34, 0)), ("L3", (0, 34, 4))] + hin
+    xg = g2.GS_BOT + sum(S.CABLE_Z)/2; yg = -S.SHAFT_X + S.BODY_L/2 + S.PLUG_L      # V3.8b: Stecker an der +Y-Seite (Wellenseite)
+    K["S7 Greiferservo (Servokabel)"] = [("L4", (xg, yg - 0.5, 0)), ("L4", (xg, yg + 4, 0)), ("L4", (21.5, 25, 0)), ("L4", (12, 25, 0))] + roll_schlaufe(pose) + [("L3", (60, 22, 14)),
+        ("L3", (54, 26, 22)), ("L3", (46, 27, 25)), ("L3", (38, 27, 24)), ("L3", (28, 30, 20)), ("L3", (10, 34, 8)), ("L3", (0, 34, 4))] + hin
     # V3.6 Kamera-USB (Arducam B0468, ZHR-4 hinten): hinter der Halterplatte nach hinten ueber den Fuss, dann parallel
     # zum Servobus bis in die Basis und durch den USB-Durchlass (195 Grad) zum Laptop
     a = math.radians(195)
@@ -135,8 +151,10 @@ def rohr(P, r=R_CABLE):
         s = s.fuse(cq.Solid.makeSphere(r, cq.Vector(*p), angleDegrees1=-90, angleDegrees2=90))
     return s.clean()
 
+R_SERVOKABEL = 1.3                  # V3.8b: STS3032-Kabel (3 Adern, duenn)
+
 def koerper(pose):
-    return [(n, rohr(punkte(pose, pts))) for n, pts in kabel(pose).items()]
+    return [(n, rohr(punkte(pose, pts), R_SERVOKABEL if n.startswith("S") else R_CABLE)) for n, pts in kabel(pose).items()]
 
 def posen():
     import kin

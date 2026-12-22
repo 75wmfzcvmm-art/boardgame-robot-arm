@@ -14,9 +14,12 @@ def all_squares(z_above):
             yield (BOARD.edge_x + (r + 0.5) * BOARD.square, (3.5 - f) * BOARD.square, BOARD.z + z_above)
 
 
-@pytest.mark.parametrize("z_above", [20.0, 80.0, 200.0])
+@pytest.mark.parametrize("z_above", [20.0, 80.0, 190.0])
 def test_forward_inverse_roundtrip(z_above):
-    """forward(inverse(x)) == x fuer alle 64 Felder."""
+    """forward(inverse(x)) == x fuer alle 64 Felder.
+
+    Seit V3.8 (Greifer 137,2 statt 126,2 mm) sind a8/h8 ab etwa 195 mm ueber dem Brett nicht
+    mehr senkrecht erreichbar. Der Planer braucht ueber dem Brett hoechstens ~170 mm."""
     for p in all_squares(z_above):
         q = inverse(*p)
         g = forward(q).grip

@@ -17,8 +17,8 @@ def cyl_x(y, z, r, x0, x1):
 
 # ---------------- Masse
 GS_BOT = FL_X1 + 6.9                       # 19,5: Unterseite Greiferservo
-X_EAR = GS_BOT + S.EAR_Z0                  # 35,0: Laschen liegen hier auf
-X_HORN = GS_BOT + S.HORN_TOP               # 47,0: Hornflaeche
+X_EAR = GS_BOT + S.EAR_Z0                  # 40,5: Laschen liegen hier auf
+X_HORN = GS_BOT + S.HORN_TOP               # 52,5: Hornflaeche
 M, ZP, PW = 1.0, 24, 6.0                   # Ritzel: Modul, Zaehne, Breite
 RP = M*ZP/2                                # 12: Teilkreisradius
 X_P0, X_P1 = X_HORN + 0.2, X_HORN + 0.2 + PW    # Ritzel / Zahnstangen in X
@@ -26,7 +26,7 @@ RACK_TIP, RACK_ROOT, RACK_TOP = RP - M, RP + 1.25*M, 16.5    # Zahnstange (oben)
 RACK_L = 36.0
 HW = 22.5                                  # halbe Gehaeusebreite in Y (Zahnstangen duerfen seitlich herausfahren)
 HZ = RACK_TOP + 0.3 + 1.6                  # 18,4: halbe Gehaeusehoehe in Z
-X_BW = (X_EAR + 2.5, X_EAR + 4.5)          # Rueckwand der Fuehrung (liegt auf den Laschen)
+X_BW = (X_EAR + S.EAR_Z1 - S.EAR_Z0, X_EAR + S.EAR_Z1 - S.EAR_Z0 + 2.0)   # Rueckwand der Fuehrung liegt auf den Laschen (V3.8: Lasche 1,4)
 X_FW = (X_P1 + 0.4, X_P1 + 2.4)            # Vorderwand mit Schlitzen
 X_CAR = (X_FW[1] + 0.2, X_FW[1] + 2.7)     # Backentraeger
 X_FB = (X_CAR[1], X_CAR[1] + 4.0)          # Fingerfuss
@@ -68,10 +68,10 @@ def _involute_gear_pts(m, z, alpha=20.0, n=8):
     return [(r*math.cos(t), r*math.sin(t)) for r, t in pts]
 
 def ritzel():
-    """Ritzel m1 z24, Breite 6, auf das Horn des Greiferservos (2x M2 auf r = 7, Zugang durch die Vorderwand)."""
+    """Ritzel m1 z24, Breite 6, auf das Horn des Greiferservos (2x M2 auf r = 6,05, Zugang durch die Vorderwand)."""
     pts = _involute_gear_pts(M, ZP)
     g = (cq.Workplane("YZ").workplane(offset=X_P0).polyline([(y, z) for y, z in pts]).close().extrude(PW))
-    hp = [(s*7.0, 0) for s in (1, -1)]                                       # Hornloecher jetzt bei Y +-7
+    hp = [(x, 0) for x, _ in S.HORN_HOLES]                                   # Hornloecher Y +-6,05 (V3.8c gemessen)
     g = g.cut(cq.Workplane("YZ").workplane(offset=X_P0 - 1).pushPoints(hp).circle(M2_CLEAR/2).extrude(PW + 2))
     g = g.cut(cq.Workplane("YZ").workplane(offset=X_P1 - M2_HEAD_CB).pushPoints(hp).circle(M2_HEAD_D/2).extrude(5))
     g = g.cut(cyl_x(0, 0, 3.0, X_P0 - 1, X_P0 + S.HORN_SCREW_HEAD[1] + 0.5))
@@ -139,7 +139,8 @@ def finger(g=G_MIN):
 # ---------------- Gehaeuse
 SB_Y = (-S.SHAFT_X - S.BODY_L/2, -S.SHAFT_X + S.BODY_L/2)      # Servokoerper in Y (-17,2 .. 6,0)
 SB_Z = S.BODY_W/2                                                # Servokoerper in Z (+-6,05)
-EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,3 / -19,5), Z = 0
+EAR_Y = [-S.SHAFT_X + s*S.EAR_HOLE_X for s in (1, -1)]           # Laschenbohrungen Y (8,1 / -19,9)
+EAR_PTS = [(-S.SHAFT_X + hx, hy) for hx, hy in S.EAR_HOLES]       # V3.8b: 4 Loecher (Y, Z), Z +-3,6
 
 def greifer_basis():
     """Anschraubscheibe am Rollflansch + Wiege fuer den Greiferservo + Laschenplatte."""
@@ -153,8 +154,8 @@ def greifer_basis():
         b = b.union(box(FL_X1 + 1, X_EAR, SB_Y[0] - 1, SB_Y[1] + 1, *sorted((sg*wz, sg*(wz + 2.0)))))
     plate = box(X_EAR - 3.0, X_EAR, SB_Y[0] - 5.8, SB_Y[1] + 6.0, -wz - 2.0, wz + 2.0)
     plate = plate.cut(box(X_EAR - 4, X_EAR + 1, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -wz, wz))
-    for y in EAR_Y:
-        plate = plate.cut(cyl_x(y, 0, 0.9, X_EAR - 4, X_EAR + 1))                # Vorbohrung ST2,2
+    for y, z in EAR_PTS:
+        plate = plate.cut(cyl_x(y, z, 0.9, X_EAR - 4, X_EAR + 1))                # Vorbohrung ST2,2 (4x)
     return b.union(plate)
 
 def greifer_fuehrung():
@@ -169,18 +170,21 @@ def greifer_fuehrung():
         for yr in (-HW + 1.0, -9.0, 7.4, HW - 2.6):                                   # Stuetzrippen zur Rueckwand
             h = h.union(box(X_BW[1] - 0.01, X_P0 - 1.9, yr, yr + 1.6, za, zb))
     h = h.cut(box(X_BW[0] - 1, GS_BOT + S.BODY_H + 0.5, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -SB_Z - 0.3, SB_Z + 0.3))   # Servokoerper
-    for y in EAR_Y:
-        h = h.cut(cyl_x(y, 0, 1.2, X_BW[0] - 1, X_BW[1] + 0.5))                    # ST2,2 x 9,5 durch Wand + Lasche
+    for y, z in EAR_PTS:
+        h = h.cut(cyl_x(y, z, 1.2, X_BW[0] - 1, X_BW[1] + 0.5))                    # ST2,2 x 9,5 durch Wand + Lasche (4x)
     # Vorderwand: Schlitze fuer die Laschen, Zugang zu den Ritzelschrauben
     for sg in (1, -1):
         za, zb = sorted((sg*(TAB_Z[0] - 0.4), sg*(TAB_Z[1] + 0.4)))
         ya, yb = sorted((sg*(G_MIN + F_DEPTH/2 - 3.6), sg*(HW + 1)))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, ya, yb, za, zb))
-    h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).pushPoints([(7.0, 0), (-7.0, 0), (0, 0)]).circle(2.6).extrude(5))
+    h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).slot2D(2*S.HORN_HOLE_R + 5.2, 5.2).extrude(5))   # V3.8c: Langloch fuer Mittel- und Ritzelschrauben (r 6,05: Stege waren 0,85)
+    ez = S.EAR_HOLE_Y + 2.6
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, EAR_Y[0] - 2.4, 10.6, -ez, ez))          # V3.8b: Zugang Laschenschrauben Y +8,1 (2x), bis ins Fenster
+    h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -ez, ez))       # V3.8b: Kerbe fuer Laschenschrauben Y -19,9 (2x)
     for sg in (1, -1):                                                              # Erleichterungsfenster
         h = h.cut(box(X_BW[0] - 1, X_BW[1] + 1, -15.0, 15.0, *sorted((sg*8.5, sg*(HZ - 3.0)))))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, *sorted((sg*10.5, sg*(HW - 3.0))), -9.5, 9.5))
-    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(4.0))   # Kanten runden
+    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(1.4))   # Kanten runden; V3.7b: 1,4 statt 4 (Platten sind 1,6 dick)
     return h
 
 def masse_g():

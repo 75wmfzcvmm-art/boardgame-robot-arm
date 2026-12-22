@@ -10,13 +10,13 @@ def trsf(rows):
     t = gp_Trsf(); t.SetValues(*rows[0], *rows[1], *rows[2]); return t
 
 # ---------------- Hand
-HORN_PRONG = (-20.25, -16.25)              # liegt auf dem Horn des Nickservos (Hornflaeche Y -16,25)
-PIN_PRONG = (19.8, 27.6)                   # Lagerzinke mit 608, Achse: Zylinderstift ISO 8734 8x16 in der Unterarmwand
-PIN_BRG = (20.6, 27.6)                     # 608 in der Lagerzinke (Sitz von aussen, Bord innen)
+HORN_PRONG = (-23.0, -19.0)                # liegt auf dem Horn des Nickservos (Hornflaeche Y -19,0, V3.8)
+PIN_PRONG = (22.1, 29.9)                   # Lagerzinke mit 608, Achse: Zylinderstift ISO 8734 8x16 in der Unterarmwand
+PIN_BRG = (22.9, 29.9)                     # 608 in der Lagerzinke (Sitz von aussen, Bord innen)
 CB_X = (15.5, 21.5)                        # Quersteg (Freigang zur Nickservo-Aufnahme ca. 3 mm)
 R_BOT = 22.0                               # Unterseite Rollservo
-R_PLATE = (R_BOT + S.EAR_Z0 - 4.0, R_BOT + S.EAR_Z0)   # 33,5 .. 37,5
-X_ROLL = R_BOT + S.HORN_TOP                # 49,5 = Ursprung Glied 4
+R_PLATE = (R_BOT + S.EAR_Z0 - 4.0, R_BOT + S.EAR_Z0)   # V3.8: 39,0 .. 43,0
+X_ROLL = R_BOT + S.HORN_TOP                # V3.8: 55,0 = Ursprung Glied 4
 HZ = (-12.5, 24.0)                         # Hoehe des Handkoerpers (Rollservo liegt bei Z -6 .. 17,2)
 CB_SCREWS = [(18.5, -8.0), (18.5, 19.5)]   # Lagerzinke an Quersteg, M3x10 in Einsatz
 
@@ -38,8 +38,8 @@ def hand_koerper():
     # Freiraum fuer Rollservo (Koerper Z -6..17,2), nach +Y offen zum Einschieben
     h = h.cut(box(CB_X[1], R_PLATE[1] + 1, -S.BODY_W/2 - 0.25, 30, -6.3, 17.5))
     # Laschenbohrungen Rollservo (Blechschraube ST2,2 ISO 7049)
-    ears = [(R_PLATE[1], S.SHAFT_X - s*S.EAR_HOLE_X) for s in (1, -1)]
-    h = h.cut(cq.Workplane("YZ").workplane(offset=R_PLATE[0] - 1).pushPoints([(0, z) for _, z in ears]).circle(0.9).extrude(6))
+    ears = [(hy, S.SHAFT_X - hx) for hx, hy in S.EAR_HOLES]                       # V3.8b: 4 Laschenloecher (Y, Z)
+    h = h.cut(cq.Workplane("YZ").workplane(offset=R_PLATE[0] - 1).pushPoints(ears).circle(0.9).extrude(6))
     # Hornschrauben Nickservo (2x M2 bei X +-7) + Freiraum Mittelschraube
     hp = [(x, 0.0) for x, _ in S.HORN_HOLES]
     h = h.cut(holes_y(hp, M2_CLEAR, HORN_PRONG[0] - 1, HORN_PRONG[1] + 1))
@@ -50,12 +50,12 @@ def hand_koerper():
     # Kabeldurchlass Rollservo nach hinten
     h = h.cut(box(CB_X[0] - 1, CB_X[1] + 1, -4, 4, 0, 12))
     # Aussenkanten runden (Optik)
-    h = h.intersect(box(-13, R_PLATE[1], HORN_PRONG[0], PIN_PRONG[0], HZ[0], HZ[1]).edges("|Y").fillet(5.0))
+    h = h.intersect(box(-13, R_PLATE[1], HORN_PRONG[0], PIN_PRONG[0], HZ[0], HZ[1]).edges("|Y and <X").fillet(5.0))   # V3.8: nur hinten, Laschenauflage vorher nur 42 %
     # Rolllager 6804-2RS: Ring vorne, zwei Arme zur Rollservo-Platte (Servo wird weiter von +Y eingeschoben)
     ring = cq.Workplane("YZ").workplane(offset=RB_LIP).circle(RB_RING_R).extrude(RB_X1 - RB_LIP)
     ring = ring.cut(cq.Workplane("YZ").workplane(offset=RB_X0).circle(RB_SEAT/2).extrude(RB_X1 - RB_X0 + 1))
     ring = ring.cut(cq.Workplane("YZ").workplane(offset=RB_LIP - 1).circle(13.5).extrude(RB_X0 - RB_LIP + 1.01))
-    arms = box(R_PLATE[0], RB_LIP + 1, -16.8, -12.8, -6, 6).union(box(R_PLATE[0], RB_LIP + 1, -6, 6, -16.8, -12.8))
+    arms = box(R_PLATE[0], RB_X0, -16.8, -12.8, -6, 6).union(box(R_PLATE[0], RB_X0, -6, 6, -16.8, -12.8))   # V3.7b: endeten 0,2 mm im Lagersitz
     arms = arms.union(box(*R_PLATE, -16.8, -9.4, -6, 6)).union(box(*R_PLATE, -6, 6, -16.8, -12.4))
     h = h.union(ring).union(arms)
     # V3.6: Einsaetze fuer den Kamerahalter (Dach, von oben)
@@ -75,8 +75,8 @@ def hand_lagerzinke():
 
 # ---------------- Rolllager (Duennringlager 6804-2RS, 20x32x7, DIN 625-1)
 RBRG = (20.0, 32.0, 7.0)
-RB_SEAT = 32.20                            # wie 608: +0,20 (Testdruck)
-RB_X0 = X_ROLL + 5.5                       # 55,0 Lager innen
+RB_SEAT = 32.20                            # Testdruck 16.12.: passt perfekt (6804)
+RB_X0 = X_ROLL + 5.5                       # 60,5 Lager innen
 RB_X1 = RB_X0 + RBRG[2]                    # 62,0 Lager aussen = Ringende
 RB_LIP = RB_X0 - 0.8                       # Bord fuer den Aussenring (Bohrung 27 > Flansch 24)
 RB_RING_R = 18.5
@@ -86,7 +86,7 @@ def rollflansch():
     f = cq.Workplane("YZ").circle(12.0).extrude(4.0)
     f = f.union(cq.Workplane("YZ").workplane(offset=4.0).circle(11.5).extrude(1.45))
     f = f.union(cq.Workplane("YZ").workplane(offset=5.45).circle(RBRG[0]/2).extrude(FL_X1 - 5.45))
-    hp = [(0, s*7.0) for s in (1, -1)]                                       # Hornschrauben M2x6 (Y 0, Z +-7)
+    hp = [(0, x) for x, _ in S.HORN_HOLES]                                   # Hornschrauben M2x6 (Y 0, Z +-6,05, V3.8c gemessen)
     f = f.cut(cq.Workplane("YZ").workplane(offset=-0.1).pushPoints(hp).circle(M2_CLEAR/2).extrude(5))
     f = f.cut(cq.Workplane("YZ").workplane(offset=4.0 - M2_HEAD_CB).pushPoints(hp).circle(4.2/2).extrude(20))   # Zugang von vorne (V3.6: 4,2 statt 4,6 -> Wand zum Lagersitz 0,9 mm; M2-Kopf 3,8)
     f = f.cut(cq.Workplane("YZ").workplane(offset=-0.1).circle(3.0).extrude(S.HORN_SCREW_HEAD[1] + 0.5))

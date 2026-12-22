@@ -1,5 +1,6 @@
-"""V3.6 Kamera am Handkoerper (Glied 3): Arducam B0468 (IMX323, 83 Grad diagonal, M12, UVC).
-Platine 38 x 38 mm, Lochbild 28 x 28 oder 34 x 34 (wie Vorgaengermodell UB0212, am echten Teil pruefen), Stecker ZHR-4 hinten.
+"""V3.8e Kamera am Handkoerper (Glied 3): innomaker U20CAM-1080P (UVC).
+Platine 32,1 x 32,1 mm (gemessen), 4 Loecher D 2,5, innen zu innen 24,9 -> Lochbild 27,4 x 27,4 (gemessen 16.12.).
+Objektivmasse und Steckerlage noch Annahme (wie vorher).
 Die Kamera sitzt hinter dem Rollgelenk: sie nickt mit, rollt aber nicht mit. Blick nach vorn, um CAM_TILT nach unten geneigt,
 sodass die Fingerspitzen am unteren Bildrand liegen. Koordinaten wie hand3 (Glied 3): X zur Greiferspitze, Y Nickachse."""
 import math, cadquery as cq
@@ -8,8 +9,8 @@ from params import *
 from arm import box
 import hand3 as h3
 
-BOARD = 38.0
-PITCHES = (28.0, 34.0)
+BOARD = 32.1
+PITCHES = (24.9 + 2.5,)       # 27,4 (gemessen)
 BOARD_T = 1.6
 BACK = 6.0                  # Bauteile + ZHR-4-Stecker hinter der Platine
 LENS_D, LENS_L = 16.0, 22.0 # M12-Halter + Objektiv (optische Laenge 22 mm laut Datenblatt Vorgaenger)
@@ -18,9 +19,9 @@ PLATE_T = 3.0
 SEITE = +1                  # +1: oben auf dem Handkoerper (Z+), -1: unten
 CAM_TILT = 8.0              # Grad nach unten (zur Greiferachse hin)
 X_PLATE = 42.0              # Vorderseite der Halterplatte (vor dem Quersteg, ueber dem Rollservo-Dach)
-FOOT = (17.0, 37.5)         # Fussplatte X-Bereich auf dem Handkoerper-Dach
+FOOT = (18.0, 37.5)         # Fussplatte X-Bereich auf dem Handkoerper-Dach (V3.8e: Schrauben 3,5 nach vorn, 2,3 mm Rand)
 FOOT_Y = 12.0
-INSERTS = [(18.5, 8.0), (18.5, -8.0)]    # M3-Einsaetze von oben ins Handkoerper-Dach (Z 24)
+INSERTS = [(22.0, 8.0), (22.0, -8.0)]    # M3-Einsaetze von oben ins Handkoerper-Dach (Z 24); V3.8e: 22 statt 18,5, Schraubenkoepfe streiften bei 106-108 Grad Nicken den Unterarm
 Z_TOP = h3.HZ[1]            # 24
 Z_CAM = Z_TOP + 3.0 + BOARD/2 + 1.0       # Kameramitte ueber dem Dach
 
@@ -51,7 +52,7 @@ def kamera_halter():
     pts = [(sy*p/2, Z_CAM + sz*p/2) for p in PITCHES for sy in (1, -1) for sz in (1, -1)]
     so = None
     for y, z in pts:
-        c = cq.Workplane("YZ").workplane(offset=X_PLATE).center(y, z).circle(2.5).extrude(STANDOFF)
+        c = cq.Workplane("YZ").workplane(offset=X_PLATE).center(y, z).circle(2.2).extrude(STANDOFF)   # D 4,4: bleibt innerhalb der 32,1-Platte
         so = c if so is None else so.union(c)
     tilted = plate.union(so)
     tilted = tilted.cut(cq.Workplane("YZ").workplane(offset=X_PLATE - PLATE_T - 1).pushPoints(pts).circle((M2_CLEAR - 0.4 + HOLE_COMP)/2).extrude(PLATE_T + STANDOFF + 2))

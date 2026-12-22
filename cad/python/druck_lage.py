@@ -3,7 +3,7 @@ from trimesh.graph import connected_components
 import druckcheck as DC
 LAGE = {"T0-1":"+Z","T0-2":"-Z","T1-1":"+Z","T1-2":"+Y","T1-3":"-Y","T1-4":"-Y","T1-5":"-Y","T1-6":"+Z","T2-1":"-Y","T2-2":"+Z","T2-3":"+Z",
         "T2-4":"-X","T2-5":"+X","T3-1":"-Y","T3-2":"+Y","T3-3":"-X","T4-1":"+Z","T4-2":"-Y","T4-3":"-X","T4-4":"+Y","T4-5":"-X","T4-6":"-X",
-        "T4-7":"+Z","T4-8":"+Z","T5-1":"+Z","T5-2":"-Y","T5-3":"-Y","T5-4":"+X","T6-1":"-Y","T6-2":"+Y","T6-3":"-X","T6-4":"-X"}
+        "T4-7":"+Z","T4-8":"+Z","T5-1":"+Y","T5-2":"-Y","T6-1":"-Y","T6-2":"+Y","T6-3":"-X","T6-4":"-X"}
 def patches(path, d, nmax=5):
     m0 = trimesh.load(path, force="mesh"); m0.merge_vertices()
     R = DC.rot_down(DC.DIRS[d]); m = m0.copy(); m.apply_transform(R)

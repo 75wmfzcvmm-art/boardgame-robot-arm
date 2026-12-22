@@ -69,3 +69,4 @@ def abdeckung_vorne():
         c = c.union(tab)
         c = c.cut(cq.Workplane("XY").workplane(offset=PLATE_T - 1).center(x, y).circle(M3_CLEAR/2).extrude(5))
     return _rund(c)
+

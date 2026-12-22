@@ -87,9 +87,8 @@ Die Riemen sind als Körper mitmodelliert: Abstand zur Abdeckung mindestens 0,9 
 | T4-6 | Ritzel m1 z24 (100 % Füllung) | 1 |
 | T4-7 | Zahnstange mit Backenträger (100 % Füllung) | **2** |
 | T4-8 | Fin-Ray-Finger, **TPU 95A**, 3 Wände, 15 % Füllung | **2** |
-| T5-1 | Schulterhaube | 1 |
-| T5-2/3 | Wangendeckel rechts / links | je 1 |
-| T5-4 | Abdeckung vorne (über Schulterservo 2) | 1 |
+| T5-1 | Schultergehäuse rechts (V3.7, ersetzt Haube, Wangendeckel und Frontabdeckung) | 1 |
+| T5-2 | Schultergehäuse links, mit Steckfalz | 1 |
 | T6-1/2 | Oberarm-Trägerschale links / rechts (tragend, 6 Wände drucken) | je 1 |
 | T6-3/4 | Unterarmhaube links / rechts | je 1 |
 
@@ -227,9 +226,7 @@ Geprüft wurden alle STL-Dateien automatisch: Überhänge über 45°, freie Brü
 | T4-5 Rollflansch, T4-6 Ritzel | Flanschseite | keine | |
 | T4-7 Zahnstangen | Rückenfläche | keine | |
 | T4-8 Finger (TPU) | flach | keine | |
-| T5-1 Schulterhaube | Oberseite | keine | |
-| T5-2/3 Wangendeckel | flach | keine | |
-| T5-4 Abdeckung vorne | Vorderwand | keine | |
+| T5-1/2 Schultergehäuse | Seitenwand (Außenfläche) | keine | alle Wände senkrecht, Wand 2,2 mm |
 | T6-1/2 Trägerschalen | Außenseite | keine | Rundung am Bett: Elephant-Foot-Kompensation 0,15 mm |
 | T6-3/4 Unterarmhauben | Vorderkante | keine | |
 
@@ -282,3 +279,7 @@ Wandler: statt Pololu D36V50F6 (ca. 55 €) ein Mini560 Pro mit festen 5 V und 5
 | T4-9 Kamerahalter | Senkung für M3 ging durch die ganze 3-mm-Fußplatte | entfernt, Rippen beginnen hinter dem Schraubenkopf |
 
 Bewusst so gelassen: T4-1 Lagerbord 0,8 mm (nur Anschlag, kaum Axiallast), Zähne der GT2-Scheiben und Finger-Rippen (dünn gewollt), Messerkante an den Kabelfenstern im hinteren Unterarm (Slicer lässt sie weg, keine Funktion). Alle Teile passen auf den Centauri Carbon (größtes Teil 212 × 37 × 45 mm). Gesamt ca. 880 g Filament.
+
+## Bewegliche Fusion-Baugruppe
+
+`fusion/Brettspiel-Roboter_V3.6_beweglich.f3d` in Fusion öffnen (Datei → Öffnen → Von meinem Computer). Der Arm besteht aus 7 starren Gruppen (G0 Basis fest bis G6 Greifer) mit 6 Drehgelenken J1–J6. Greifer mit der Maus ziehen, der Rest folgt. Die Gelenke haben noch keine Anschläge. Kabel sind ausgeblendet (`Kabel_nur_Pose_e4`), weil sie nur für die Ausgangspose stimmen. Neu erzeugen mit `python/export_gelenkig.py`, Gelenkachsen in `fusion/gelenke.json`.

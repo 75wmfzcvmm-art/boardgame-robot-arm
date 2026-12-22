@@ -124,15 +124,26 @@ def ellbogenkopf(xj, half=None):
     for sg, xs in ((-1, XA), (1, XB)):
         x = xj + xs
         a, b = sorted((sg*(W_IN - 1), sg*(W_OUT + 1)))
-        h = h.cut(cyl_y(x, 0, HORN_D/2 + 1.25, a, b))
+        h = h.cut(cyl_y(x, 0, HORN_D/2 + 0.6, a, b))                         # V3.7b: 0,6 statt 1,25 Spiel
         mp = [(x + xm - SERVO_SHAFT_OFF, ym) for xm, ym in SERVO_MOUNT]
         for px, pz in mp:
             h = h.cut(box(px - 1.5, px + 1.5, a, b, pz - M2_CLEAR/2, pz + M2_CLEAR/2))
             h = h.cut(cyl_y(px - 1.5, pz, M2_CLEAR/2, a, b)).cut(cyl_y(px + 1.5, pz, M2_CLEAR/2, a, b))
+            if abs(px - x) < 10:   # V3.7b: Langloch am Horn lief fast in die Hornoeffnung (Steg 0 bis 0,5 mm): sauber verbinden
+                h = h.cut(box(min(px, x), max(px, x), a, b, pz - M2_CLEAR/2, pz + M2_CLEAR/2))
         # Anschlagrippen an beiden Gehaeuseenden
         for xr in (x - SERVO_SHAFT_OFF - SERVO_X/2 - 3.2, x - SERVO_SHAFT_OFF + SERVO_X/2 + 0.2):
             for zs in (1, -1):
                 h = h.union(box(xr, xr + 3, -W_IN, W_IN, *sorted((zs*(SERVO_Y/2 + 0.3), zs*(HEAD_Z - 1)))))
+    # V3.7b: Taschen fuer die Servo-Unterseiten. Innenweite 2*W_IN = 32,8, Gehaeuse 33,1 lang; unten stehen dazu Lagerbuckel
+    # (Ø20 unter der Welle) und ein Polster (12,6 x 18,4) rund 1,9 mm vor. Vorher drueckte jeder Servo bis 2,5 mm in die Gegenwand.
+    for sg, xs in ((1, XA), (-1, XB)):            # A: Unterseite zeigt nach +Y (rechte Wand), B nach -Y (linke Wand)
+        c = xj + xs - SERVO_SHAFT_OFF                # Gehaeusemitte (Servo-x = 0)
+        a, b = sorted((sg*(W_IN - 0.1), sg*(W_IN + 0.7)))
+        h = h.cut(box(c - SERVO_X/2 - 0.3, c + SERVO_X/2 + 0.3, a, b, -SERVO_Y/2 - 0.3, SERVO_Y/2 + 0.3))
+        a, b = sorted((sg*(W_IN - 0.1), sg*(W_IN + 2.5)))
+        h = h.cut(cyl_y(c + SERVO_SHAFT_OFF, 0, 10.4, a, b))
+        h = h.cut(box(c - 17.7, c - 4.5, a, b, -9.5, 9.5))
     # Rohraufnahme (reicht nach hinten in die Oberarmschale), Stege oben/unten
     xs0, xs1 = xj - SOCK[0], xj - SOCK[1]
     sock = box(xs0, xs1, -12.5, 12.5, -12.5, 12.5)
@@ -144,7 +155,7 @@ def ellbogenkopf(xj, half=None):
         y0, y1 = sorted((sg*12.5, sg*(12.5 - INSERT_DEPTH)))
         h = h.cut(holes_y([(xs_a, 7.0), (xs_a, -7.0)], INSERT_HOLE, y0 - 0.01, y1 + 0.01))
     # Verbindung der Haelften: Bosse bei Z = 0 zwischen den Servos und vorne, M3x25 von rechts
-    pts = [(xj - 30.0, 0.0), (xj + XA - SERVO_SHAFT_OFF - SERVO_X/2 - 4.9, 0.0), (xj - 165.0, 9.5), (xj - 165.0, -9.5)]
+    pts = [(xj - 30.0, 0.0), (xj + XA - SERVO_SHAFT_OFF - SERVO_X/2 - 4.9, 0.0), (xj - 165.0, 8.0), (xj - 165.0, -8.0)]   # V3.7b: Z 9,5 -> 8 (Senkung brach oben aus)
     boss = holes_y(pts[:2], 8.0, -W_IN - 0.5, W_IN + 0.5)
     h = h.union(boss)
     h = h.cut(holes_y(pts, INSERT_HOLE, -INSERT_DEPTH, 0.01))
@@ -216,7 +227,7 @@ X4_TOP = SERVO_CASE_TOP + _d4               # 141.8
 X4_HORN = HORN_FACE + _d4                   # 143.5
 X4_PLATE = X4_TOP + 4.0                     # 145.8
 BRG = (30.0, 42.0, 7.0)                     # Duennringlager 6806-2RS (DIN 625-1)
-BRG_SEAT = 42.20                            # wie 608: +0,20 auf den Lager-Aussendurchmesser (Testdruck)
+BRG_SEAT = 42.10                            # Testdruck 16.12.: 42,20 passt, sitzt aber etwas locker -> 0,10 kleiner
 BRG_X0 = 172.0
 HOUSING_END = BRG_X0 + BRG[2] + 3.0         # 182
 WALL_Y = SERVO_Y/2 + 0.3                    # 12.7
@@ -249,7 +260,7 @@ def _housing(y0, y1):
     h = h.cut(box(XC1 + 2, R4_BOT - 3, -30, 30, 0, 28))                 # Kabelfenster
     return h
 
-JOINT_CB = [(XC0 + 3.3, 6.0), (XC0 + 3.3, -6.0)]       # Quersteg (X, Z)
+JOINT_CB = [(XC0 + 3.3, 6.5), (XC0 + 3.3, -5.0)]       # Quersteg (X, Z); V3.7b: mittig im Steg CB_Z, 1,25 mm ueber/unter den Koepfen
 JOINT_TUBE = [(160.0, 21.5), (160.0, -21.5)]           # durch die Rohrwand
 COVER_SCREWS = [(88.7, 30.0, "wange"), (128.0, 12.0, "wand"), (168.0, 0.0, "wand")]
 
@@ -270,7 +281,7 @@ def _wange_scheibe(sg):
     n = n.union(cy(fl/2, SC_Y1 - FLANGE_T, SC_Y1))
     n = n.union(cy(fl/2 - 1.5, SC_Y1, CHEEK_IN + 0.5))                  # Steg zur Wange
     n = n.union(cy(CHEEK_R, CHEEK_IN, CHEEK_OUT))
-    n = n.cut(cy((SHAFT_D + HOLE_COMP)/2, W_OUT - 1, SHAFT_E/2))       # Sackloch fuer die Welle (gedruckt ca. 8,0)
+    n = n.cut(cy(SHAFT_HOLE/2, W_OUT - 1, SHAFT_E/2))                   # Sackloch fuer die Welle, V3.7: Schiebesitz nach Stufentest
     a, b = sorted((sg*(SC_Y0 + FLANGE_T), sg*(CHEEK_IN - 0.5)))
     n = n.cut(cq.Workplane("XZ").workplane(offset=-a).polarArray(11.5, 0, 360, 6).circle(4.2).extrude(-(b - a)))   # Erleichterung
     return n
@@ -296,7 +307,8 @@ def unterarm_rechts():
     return g
 
 # Unterarmhaube (zwei Halbschalen, je 3x ST2,2 ISO 7049)
-UA_SECS = [(83.4, 0, 15.85, 88.2, 54.3, 10.0), (92.0, 0, 13.7, 88.2, 58.6, 10.0), (120.0, 0, 13.0, 58.0, 60.0, 12.0),
+UA_SECS = [(83.4, 0, 16.0, 90.4, 62.0, 6.0), (92.0, 0, 14.7, 90.4, 64.6, 6.0),   # V3.7b: breiter, 4 mm hoeher, Ecke R6 - die Wangen (bis Z 41, Y 43,1) lagen in der Haubenwand
+           (120.0, 0, 13.0, 58.0, 60.0, 12.0),
            (150.0, 0, 7.0, 58.0, 70.0, 16.0), (182.0, 0, 0.0, 58.0, 58.0, 29.0)]
 UA_T = 1.6
 
@@ -304,7 +316,10 @@ def unterarm_haube(seite):
     o = loft(UA_SECS)
     i = loft([(UA_SECS[0][0] + UA_T,) + inset([UA_SECS[0]], UA_T)[0][1:]] + inset(UA_SECS[1:-1], UA_T) +
              [(UA_SECS[-1][0] + 0.5,) + inset([UA_SECS[-1]], UA_T)[0][1:]])
-    h = o.cut(i)
+    FASE = [(78, -8.5), (95, -12.5), (99.5, -12.5), (99.5, -24), (78, -24)]   # V3.7b: Ende senkrecht statt schraeg (vorher Federkante)
+    fase = cq.Workplane("XZ").polyline(FASE).close().extrude(60, both=True)
+    fase_i = cq.Workplane("XZ").polyline(FASE).close().offset2D(UA_T).extrude(60, both=True)
+    h = o.cut(i).cut(fase_i)                     # V3.7b: Fase um UA_T groesser geschnitten, die 0,4-mm-Haut unten vorne entfaellt
     h = h.cut(cq.Workplane("YZ").workplane(offset=UA_SECS[0][0] - 1).center(0, 16).rect(30, 14).extrude(4))   # Kabel
     for x, z, kind in COVER_SCREWS:
         if kind == "wand":
@@ -313,7 +328,9 @@ def unterarm_haube(seite):
         h = h.cut(holes_y([(x, z)], 2.4, -60, 60))                        # Durchgang ST2,2
     h = h.cut(cq.Workplane("XZ").center(HAUBE_EXIT[0], HAUBE_EXIT[1]).circle(HAUBE_EXIT[2]/2).extrude(-60))   # V3.5: Kabelaustritt rechts
     # V3.5: Fase unten vorne, Freigang zum Ellbogenkopf bei voller Faltung (d1 greifen, Basis 12 mm hoeher)
-    h = h.cut(cq.Workplane("XZ").polyline([(78, -8.5), (95, -12.5), (100, -20), (78, -20)]).close().extrude(60, both=True))
+    h = h.cut(fase)
+    for cy in (CY_L, CY_R):   # V3.7b: Schlitze in der hinteren Stirnwand, durch die die Wangen laufen (vorher ueberlappten sie die Stirnwand)
+        h = h.cut(box(UA_SECS[0][0] - 1, UA_SECS[0][0] + UA_T + 0.1, cy[0] - 0.3, cy[1] + 0.3, CB_Z[0] - 0.3, CHEEK_TOP + 0.3))
     h = h.intersect(box(70, 200, -60, 0, -60, 60) if seite < 0 else box(70, 200, 0, 60, -60, 60))
     return h
 
@@ -322,10 +339,10 @@ UAV_WIN = (191.0, 223.0, 9.0)               # Fenster fuer Wandler und Verteiler
 
 # ---------------- Unterarm vorne (dreht mit R4), Nickservo P (STS3032)
 P_X = L2                                    # Nickachse
-P_Y0 = 11.25                                # Servo-Unterseite bei Y (Horn zeigt nach -Y)
-P_HORN_Y = P_Y0 - S.HORN_TOP                # -16.25
-P_EAR_Y = P_Y0 - S.EAR_Z0                   # -4.25 (Auflage der Laschen)
-PIN_WALL = (12.0, 19.0)                     # Wand mit Einsatz fuer ISO 7379-4-M3-6 (Gewinde 7 mm)
+P_Y0 = 14.0                                 # V3.8: Servo-Unterseite bei Y (Horn zeigt nach -Y); Servo 5,5 laenger -> je 2,75 nach aussen
+P_HORN_Y = P_Y0 - S.HORN_TOP                # -19,0
+P_EAR_Y = P_Y0 - S.EAR_Z0                   # -7,0 (Auflage der Laschen)
+PIN_WALL = (P_Y0 + 0.3, P_Y0 + 7.3)         # V3.8: 14,3 .. 21,3, Wand fuer den eingepressten Stift 8x16
 
 def p_trsf():
     """STS3032: x -> +X (Welle bei P_X), y -> +Z, z -> -Y."""
@@ -350,28 +367,34 @@ def unterarm_vorne():
     plate = box(bx0, bx1, P_EAR_Y, P_EAR_Y + 3, -9, 9)                      # V3.6: Z +-9 (vorher +-7: 0,75-mm-Stege neben dem Servo)
     cut_x0 = P_X - S.SHAFT_X - S.BODY_L/2 - 0.2
     plate = plate.cut(box(cut_x0, cut_x0 + S.BODY_L + 0.4, P_EAR_Y - 1, P_EAR_Y + 4, -S.BODY_W/2 - 0.2, S.BODY_W/2 + 0.2))
-    ears = [(P_X - S.SHAFT_X + s*S.EAR_HOLE_X, 0) for s in (1, -1)]
-    plate = plate.cut(holes_y(ears, 1.8, P_EAR_Y - 1, P_EAR_Y + 4))          # M2 Blechschrauben (Annahme)
+    ears = [(P_X - S.SHAFT_X + hx, hy) for hx, hy in S.EAR_HOLES]          # V3.8b: 4 Laschenloecher
+    plate = plate.cut(holes_y(ears, 1.8, P_EAR_Y - 1, P_EAR_Y + 4))          # Vorbohrung Blechschraube ST2,2
     rails = box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[0], S.BODY_W/2 + 0.5, S.BODY_W/2 + 3.5)
     rails = rails.union(box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[0], -S.BODY_W/2 - 3.5, -S.BODY_W/2 - 0.5))
     wall = box(P_X - 12, P_X + 6, PIN_WALL[0], PIN_WALL[1], -9, 9)
     wall = wall.union(box(bx0, P_X - 6, P_EAR_Y, PIN_WALL[1], -9, 9).cut(box(bx0 - 1, P_X + 1, P_EAR_Y - 1, PIN_WALL[0] + 0.01, -S.BODY_W/2 - 0.3, S.BODY_W/2 + 0.3)))
-    wall = wall.cut(holes_y([(P_X, 0)], 8.0 + HOLE_COMP - 0.1, PIN_WALL[0] - 1, PIN_WALL[1] + 1))   # Stift 8x16 (Wellenrest) eingepresst
+    wall = wall.cut(holes_y([(P_X, 0)], PIN_HOLE, PIN_WALL[0] - 1, PIN_WALL[1] + 1))   # Stift 8x16 (Wellenrest) eingepresst, V3.7: Presssitz nach Stufentest
     v = v.union(plate).union(rails).union(wall)
     # Fase oben am Traegerende: Freigang fuer den Handkoerper beim Nicken > 95 Grad (waagrechtes Greifen nah am Roboter)
-    fase = (cq.Workplane("XZ").polyline([(P_X - 44, 14.5), (P_X - 21, 6.6), (P_X - 21, 30), (P_X - 44, 30)]).close()
+    FA, FB = (P_X - 44, 12.0), (P_X - 21, 3.8)                               # V3.8: Fase tiefer (vorher 6,6): Greifer 11 mm laenger -> Nicken bis 108 Grad
+    fase = (cq.Workplane("XZ").polyline([FA, FB, (P_X - 21, 30), (P_X - 44, 30)]).close()
             .extrude(30, both=True))
     v = v.cut(fase)
     # V3.6: 2,2-mm-Deckel unter der Fase (vorher streifte die Fase den Hohlraum, Haut 0,2 mm)
-    n = (-0.325, -0.946)
-    band = (cq.Workplane("XZ").polyline([(P_X - 44, 14.5), (P_X - 21, 6.6), (P_X - 21 + 2.2*n[0], 6.6 + 2.2*n[1]),
-                                         (P_X - 44 + 2.2*n[0], 14.5 + 2.2*n[1])]).close().extrude(30, both=True))
+    dl = math.hypot(FB[0] - FA[0], FB[1] - FA[1]); n = ((FB[1] - FA[1])/dl, -(FB[0] - FA[0])/dl)
+    band = (cq.Workplane("XZ").polyline([FA, FB, (FB[0] + 2.2*n[0], FB[1] + 2.2*n[1]),
+                                         (FA[0] + 2.2*n[0], FA[1] + 2.2*n[1])]).close().extrude(30, both=True))
     outer = cq.Workplane("YZ").placeSketch(section(x0b, 0, 0, 38, 38, 19), section(P_X - 22, 0, 0, 28, 28, 14)).loft()
     v = v.union(band.intersect(outer))
+    # V3.8: Schraege an der hinteren Oberkante von Fuehrungsleisten/Wand (Quersteg der Hand streifte bei 108 Grad Nicken)
+    v = v.cut(cq.Workplane("XZ").polyline([(P_X - 22.5, 6.8), (P_X - 15.5, 10.5), (P_X - 22.5, 10.5)]).close().extrude(30, both=True))
     v = v.cut(box(P_X - S.SHAFT_X - S.BODY_L/2 - 0.3, P_X - S.SHAFT_X + S.BODY_L/2 + 0.3, P_HORN_Y - 1, P_Y0 + 0.3, -S.BODY_W/2 - 0.3, S.BODY_W/2 + 0.3))
     # V3.5: Fenster auf der +Y-Seite fuer Spannungswandler und Verteiler (liegen innen im Rohr)
     v = v.cut(box(UAV_WIN[0], UAV_WIN[1], 4.0, 30.0, -UAV_WIN[2], UAV_WIN[2]).edges("|Y").fillet(3.0))
-    v = v.cut(cq.Workplane("YZ").workplane(offset=P_X - 28.0).center(6.0, 0).circle(3.5).extrude(9.0))   # Servokabel Nicken ins Rohr
+    # V3.8b: Servokabel Nicken kommt vorne (Wellenseite) heraus -> Kanal an der -Z-Seite neben dem Servo zurueck ins Rohr
+    cy = P_Y0 - sum(S.CABLE_Z)/2
+    v = v.cut(box(P_X - 23.0, P_X - S.SHAFT_X + S.BODY_L/2 + 1.5, cy - 3.0, cy + 3.0, -S.BODY_W/2 - 5.0, -S.BODY_W/2 - 0.2))
+    v = v.cut(cq.Workplane("YZ").workplane(offset=P_X - 28.0).center(4.5, -6.0).circle(2.8).extrude(8.0))   # durch die Stirnwand ins Rohr (r < 10,3)
     # Hornschrauben R4 von vorne (lange Senkungen)
     hp = [(z, y) for y, z in horn_pts()]
     hp = [(p[1], p[0]) for p in hp]

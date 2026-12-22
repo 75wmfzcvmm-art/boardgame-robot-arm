@@ -22,8 +22,7 @@ P = {
  "T4-3_Greifer-Basis": g2.greifer_basis(), "T4-4_Greifer-Fuehrungsgehaeuse": g2.greifer_fuehrung(),
  "T4-6_Ritzel_m1_z24": cq.Workplane().add(g2.ritzel().val()), "T4-7_Zahnstange_2x": g2.zahnstange(g2.G_MIN),
  "T4-8_Fin-Ray-Finger_TPU95A_2x": g2.finger(g2.G_MIN),
- "T5-1_Schulterhaube": huelle.haube(), "T5-2_Wangendeckel_rechts": huelle.wangendeckel(1), "T5-3_Wangendeckel_links": huelle.wangendeckel(-1),
- "T5-4_Abdeckung_vorne": huelle.abdeckung_vorne(),
+ "T5-1_Schultergehaeuse_rechts": __import__("schulter_gehaeuse").halbschale(1), "T5-2_Schultergehaeuse_links": __import__("schulter_gehaeuse").halbschale(-1),
  "T6-1_Oberarm-Traegerschale_links": vk.oberarm_schale(-1), "T6-2_Oberarm-Traegerschale_rechts": vk.oberarm_schale(1),
  "T6-3_Unterarmhaube_links": eb.unterarm_haube(-1), "T6-4_Unterarmhaube_rechts": eb.unterarm_haube(1),
 }
