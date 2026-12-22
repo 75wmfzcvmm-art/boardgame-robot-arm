@@ -1,6 +1,6 @@
 // Service Worker: App-Huelle offline verfuegbar, immer zuerst aus dem Netz (frische Version).
 // Verbindungen zum Laptop (WebSocket, /api) laufen nie ueber den Cache.
-const CACHE = "arm-remote-v1";
+const CACHE = "arm-remote-v2";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/conn.js", "js/board.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.svg", "icons/apple-touch-icon.png"];
 

@@ -2,7 +2,7 @@
 import { Conn, PROTOCOL } from "./conn.js";
 import { Board, parseFen, pieceName } from "./board.js";
 
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.2.0";
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const JOINT_DE = { base: "Basis", shoulder: "Schulter", elbow: "Ellbogen", forearm_roll: "Unterarm",
@@ -386,7 +386,8 @@ $("#doMove").addEventListener("click", async () => {
   const mv = sel + sel2 + (needsPromo ? promo : "");
   sel = sel2 = null;
   renderChess();
-  await run("move", { move: mv });
+  if (humanTurn()) await confirmHuman(mv);          // Spiel gegen den Roboter: das war der eigene Zug
+  else await run("move", { move: mv });
 });
 $("#doHover").addEventListener("click", () => run("hover", { square: sel2 || sel }));
 $("#newGame").addEventListener("click", async () => {
@@ -407,13 +408,125 @@ $("#replayStart").addEventListener("click", async () => {
 $("#replayNextBtn").addEventListener("click", () => run("replay_next"));
 $("#replayPauseBtn").addEventListener("click", () => run("replay_pause", { on: !(state.replay && state.replay.step) }));
 
+// ================================================================== Spiel gegen den Roboter
+const playCfg = () => (state && state.vision ? state.vision.play : null);
+const humanTurn = () => !!(playCfg() && !state.vision.robot_to_move && !state.board.over);
+let robotColor = store.get("robot", "b");
+let guessDismissed = null;
+segmented($("#robotSeg"), "c", (v) => { robotColor = v; store.set("robot", v); });
+$$("#robotSeg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === robotColor)));
+$("#level").value = store.get("level", "5");
+$("#levelOut").textContent = $("#level").value;
+$("#level").addEventListener("input", (e) => { $("#levelOut").textContent = e.target.value; store.set("level", e.target.value); });
+
+$("#playStart").addEventListener("click", async () => {
+  const white = robotColor === "w";
+  const ok = await confirmDlg("Partie gegen den Roboter?",
+    "Figuren in Grundstellung aufstellen, Reservedamen in die Ablage. " +
+    (white ? "Der Roboter hat Weiß und zieht gleich." : "Der Arm scannt jetzt das Brett, danach ziehen Sie mit Weiß."),
+    { ok: "Starten" });
+  if (!ok) return;
+  if (state.board.history.length && !(await run("new_game"))) return;
+  if (!(await run("play", { robot: robotColor, level: +$("#level").value }))) return;
+  if (white) { const r = await run("robot_move"); if (r) toast(`Roboter: ${r.san}`, "ok"); }
+  else await run("reference", {}, "Brett gemerkt – Sie sind am Zug");
+});
+$("#detectBtn").addEventListener("click", async () => {
+  guessDismissed = null;
+  await run("detect");
+});
+$("#robotBtn").addEventListener("click", async () => { const r = await run("robot_move"); if (r) toast(`Roboter: ${r.san}`, "ok"); });
+$("#refBtn").addEventListener("click", () => run("reference", {}, "Brett gemerkt"));
+$("#playStop").addEventListener("click", () => run("play", { robot: "off" }));
+$("#simHuman").addEventListener("click", () => {
+  const legal = state.board.legal;
+  const mv = legal[Math.floor(Math.random() * legal.length)];
+  run("sim", { human_move: mv });
+});
+$("#simMiss").addEventListener("click", () => run("sim", { miss_grip: true }, "Nächster Griff geht daneben"));
+
+async function confirmHuman(mv) {
+  const r = await run("human_move", { move: mv, reply: !!playCfg() });
+  if (!r) return;
+  if (r.notes && r.notes.length) toast(r.notes.join(" · "), "warn", 7000);
+  if (r.reply) toast(r.reply.result ? `Roboter: ${r.reply.san} – ${r.reply.result}` : `Roboter: ${r.reply.san}`, "ok", 4000);
+}
+$("#guessOk").addEventListener("click", () => {
+  const g = state.vision.guess;
+  if (g && g.move) confirmHuman(g.move);
+});
+$("#guessFix").addEventListener("click", () => {
+  guessDismissed = state.vision.guess ? state.vision.guess.ts : null;
+  sel = sel2 = null;
+  toast("Ihren Zug auf dem Brett antippen: erst die Figur, dann das Zielfeld", "info", 5000);
+  render();
+});
+
+let viewUrl = null;
+conn.addEventListener("boardview", (e) => {
+  const url = URL.createObjectURL(e.detail);
+  const img = $("#boardView");
+  img.onload = () => { if (viewUrl && viewUrl !== url) URL.revokeObjectURL(viewUrl); viewUrl = url; };
+  img.src = url;
+  $("#viewBlock").hidden = false;
+});
+
+function renderPlay(s) {
+  const v = s.vision || {};
+  const p = v.play;
+  $("#playIdle").hidden = !!p;
+  $("#playRun").hidden = !p;
+  $("#simRow").hidden = s.mode !== "sim";
+  const refOk = !!(v.ref && v.ref.current);
+  if (p) {
+    const over = s.board.over;
+    $("#playTitle").textContent = over ? `Partie vorbei: ${s.board.result}` : v.robot_to_move ? "Roboter ist am Zug" : "Sie sind am Zug";
+    $("#playEngine").textContent = `Stufe ${p.level}${v.engine ? " · " + v.engine : ""}`;
+    $("#playHint").textContent = !v.available ? "Am Laptop fehlt die Bildverarbeitung (pip install opencv-python-headless). Züge per Antippen eingeben."
+      : over ? "Neue Partie über „Spielmodus beenden“."
+      : v.robot_to_move ? "„Roboter zieht“ antippen."
+      : !refOk ? "Brett ist nicht gemerkt: erst „Brett neu merken“, solange die Stellung vor Ihrem Zug steht."
+      : "Ziehen Sie am Brett, dann „Ich habe gezogen“. Oder den Zug unten antippen.";
+    $("#detectBtn").hidden = !!v.robot_to_move || over;
+    $("#robotBtn").hidden = !v.robot_to_move || over;
+    if (!refOk || !v.available) $("#detectBtn").disabled = true;
+  }
+  const g = v.guess;
+  const show = !!(g && g.fen === s.board.fen && g.ts !== guessDismissed && !s.busy);
+  $("#guessSheet").hidden = !show;
+  if (show) {
+    $("#guessTitle").textContent = g.move ? `Erkannt: ${g.san}` : "Kein Zug erkannt";
+    $("#guessConf").textContent = g.move ? `${Math.round(g.confidence * 100)} %` : "";
+    const parts = [];
+    if (g.changed && g.changed.length) parts.push(`Geänderte Felder: ${g.changed.join(", ")}`);
+    if (!g.move && g.reason) parts.push(g.reason);
+    if (g.blind && g.blind.length) parts.push(`Nicht im Bild: ${g.blind.join(", ")}`);
+    $("#guessText").textContent = parts.join(" · ");
+    $("#guessOk").hidden = !g.move;
+    $("#guessOk").textContent = p ? "Stimmt – Roboter antwortet" : "Stimmt";
+    $("#guessFix").textContent = g.move ? "Anderer Zug" : "Zug antippen";
+    const alts = (g.alternatives || []).filter((a) => a.san !== g.san).slice(0, 3);
+    $("#guessAlts").innerHTML = "";
+    for (const a of alts) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = a.san;
+      b.disabled = !isCtl() || s.busy;
+      b.addEventListener("click", () => confirmHuman(a.san));
+      $("#guessAlts").append(b);
+    }
+  }
+  $("#viewInfo").textContent = v.ref ? (refOk ? "aktuell" : "veraltet") : "";
+}
+
 function renderChess() {
   const b = state ? state.board : null;
   if (!b || !b.fen) return;
   const legalSet = new Set(b.legal);
   if (sel && !sel2 && !Object.keys(board.squares).includes(sel)) sel = null;
   if (sel2 && ![...legalSet].some((u) => u.startsWith(sel + sel2))) sel2 = null;
-  const map = board.render({ fen: b.fen, last: b.last, sel: sel2 || sel, targets: sel && !sel2 ? legalFrom(sel) : [],
+  const g = state.vision && state.vision.guess;
+  const preview = g && g.move && g.fen === b.fen && g.ts !== guessDismissed ? g.move : null;   // erkannter Zug
+  const map = board.render({ fen: b.fen, last: preview || b.last, sel: sel2 || sel, targets: sel && !sel2 ? legalFrom(sel) : [],
                              check: b.check });
   $("#turnText").textContent = b.over ? `Partie vorbei: ${b.result}` : `${b.turn === "w" ? "Weiß" : "Schwarz"} am Zug${b.check ? " – Schach" : ""}`;
   $("#chessHint").textContent = b.history.length ? `${b.history.length} Halbzüge` : "Figur antippen";
@@ -431,6 +544,8 @@ function renderChess() {
     if (sel2) {
       $("#moveTitle").textContent = `Zug ${sel} → ${sel2}`;
       $("#doMove").hidden = false;
+      $("#doMove").textContent = humanTurn() ? "Das war mein Zug" : "Zug ausführen";
+      if (humanTurn()) $("#doMove").disabled = !isCtl() || !!state.busy || !!state.fault;
       $("#doHover").textContent = `Nur über ${sel2}`;
       $("#promo").hidden = !legalSet.has(sel + sel2 + "q");
     } else {
@@ -512,6 +627,7 @@ function render() {
 
   // Schach
   renderChess();
+  renderPlay(s);
   const gamesKey = JSON.stringify(s.games || []);
   if (gamesKey !== lastGames) {
     lastGames = gamesKey;
@@ -546,13 +662,32 @@ function render() {
     jl.innerHTML = JOINTS.map((j, i) => `<div class="cell"><span>${JOINT_DE[j]}</span><span class="secondary num">${fmt(s.pose.joints[i], 1)}°</span></div>`).join("")
       + `<div class="cell"><span>Greiferöffnung</span><span class="secondary num">${fmt(s.pose.width, 1)} mm</span></div>`;
   }
+  $("#powerList").innerHTML = (s.power || []).map((r) => {
+    const frac = r.limit ? r.current / r.limit : 0;
+    const cls = frac >= 0.9 ? "bad" : frac >= 0.7 ? "warn" : "";
+    const src = r.source.replace(/\s*\(.*\)$/, "");
+    return `<div class="cell col rail"><div class="cell-line"><span class="headline">${r.name}-Schiene</span>`
+      + `<span class="num ${r.low ? "bad-text" : ""}">${fmt(r.volt, 1)} V</span></div>`
+      + `<div class="progress"><div class="progress-fill ${cls}" style="width:${Math.min(100, Math.round(frac * 100))}%"></div></div>`
+      + `<div class="cell-line secondary"><span>${src}${r.low ? " · Spannung zu niedrig" : ""}</span><span class="num">${fmt(r.current, 2)} / ${fmt(r.limit, 1)} A</span></div></div>`;
+  }).join("") || `<div class="cell secondary">Noch keine Messwerte</div>`;
+  const gr = s.grip;
+  if (gr && !gr.skipped) {
+    $("#gripText").innerHTML = "";
+    const st = document.createElement("span");
+    st.className = gr.ok ? "ok-text" : "bad-text";
+    st.textContent = gr.ok ? "Gegriffen" : "Daneben";
+    $("#gripText").append(st, ` · ${gr.piece || ""}`);
+    $("#gripVal").textContent = `${fmt(gr.width, 1)} mm (Figur ${fmt(gr.expected)}) · Last ${fmt(gr.load)} %`;
+  }
   $("#servoTbl tbody").innerHTML = (s.servos || []).map((sv) => {
-    const nom = sv.id <= 6 ? 12 : 5;
+    const nom = sv.model === "sts3032" ? 5 : sv.model ? 12 : (sv.id <= 6 ? 12 : 5);
     const tc = sv.temp == null ? "" : sv.temp >= 65 ? "bad" : sv.temp >= 55 ? "warn" : "";
     const vc = sv.volt == null ? "" : sv.volt < nom * 0.88 ? "bad" : sv.volt < nom * 0.94 ? "warn" : "";
     const lc = sv.load == null ? "" : sv.load >= 85 ? "bad" : sv.load >= 60 ? "warn" : "";
-    return `<tr><td class="num">${sv.id}</td><td>${JOINT_DE[sv.joint] || sv.joint}</td>`
-      + `<td class="num ${tc}">${fmt(sv.temp)}</td><td class="num ${vc}">${fmt(sv.volt, 1)}</td><td class="num ${lc}">${sv.load == null ? "–" : fmt(sv.load) + " %"}</td></tr>`;
+    const err = (sv.err || []).length ? `<span class="err-tag">${sv.err.join(", ")}</span>` : "";
+    return `<tr><td class="num">${sv.id}</td><td>${JOINT_DE[sv.joint] || sv.joint}${err}</td>`
+      + `<td class="num ${tc}">${fmt(sv.temp)}</td><td class="num ${vc}">${fmt(sv.volt, 1)}</td><td class="num">${fmt(sv.amps, 2)}</td><td class="num ${lc}">${fmt(sv.load)}</td></tr>`;
   }).join("");
   $("#busChip").textContent = s.bus_ok ? "Bus antwortet" : "Bus antwortet nicht";
   $("#busChip").style.color = s.bus_ok ? "var(--green)" : "var(--red)";

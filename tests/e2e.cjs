@@ -132,6 +132,50 @@ const idle = async (page) => { await page.waitForTimeout(400); await page.waitFo
     await phone.waitForFunction(() => document.querySelectorAll("#servoTbl tbody tr").length === 9);
   });
   await shot(phone, "6-status-iphone");
+  await step("Status zeigt Versorgung 12 V / 5 V", async () => {
+    await phone.waitForFunction(() => document.querySelectorAll("#powerList .rail").length === 2);
+    await phone.waitForFunction(() => document.querySelector("#gripText").textContent.includes("Gegriffen"));
+  });
+  await shot(phone, "6b-status-versorgung");
+
+  // ---------------------------------------------------- Spiel gegen den Roboter
+  await step("Partie gegen den Roboter starten (scannt das Brett)", async () => {
+    await phone.click('.tabbar [data-tab="chess"]');
+    await phone.click('#robotSeg [data-c="b"]');
+    await phone.click("#playStart");
+    await confirmOk(phone);
+    await phone.waitForSelector("#playRun:not([hidden])", { timeout: 20000 });
+    await phone.waitForFunction(() => !document.querySelector("#viewBlock").hidden, null, { timeout: 90000 });
+    await idle(phone);
+    await phone.waitForFunction(() => document.querySelector("#playTitle").textContent === "Sie sind am Zug");
+  });
+  await step("Mensch zieht (Sim), Roboter erkennt den Zug", async () => {
+    await phone.click("#simHuman");
+    await phone.waitForTimeout(400);
+    await phone.click("#detectBtn");
+    await phone.waitForSelector("#guessSheet:not([hidden])", { timeout: 90000 });
+    const t = await phone.textContent("#guessTitle");
+    if (!t.startsWith("Erkannt:")) throw new Error(t + " / " + (await phone.textContent("#guessText")));
+  });
+  await shot(phone, "7-zug-erkannt");
+  await step("Bestätigen -> Roboter antwortet", async () => {
+    await phone.click("#guessOk");
+    await phone.waitForFunction(() => document.querySelectorAll("#history li").length === 1 && document.querySelector("#history li").textContent.trim().split(" ").length === 2, null, { timeout: 120000 });
+    await idle(phone);
+    await phone.waitForFunction(() => document.querySelector("#playTitle").textContent === "Sie sind am Zug");
+    if (await phone.isDisabled("#detectBtn")) throw new Error("Referenz nach dem Roboterzug fehlt");
+  });
+  await shot(phone, "8-roboter-hat-geantwortet");
+  await step("Zug von Hand eingeben (Antippen) im Spielmodus", async () => {
+    await phone.click('[data-sq="g1"]');
+    await phone.click('[data-sq="f3"]');
+    await phone.waitForFunction(() => document.querySelector("#doMove").textContent === "Das war mein Zug");
+    await phone.click("#doMove");
+    await phone.waitForFunction(() => document.querySelector("#history").textContent.includes("Nf3"), null, { timeout: 60000 });
+    await idle(phone);
+    await phone.click("#playStop");
+    await phone.waitForSelector("#playIdle:not([hidden])");
+  });
   await step("Escape-Taste ist Stopp (Laptop)", async () => {
     await lap.keyboard.press("Escape");
     await lap.waitForTimeout(300);

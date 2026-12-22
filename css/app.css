@@ -343,3 +343,24 @@ code { font: 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; backgroun
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ Spiel gegen den Roboter */
+.guess-text { margin: 6px 0 0; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips:empty { display: none; }
+.chip { border: 0; border-radius: 15px; padding: 6px 12px; min-height: 32px; font-size: 15px; font-weight: 500;
+  background: var(--fill); color: var(--label); }
+.chip:not(:disabled):active { opacity: .7; }
+.view-group { padding: 0; line-height: 0; }
+.view-group img { width: 100%; height: auto; display: block; }
+.rail { display: grid; gap: 6px; }
+.rail .cell-line .num { font-variant-numeric: tabular-nums; }
+.rail .progress-fill.warn { background: var(--orange); }
+.rail .progress-fill.bad { background: var(--red); }
+.err-tag { color: var(--red); font-size: 12px; font-weight: 600; margin-left: 6px; }
+.ok-text { color: var(--green); }
+.bad-text { color: var(--red); }
+.tbl th, .tbl td { padding-left: 8px; padding-right: 8px; }
+.tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 16px; }
+.tbl td .err-tag { display: block; margin-left: 0; }

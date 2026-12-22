@@ -1,6 +1,6 @@
 // WebSocket-Verbindung zum Laptop (remote.server). Protokoll: PROTOCOL.md
 export const PROTOCOL = 1;
-const FRAME_VIDEO = 1, FRAME_SNAPSHOT = 2;
+const FRAME_VIDEO = 1, FRAME_SNAPSHOT = 2, FRAME_BOARD = 3;
 const PING_MS = 500;              // Lebenszeichen; der Server haelt den Arm nach 2,5 s ohne an
 
 export class Conn extends EventTarget {
@@ -80,7 +80,7 @@ export class Conn extends EventTarget {
     if (typeof ev.data !== "string") {
       const buf = new Uint8Array(ev.data);
       const blob = new Blob([buf.subarray(1)], { type: "image/jpeg" });
-      const kind = buf[0] === FRAME_SNAPSHOT ? "snapshot" : buf[0] === FRAME_VIDEO ? "frame" : null;
+      const kind = { [FRAME_SNAPSHOT]: "snapshot", [FRAME_VIDEO]: "frame", [FRAME_BOARD]: "boardview" }[buf[0]] || null;
       if (kind) this.dispatchEvent(new CustomEvent(kind, { detail: blob }));
       return;
     }

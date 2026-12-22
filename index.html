@@ -183,6 +183,54 @@
           </div>
         </div>
 
+        <div class="group sheet" id="guessSheet" hidden>
+          <div class="cell-line"><span class="headline" id="guessTitle"></span><span class="secondary num" id="guessConf"></span></div>
+          <p class="secondary guess-text" id="guessText"></p>
+          <div class="chips" id="guessAlts"></div>
+          <div class="btn-row">
+            <button type="button" class="btn filled" id="guessOk" data-req="ctl,idle,nofault">Stimmt</button>
+            <button type="button" class="btn tinted" id="guessFix" data-req="ctl,idle">Anderer Zug</button>
+          </div>
+        </div>
+
+        <h2 class="section">Gegen den Roboter</h2>
+        <div class="group" id="playIdle">
+          <div class="cell col">
+            <div class="cell-line"><span>Roboter spielt</span></div>
+            <div class="segmented" id="robotSeg" role="radiogroup" aria-label="Farbe des Roboters">
+              <button type="button" role="radio" data-c="b" aria-checked="true">Schwarz</button>
+              <button type="button" role="radio" data-c="w" aria-checked="false">Weiß</button>
+            </div>
+          </div>
+          <div class="cell col">
+            <div class="cell-line"><span>Stärke</span><output class="secondary num" id="levelOut">5</output></div>
+            <input type="range" id="level" min="1" max="10" step="1" value="5" aria-label="Spielstärke">
+          </div>
+          <button type="button" class="cell action" id="playStart" data-req="ctl,idle,torque,nofault">Partie gegen den Roboter starten</button>
+        </div>
+        <div class="group" id="playRun" hidden>
+          <div class="cell col">
+            <div class="cell-line"><span class="headline" id="playTitle"></span><span class="secondary" id="playEngine"></span></div>
+            <span class="secondary" id="playHint"></span>
+            <div class="btn-row">
+              <button type="button" class="btn filled" id="detectBtn" data-req="ctl,idle,torque,nofault">Ich habe gezogen</button>
+              <button type="button" class="btn tinted" id="robotBtn" data-req="ctl,idle,torque,nofault">Roboter zieht</button>
+            </div>
+          </div>
+          <div class="cell btns" id="simRow" hidden>
+            <button type="button" class="btn tinted" id="simHuman" data-req="ctl,idle">Sim: Mensch zieht</button>
+            <button type="button" class="btn tinted" id="simMiss" data-req="ctl">Sim: Fehlgriff</button>
+          </div>
+          <button type="button" class="cell action" id="refBtn" data-req="ctl,idle,torque,nofault">Brett neu merken</button>
+          <button type="button" class="cell action destructive" id="playStop" data-req="ctl">Spielmodus beenden</button>
+        </div>
+        <p class="footnote">Der Arm scannt das Brett aus zwei Posen, erkennt Ihren Zug und fragt nach. Erst nach „Stimmt“ ändert sich der Figurenstand. Ist ein Zug falsch erkannt, „Anderer Zug“ wählen und auf dem Brett antippen.</p>
+
+        <div id="viewBlock" hidden>
+          <h2 class="section">Kamerablick <span class="section-aside" id="viewInfo"></span></h2>
+          <div class="group view-group"><img id="boardView" alt="Draufsicht des Bretts aus der Handkamera"></div>
+        </div>
+
         <h2 class="section">Partie</h2>
         <div class="group">
           <div class="cell col"><ol class="history" id="history"></ol></div>
@@ -224,13 +272,19 @@
           </div>
           <div id="jointList"></div>
         </div>
+        <h2 class="section">Versorgung</h2>
+        <div class="group" id="powerList"></div>
+        <p class="footnote">Strom ist die Summe der Servos je Schiene. Über 90&nbsp;% der Netzteilleistung für mehr als 0,6&nbsp;s hält der Arm an.</p>
         <h2 class="section">Servos <span class="section-aside" id="busChip"></span></h2>
         <div class="group">
           <table class="tbl" id="servoTbl">
-            <thead><tr><th>ID</th><th>Gelenk</th><th class="num">°C</th><th class="num">V</th><th class="num">Last</th></tr></thead>
+            <thead><tr><th>ID</th><th>Gelenk</th><th class="num">°C</th><th class="num">V</th><th class="num">A</th><th class="num">Last&nbsp;%</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
+        <h2 class="section">Greifkontrolle</h2>
+        <div class="group"><div class="cell"><span id="gripText">Noch kein Griff</span><span class="secondary num" id="gripVal"></span></div></div>
+        <p class="footnote">Nach jedem Griff misst der Greiferservo Öffnung und Last. Ist die Figur nicht zwischen den Fingern, hält der Arm an.</p>
         <h2 class="section">Protokoll <span class="section-aside" id="clientsText"></span></h2>
         <div class="group"><ul class="log" id="log"></ul></div>
       </div>

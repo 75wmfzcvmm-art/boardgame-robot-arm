@@ -20,7 +20,9 @@ Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket�
 - **Stopp** immer sichtbar, von jedem Gerät; am Laptop auch mit Esc
 - **Steuern:** Drehmoment ein/aus (mit Rückfrage), Parken, Scanpose, Tempo, Tippen in X/Y relativ zum Kamerabild, Z, Drehen; Greifer
 - **Schach:** Zug auf dem Brett antippen (nur erlaubte Züge, Umwandlung wählbar), über ein Feld fahren, neue Partie, Partien aus `games/` nachspielen (schrittweise oder am Stück)
-- **Status:** Greifpunkt, Gelenkwinkel, Servo-Temperatur, -Spannung und -Last, Protokoll
+- **Gegen den Roboter spielen:** Farbe und Stärke wählen. Der Arm scannt das Brett mit der Handkamera, erkennt Ihren Zug (mit Sicherheit und Alternativen), Sie bestätigen, er antwortet. Kamerablick als entzerrte Draufsicht
+- **Status:** Greifpunkt, Gelenkwinkel, Versorgung 12 V / 5 V mit Strom gegen Netzteilgrenze, Servo-Temperatur, -Spannung, -Strom, -Last und Fehlerbits, letzte Greifkontrolle, Protokoll
+- **Simulation:** „Mensch zieht“ und „Fehlgriff“ zum Ausprobieren ohne Arm
 - **Sicherheit:** Nur ein Gerät steuert, die anderen schauen zu. Ohne Lebenszeichen der App hält der Arm nach 2,5 s an. Ein unterbrochener Zug muss erst geklärt werden.
 - hell und dunkel, Handy hoch und quer, Laptop zweispaltig
 
