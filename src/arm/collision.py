@@ -71,6 +71,23 @@ def cylinder_cylinder_distance(a: Cylinder, b: Cylinder) -> float:
     return math.hypot(max(dr, 0.0), dz)
 
 
+def camera_capsules(f, cam=None) -> list[Capsule]:
+    """Kamera auf der Handoberseite: Platine mit Bauteilen (Kapsel um das 32-mm-Quadrat) und
+    Objektiv (geneigt). Die Halter-Fussplatte liegt innerhalb der Handgelenk-Kapsel."""
+    from .config import CAMERA
+    cam = cam or CAMERA
+    t, u = f.tool_dir, f.up
+    tilt = math.radians(cam.tilt_deg)
+    axis = math.cos(tilt) * t - math.sin(tilt) * u          # Blickrichtung
+    c0 = f.wrist + (cam.x_sensor - cam.back) * t + cam.z * u
+    c1 = f.wrist + cam.x_sensor * t + cam.z * u
+    pcb_r = cam.pcb / math.sqrt(2) + 0.5                       # halbe Diagonale + Reserve
+    lens_r = cam.lens_d / 2 + 0.5
+    l0 = c1 + axis * lens_r
+    l1 = c1 + axis * (cam.lens_l - lens_r)
+    return [Capsule(c0, c1, pcb_r, "Kamera"), Capsule(l0, l1, lens_r, "Kamera-Objektiv")]
+
+
 def arm_shapes(q, half_open: float, g=GEOM) -> tuple[list[Capsule], list[tuple[str, Cylinder]]]:
     """Huellkoerper fuer Pose q und halbe Greiferoeffnung (mm).
 
@@ -83,6 +100,7 @@ def arm_shapes(q, half_open: float, g=GEOM) -> tuple[list[Capsule], list[tuple[s
         Capsule(f.elbow, f.wrist, g.r_fore, "Unterarm"),
         Capsule(f.wrist, f.housing_top, g.r_wrist, "Handgelenk"),
     ]
+    caps += camera_capsules(f)
     cyls: list[tuple[str, Cylinder]] = []
     if f.tool_dir[2] < -0.999:   # senkrecht nach unten
         cyls.append(("Greifergehaeuse", Cylinder(f.hand_end[0], f.hand_end[1], f.hand_end[2],

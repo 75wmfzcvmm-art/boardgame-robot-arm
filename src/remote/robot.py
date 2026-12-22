@@ -29,7 +29,8 @@ import numpy as np
 
 from arm.collision import pose_clearance
 from arm.config import BOARD, CALIB_FILE, GEOM, JOINT_VMAX_DEG_S, JOINTS, REPO_ROOT, Calibration
-from arm.hardware import Arm, SafetyStop
+from arm.hardware import Arm, SafetyStop, check_voltage, rail_summary
+from arm.servo_bus import error_names
 from arm.kinematics import DOWN, forward, inverse
 from arm.pick_place import PickPlacePlanner, PlanningError, _TooClose
 from arm.trajectory import DT, Segment, Trajectory, min_jerk
@@ -125,6 +126,8 @@ class RobotService:
         self._fault_snap = None
         self.replay: dict | None = None
         self._replay_next = threading.Event()
+        self.sim_miss_next = False          # Simulation: naechster Griff geht daneben
+        self.last_grip: dict | None = None
 
         self._lock = threading.Lock()
         self._q: queue.Queue = queue.Queue()
@@ -135,6 +138,7 @@ class RobotService:
         self._quit = False
         self._bus_ok = True
         self._last_status = 0.0
+        self._power_warned: set[str] = set()
 
         self._q_live = np.zeros(6)
         self._half_live = self.planner.open
@@ -162,7 +166,7 @@ class RobotService:
             self.bus.close()
 
     # ================================================================ Befehle (aus jedem Thread)
-    IMMEDIATE = {"stop", "speed", "replay_next", "replay_pause"}
+    IMMEDIATE = {"stop", "speed", "replay_next", "replay_pause", "sim"}
     QUEUED = {"enable", "disable", "park", "scan", "hover", "jog", "grip", "move", "new_game",
               "resolve", "replay"}
 
@@ -208,6 +212,14 @@ class RobotService:
             if not self.replay or not self.replay.get("waiting"):
                 raise CommandError("Replay wartet gerade nicht")
             self._replay_next.set()
+        elif name == "sim":
+            if not self.sim:
+                raise CommandError("nur in der Simulation")
+            if "miss_grip" in args:
+                self.sim_miss_next = bool(args["miss_grip"])
+                self.on_event("info", "Simulation: naechster Griff geht daneben" if self.sim_miss_next
+                              else "Simulation: Griffe normal")
+            return dict(miss_grip=self.sim_miss_next)
         elif name == "replay_pause":
             if not self.replay:
                 raise CommandError("kein Replay aktiv")
@@ -249,9 +261,9 @@ class RobotService:
         try:
             now = time.monotonic()
             if now - self._last_status > 1.0:
-                for i in self.arm.ids:
-                    self.bus.status(i)
+                stats = {i: self.bus.status(i) for i in self.arm.ids}
                 self._last_status = now
+                self._check_power_idle(stats)
             joints = self.arm.read_joints()
             q = np.array([float(np.mean(joints[j])) if j in joints else 0.0 for j in JOINTS])
             if not self.torque:
@@ -264,6 +276,28 @@ class RobotService:
             if self._bus_ok:
                 self._bus_ok = False
                 self.on_event("error", f"Servo-Bus: {e}")
+
+    def _check_power_idle(self, stats):
+        """Im Stillstand: Spannungs- und Fehlermeldungen einmal je Ursache melden."""
+        now_bad = set()
+        for i, st in stats.items():
+            spec = self.arm.spec_by_id.get(i)
+            msg = check_voltage(spec, st.voltage) if spec else None
+            if msg:
+                now_bad.add(f"v{i}")
+                if f"v{i}" not in self._power_warned:
+                    self.on_event("error", msg)
+            names = error_names(st.error)
+            if names:
+                now_bad.add(f"e{i}")
+                if f"e{i}" not in self._power_warned:
+                    self.on_event("warn", f"Servo {i} meldet: {'/'.join(names)}")
+        for r in rail_summary(self.cal.servos, stats):
+            if r["low"]:
+                now_bad.add("low" + r["name"])
+                if "low" + r["name"] not in self._power_warned:
+                    self.on_event("warn", f"{r['name']}-Versorgung niedrig: {r['volt']:.1f} V ({r['source']})")
+        self._power_warned = now_bad
 
     # ================================================================ Fahren
     def _execute(self, label: str):
@@ -513,6 +547,8 @@ class RobotService:
         self.planner = PickPlacePlanner(self.table.items, start=PARK)
         self.planner.pos, self.planner.ang, self.planner.open, self.planner.roll = state
         self.fault, self._fault_snap, self._held_live = None, None, None
+        if self._fake() is not None:
+            self._fake().grip_block = None
         self._disp = self._items_display()
         self._update_board_info()
         self.on_event("info", "Neue Stellung: " + ("Grundstellung" if not fen else fen))
@@ -554,6 +590,8 @@ class RobotService:
         self.fault = None
         self._fault_snap = None
         self._held_live = None
+        if self._fake() is not None:
+            self._fake().grip_block = None
         self._disp = self._items_display()
         self._update_board_info()
         self.on_event("info", text)
@@ -608,10 +646,39 @@ class RobotService:
                 self.replay = None
 
     # ================================================================ Zustand
+    def _fake(self):
+        """Der FakeBus hinter der Telemetrie (nur Simulation)."""
+        b = getattr(self.bus, "_bus", None)
+        return b if self.sim and hasattr(b, "grip_block") else None
+
     def _apply_event(self, kind, pid, q):
         if kind == "attach":
             self._held_live = pid
+            fake = self._fake()
+            it = self.planner.items.get(pid)
+            if fake is not None and it is not None:
+                if self.sim_miss_next:            # Figur rutscht weg: Finger schliessen ganz
+                    self.sim_miss_next = False
+                    fake.grip_block = None
+                else:
+                    fake.grip_block_dir = self.cal.gripper_dir
+                    fake.grip_block = self.arm.gripper_ticks(it.grasp_d / 2)
+        elif kind == "check_grip":
+            it = self.planner.items.get(pid)
+            if it is None:
+                return
+            from arm.pick_place import SQUEEZE
+            cmd = max(GEOM.grip_half_min, it.grasp_d / 2 - SQUEEZE)
+            res = self.arm.check_grip(cmd, it.grasp_d / 2)
+            self.last_grip = dict(res, piece=pid, ts=time.time())
+            if not res["ok"]:
+                self._held_live = None
+                raise SafetyStop(f"Figur nicht gegriffen ({pid}): Greifer {res['width']:.1f} mm statt "
+                                 f"~{res['expected']:.0f} mm, Last {res['load']:.0f} %")
         elif kind == "detach":
+            fake = self._fake()
+            if fake is not None:
+                fake.grip_block = None
             g = forward(q).grip
             it = self.planner.items.get(pid)
             if pid in self._disp and it is not None:
@@ -695,23 +762,29 @@ class RobotService:
         """Zustand fuer die App (JSON-faehig). Aus jedem Thread aufrufbar."""
         now = time.monotonic()
         servos = []
+        stats = {}
         for s in self.cal.servos:
             c = self.bus.status_cache.get(s.id)
             if c:
                 st, ts = c
-                servos.append(dict(id=s.id, joint=s.joint, temp=st.temperature, volt=round(st.voltage, 1),
-                                   load=round(abs(st.load) / 10.0, 1), pos=st.position,
+                stats[s.id] = st
+                servos.append(dict(id=s.id, joint=s.joint, model=s.model, temp=st.temperature,
+                                   volt=round(st.voltage, 1), load=round(abs(st.load) / 10.0, 1),
+                                   amps=round(getattr(st, "current_ma", 0.0) / 1000.0, 2),
+                                   err=error_names(getattr(st, "error", 0)), pos=st.position,
                                    age=round(now - ts, 1)))
             else:
-                servos.append(dict(id=s.id, joint=s.joint, temp=None, volt=None, load=None, pos=None,
-                                   age=None))
+                servos.append(dict(id=s.id, joint=s.joint, model=s.model, temp=None, volt=None, load=None,
+                                   amps=None, err=[], pos=None, age=None))
+        power = rail_summary(self.cal.servos, stats)
         with self._lock:
             return dict(
                 mode="sim" if self.sim else "hardware",
                 torque=self.torque, busy=self._busy, bus_ok=self._bus_ok,
                 job=dict(self._job) if self._job else None,
                 speed=self.speed, fault=dict(self.fault) if self.fault else None,
-                pose=dict(self._pose), servos=servos, board=dict(self._board_info),
+                pose=dict(self._pose), servos=servos, power=power, board=dict(self._board_info),
+                grip=dict(self.last_grip) if self.last_grip else None,
                 replay=dict(self.replay) if self.replay else None,
             )
 

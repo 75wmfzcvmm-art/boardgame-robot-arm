@@ -4,7 +4,11 @@ Doppelte Antriebe (Schulter 2+3, Ellbogen 4+5) bekommen immer im selben Paket ih
 damit sie nie gegeneinander arbeiten. Waehrend der Fahrt wird regelmaessig geprueft:
   - Schleppfehler (Soll/Ist) jedes Gelenks
   - beide Servos eines Doppelantriebs zeigen dasselbe Gelenk an
-  - Temperatur und Last
+  - Temperatur und Last, Fehlerbits der Servos
+  - Spannung je Versorgung (12 V fuer STS3215, 5 V fuer STS3032) und Gesamtstrom gegen das
+    Netzteil bzw. den 5-V-Wandler
+Vor dem Einschalten prueft ``enable()`` die Spannungen: so faellt eine Verwechslung (STS3032 an
+12 V, Netzteil aus) auf, bevor sich etwas bewegt.
 Bei einer Verletzung haelt der Arm sofort an (aktuelle Ist-Position wird neues Ziel).
 """
 from __future__ import annotations
@@ -15,7 +19,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .config import JOINTS, Calibration, ServoSpec
+from .config import JOINTS, POWER_RAILS, RAIL_CURRENT_FRACTION, RAIL_OVER_S, Calibration, ServoSpec
+from .servo_bus import error_names
 from .trajectory import DT
 
 TICKS_PER_DEG = 4096 / 360.0
@@ -40,10 +45,48 @@ class Limits:
     max_temp_c: int = 65
     max_load_pct: float = 85.0
     check_every: int = 5            # alle 5 Takte (= 10 Hz) zuruecklesen
+    # Greifkontrolle (Entwicklungsverlauf: Last- und Positionswert des Greiferservos statt Sensor).
+    # Figur gefasst, wenn der Servo mind. ``grip_min_gap_mm`` vor dem Sollwert stehen bleibt ODER
+    # mind. ``grip_min_load_pct`` Last zeigt (TPU-Finger geben nach). Am Arm nachmessen.
+    grip_check: bool = True
+    grip_min_gap_mm: float = 0.4
+    grip_min_load_pct: float = 10.0
 
 
 class SafetyStop(RuntimeError):
     pass
+
+
+def check_voltage(spec: ServoSpec, volt: float) -> str | None:
+    """Fehlermeldung, wenn die Spannung fuer dieses Servomodell ausserhalb des Fensters liegt."""
+    rail = POWER_RAILS.get(spec.model)
+    if rail is None or volt is None:
+        return None
+    lo, hi = rail["stop"]
+    if volt > hi:
+        hint = (" - STS3032 an 12 V? Sofort ausschalten, Verteiler und Mini560 pruefen"
+                if spec.model == "sts3032" else " - falsches Netzteil?")
+        return f"Servo {spec.id} ({spec.model.upper()}) meldet {volt:.1f} V, erlaubt bis {hi:.1f} V{hint}"
+    if volt < lo:
+        hint = (" - Mini560 angeschlossen und eingestellt?" if spec.model == "sts3032"
+                else " - 12-V-Netzteil an? Kabel/Stecker pruefen")
+        return f"Servo {spec.id} ({spec.model.upper()}) meldet nur {volt:.1f} V (mind. {lo:.1f} V){hint}"
+    return None
+
+
+def rail_summary(specs: list[ServoSpec], stats: dict) -> list[dict]:
+    """Je Versorgung: kleinste Spannung, Summe der Stroeme, Grenze. ``stats``: id -> Status."""
+    out = []
+    for model, rail in POWER_RAILS.items():
+        ids = [s.id for s in specs if s.model == model and s.id in stats]
+        if not ids:
+            continue
+        volts = [stats[i].voltage for i in ids]
+        amps = sum(getattr(stats[i], "current_ma", 0.0) for i in ids) / 1000.0
+        out.append(dict(name=rail["name"], source=rail["source"], volt=round(min(volts), 2),
+                        current=round(amps, 2), limit=rail["supply_a"], servos=len(ids),
+                        low=min(volts) < rail["warn_below"]))
+    return out
 
 
 class Arm:
@@ -55,13 +98,34 @@ class Arm:
         for s in self.cal.servos:
             self.by_joint.setdefault(s.joint, []).append(s)
         self.ids = [s.id for s in self.cal.servos]
+        self.spec_by_id = {s.id: s for s in self.cal.servos}
         self._last = None
+        self._over_since: dict[str, float] = {}
+        self.last_stats: dict = {}
 
     # ---------------------------------------------------------------- Umrechnung
     def gripper_ticks(self, half_open_mm: float) -> int:
         from .config import GEOM
         return int(round(self.cal.gripper_closed_ticks + self.cal.gripper_dir *
                          (half_open_mm - GEOM.grip_half_min) * self.cal.gripper_ticks_per_mm))
+
+    def gripper_half_from_ticks(self, ticks: int) -> float:
+        from .config import GEOM
+        return GEOM.grip_half_min + (ticks - self.cal.gripper_closed_ticks) / (
+            self.cal.gripper_dir * self.cal.gripper_ticks_per_mm)
+
+    def check_grip(self, commanded_half: float, piece_half: float) -> dict:
+        """Hat der Greifer etwas gefasst? Liest Position und Last des Greiferservos."""
+        specs = self.by_joint.get("gripper", [])
+        if not specs or not self.lim.grip_check:
+            return dict(ok=True, skipped=True)
+        st = self.bus.status(specs[0].id)
+        half = self.gripper_half_from_ticks(st.position)
+        gap = half - commanded_half
+        load = abs(st.load) / 10.0
+        ok = gap >= self.lim.grip_min_gap_mm or load >= self.lim.grip_min_load_pct
+        return dict(ok=ok, width=round(2 * half, 1), expected=round(2 * piece_half, 1),
+                    gap=round(gap, 2), load=round(load, 1))
 
     def goals_for(self, q, half_open: float) -> dict[int, int]:
         out = {}
@@ -85,6 +149,14 @@ class Arm:
         missing = [i for i in self.ids if not self.bus.ping(i)]
         if missing:
             raise SafetyStop(f"Servos antworten nicht: {missing}")
+        # Verdrahtung pruefen, bevor Drehmoment anliegt (12 V und 5 V am selben Bus)
+        stats = {i: self.bus.status(i) for i in self.ids}
+        problems = [m for i, st in stats.items() if (m := check_voltage(self.spec_by_id[i], st.voltage))]
+        if problems:
+            raise SafetyStop("; ".join(problems))
+        errs = {i: error_names(st.error) for i, st in stats.items() if st.error & ~1}
+        if errs:
+            raise SafetyStop("Servos melden Fehler: " + ", ".join(f"{i}: {'/'.join(n)}" for i, n in errs.items()))
         # Doppelantriebe vor dem Einschalten vergleichen
         self._check_pairs(self.read_joints())
         self.bus.torque(self.ids, True)
@@ -146,6 +218,7 @@ class Arm:
     def _monitor(self, q_cmd):
         # ein Lesebefehl je Servo (Position, Last, Spannung, Temperatur) ~ 1 ms bei 1 Mbaud
         stats = {i: self.bus.status(i) for i in self.ids}
+        self.last_stats = stats
         joints = {name: [ticks_to_joint(s, stats[s.id].position) for s in specs]
                   for name, specs in self.by_joint.items() if name != "gripper"}
         self._check_pairs(joints)
@@ -160,3 +233,19 @@ class Arm:
                 raise SafetyStop(f"Servo {i}: {st.temperature} Grad C")
             if abs(st.load) / 10.0 > self.lim.max_load_pct:
                 raise SafetyStop(f"Servo {i}: Last {abs(st.load) / 10:.0f} %")
+            bad = st.error & ~1               # Spannungsbit wird unten genauer geprueft
+            if bad:
+                raise SafetyStop(f"Servo {i} meldet Fehler: {'/'.join(error_names(bad))}")
+            msg = check_voltage(self.spec_by_id[i], st.voltage)
+            if msg:
+                raise SafetyStop(msg + " (Spannung eingebrochen?)")
+        now = time.monotonic()
+        for r in rail_summary(self.cal.servos, stats):
+            if r["current"] > r["limit"] * RAIL_CURRENT_FRACTION:
+                since = self._over_since.setdefault(r["name"], now)
+                if now - since > RAIL_OVER_S:
+                    raise SafetyStop(f"{r['name']}-Versorgung: {r['current']:.1f} A ueber "
+                                     f"{RAIL_OVER_S:.1f} s (Grenze {r['limit'] * RAIL_CURRENT_FRACTION:.1f} A, "
+                                     f"{r['source']}) - blockiert ein Gelenk?")
+            else:
+                self._over_since.pop(r["name"], None)

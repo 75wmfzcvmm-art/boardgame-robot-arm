@@ -75,7 +75,7 @@ def plan(pgn: Path, use_cache: bool = True, verbose: bool = True) -> dict:
     t, q, grip = tr.as_arrays()
     meta = dict(
         headers=dict(game.headers), plies=plies, labels=tr.labels,
-        events=[(float(a), b, c) for a, b, c in tr.events],
+        events=[(float(a), b, c) for a, b, c in tr.events if b in ("attach", "detach")],
         marks=[(float(a), b) for a, b in tr.marks],
         min_clear=[(a, float(b), c) for a, b, c in tr.min_clear],
         log=planner.log, start_items=_start_items(),

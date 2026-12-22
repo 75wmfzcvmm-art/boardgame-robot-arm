@@ -74,8 +74,8 @@ def test_special_moves_plan_collision_free():
         it = planner.items[iid]
         assert np.allclose((it.x, it.y), square_xy(sq))
     assert set(table.on_square) == set(table.board.piece_map())
-    # 4) zu jedem Greifen gehoert ein Loslassen, am Ende haengt nichts mehr am Greifer
-    kinds = [e[1] for e in tr.events]
-    assert kinds == ["attach", "detach"] * (len(kinds) // 2)
+    # 4) zu jedem Greifen gehoert eine Greifkontrolle und ein Loslassen, am Ende haengt nichts mehr
+    kinds = [e[1] for e in sorted(tr.events, key=lambda e: e[0])]
+    assert kinds == ["attach", "check_grip", "detach"] * (len(kinds) // 3)
     assert planner.held is None
     assert forward(q[-1]).grip[2] > 0

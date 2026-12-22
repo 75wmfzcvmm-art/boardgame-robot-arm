@@ -59,6 +59,7 @@ SAFETY = 12.0          # mm Mindestabstand beim Transport
 FINE_CLEAR = 2.0       # mm Mindestabstand Finger <-> Nachbarfiguren beim Greifen
 OPEN_MARGIN = 5.0      # mm Luft je Seite beim Anfahren
 SQUEEZE = 1.0          # mm, um die der Greifer weiter schliesst als der Figurdurchmesser
+GRIP_CHECK_DELAY = 0.15  # s nach dem Schliessen: Greifkontrolle (Servo hat aufgeholt, Arm hebt erst langsam)
 Z_MIN_TRANSIT = 70.0   # mm ueber dem Brett, mindestens
 PLACE_GAP = 1.0        # mm, Figur wird knapp ueber dem Brett losgelassen
 SLOW_ZONE = 25.0       # mm ueber Greif-/Absetzhoehe: hier nur langsam fahren
@@ -225,6 +226,8 @@ class PickPlacePlanner:
         h_closed = max(GEOM.grip_half_min, it.grasp_d / 2 - SQUEEZE)
         self._run(Segment(self.pos, self.pos.copy(), a_pick, a_pick, h_open, h_closed,
                           label + ": greifen", t_min=0.35, events=[("attach", item_id)], **fine))
+        # Greifkontrolle kurz nach Beginn des Anhebens (Position/Last des Greiferservos)
+        self.traj.events.append((self.traj.t[-1] + GRIP_CHECK_DELAY, "check_grip", item_id))
         self.held = item_id
         self._vertical(z_t, z_grip + SLOW_ZONE, label + ": anheben", held=item_id, **fine)
         # --- absetzen

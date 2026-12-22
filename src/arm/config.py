@@ -67,8 +67,30 @@ class BoardGeometry:
     square: float = _P["SQUARE"]
 
 
+@dataclass(frozen=True)
+class CameraMount:
+    """Handkamera innomaker U20CAM-1080P auf dem Handkoerper (cad/python/kamera.py, V3.8e).
+
+    Koordinaten wie hand3 (Glied 3): ``x`` von der Nickachse Richtung Greifer, ``z`` zur
+    Handoberseite (Kamera rollt nicht mit). Platine und Lochbild gemessen, Objektiv noch Annahme."""
+    x_plate: float = 42.0          # Vorderseite Halterplatte (kamera.X_PLATE)
+    x_sensor: float = 42.0 + 6.0 + 1.6   # Platinenvorderseite (X_PLATE + STANDOFF + BOARD_T)
+    z: float = 44.05               # Kameramitte ueber der Werkzeugachse (kamera.Z_CAM)
+    pcb: float = 32.1              # Platine quadratisch (gemessen)
+    back: float = 6.0              # Bauteile/Stecker hinter der Platine
+    lens_d: float = 16.0           # M12-Halter + Objektiv (Annahme, noch messen)
+    lens_l: float = 22.0
+    tilt_deg: float = 8.0          # nach unten zur Greiferachse (kamera.CAM_TILT)
+    # Optisches Zentrum: Annahme wenige mm vor dem Sensor. Blickwinkel laut Haendler ca. 130 Grad
+    # diagonal (Weitwinkel mit Verzeichnung); horizontal ~110 Grad. Genaue Werte liefert
+    # ``python -m vision.calibrate`` (ChArUco).
+    x_optical: float = 42.0 + 6.0 + 1.6 + 8.0
+    hfov_deg: float = 110.0
+
+
 GEOM = ArmGeometry()
 BOARD = BoardGeometry()
+CAMERA = CameraMount()
 
 # Gelenkreihenfolge wie cad/python/kin.py:gelenke()
 JOINTS = ("base", "shoulder", "elbow", "forearm_roll", "wrist_pitch", "wrist_roll")
@@ -96,6 +118,20 @@ CART_VMAX = 220.0     # mm/s Transport
 CART_AMAX = 600.0     # mm/s^2
 CART_VMAX_VERT = 180.0  # mm/s senkrecht, solange die Finger noch weit weg sind
 CART_VMAX_FINE = 40.0   # mm/s auf den letzten 25 mm beim Greifen/Absetzen
+
+
+# Versorgung wie eingekauft (docs/Einkaufsliste_Elektrik.csv, Entwicklungsverlauf):
+#   STS3215 (12-V-Variante) am Netzteil Mean Well GST60A12-P1J, 12 V / 5 A
+#   STS3032 am Step-Down Mini560 Pro, 5 V / 5 A (zulaessig 4,8-6 V)
+# ``stop``: ausserhalb sofort anhalten bzw. gar nicht einschalten, ``warn``: Meldung.
+POWER_RAILS = {
+    "sts3215": dict(name="12 V", nominal=12.0, stop=(9.0, 13.2), warn_below=10.8, supply_a=5.0,
+                    source="Netzteil GST60A12 (12 V / 5 A)"),
+    "sts3032": dict(name="5 V", nominal=5.0, stop=(4.6, 6.3), warn_below=4.8, supply_a=5.0,
+                    source="Mini560 Pro (5 V / 5 A)"),
+}
+RAIL_CURRENT_FRACTION = 0.9      # Dauerstrom hoechstens 90 % des Netzteils ...
+RAIL_OVER_S = 0.6                # ... laenger als 0,6 s darueber -> Stopp (Anlaufspitzen sind ok)
 
 
 @dataclass

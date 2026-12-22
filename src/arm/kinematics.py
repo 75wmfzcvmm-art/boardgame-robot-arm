@@ -39,6 +39,7 @@ class Frames:
     grip: np.ndarray         # Greifpunkt (Mitte zwischen den Fingern)
     tool_dir: np.ndarray     # Einheitsvektor Nickachse -> Greifpunkt
     close_dir: np.ndarray    # Einheitsvektor, in dem die Finger schliessen
+    up: np.ndarray           # Handoberseite (Glied 3 +Z, rollt nicht mit): hier sitzt die Kamera
 
 
 def _plane_to_world(yaw: float, r: float, z: float, y_off: float = 0.0) -> np.ndarray:
@@ -67,7 +68,7 @@ def forward(q, g: ArmGeometry = GEOM) -> Frames:
     side = np.array([-math.sin(yaw), math.cos(yaw), 0.0])
     up_in_plane = np.cross(tool, side)
     close = math.cos(roll) * side + math.sin(roll) * up_in_plane
-    return Frames(W(sr, sz), W(er, ez), W(wr, wz), W(hr, hz), W(tr, tz), W(gr, gz), tool, close)
+    return Frames(W(sr, sz), W(er, ez), W(wr, wz), W(hr, hz), W(tr, tz), W(gr, gz), tool, close, up_in_plane)
 
 
 def inverse(x: float, y: float, z: float, tool_pitch: float = DOWN,
