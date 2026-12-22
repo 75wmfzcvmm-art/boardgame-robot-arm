@@ -2,7 +2,13 @@
 
 App für Handy und Laptop zum [Brettspiel-Roboterarm](https://github.com/75wmfzcvmm-art/boardgame-robot-arm): Sie zeigt das Bild der Handkamera und steuert den Arm. Die App ist eine Web-App (PWA) ohne Build-Schritt und lässt sich auf den Home-Bildschirm legen.
 
-**App öffnen:** https://75wmfzcvmm-art.github.io/robot-arm-remote/
+**App öffnen:** https://75wmfzcvmm-art.github.io/boardgame-robot-arm/
+
+Diese Dateien liegen im Branch `gh-pages` des Robot-Repos (eigene Historie). Lokal als Ordner neben dem Robot-Repo:
+
+```bash
+git clone -b gh-pages https://github.com/75wmfzcvmm-art/boardgame-robot-arm ../robot-arm-remote
+```
 
 ```
 Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket──▶ diese App
