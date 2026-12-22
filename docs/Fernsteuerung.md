@@ -1,6 +1,6 @@
 # Fernsteuerung: Roboter → Laptop → Handy
 
-Stand 22.12.2026, Branch `feature/fernsteuerung`. Die App liegt im eigenen öffentlichen Repo **robot-arm-remote** (GitHub Pages), der Server hier in `src/remote/`.
+Stand 22.12.2026, Branch `feature/fernsteuerung`. Die App liegt im Branch **`gh-pages`** dieses Repos (eigene Historie, nur App-Dateien) und läuft auf GitHub Pages: https://75wmfzcvmm-art.github.io/boardgame-robot-arm/. Der Server liegt hier in `src/remote/`.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ flowchart LR
     C --- W
   end
   subgraph Handy["Handy / Browser"]
-    P[App robot-arm-remote<br>Bild, Befehle, Schach]
+    P[App, Branch gh-pages<br>Bild, Befehle, Schach]
   end
   A -- USB --> R
   K -- USB --> C
@@ -31,13 +31,13 @@ flowchart LR
 | Robot-Service | `src/remote/robot.py` | besitzt den Bus allein (ein Thread), plant jeden Befehl mit dem vorhandenen Planer (jede Pose im 20-ms-Raster auf Kollisionen geprüft), fährt, überwacht |
 | Kamera | `src/remote/camera.py` | echte Kamera per OpenCV (MJPG, bis 1080p) oder berechnete Sicht der Handkamera in der Simulation |
 | Server | `src/remote/server.py` | WebSocket `/ws`: Zustand 10×/s, Ereignisse, Befehle, JPEG-Bilder; liefert die App auch selbst aus |
-| App | Repo robot-arm-remote | PWA, ohne Build-Schritt; Handy hoch, Laptop breit; hell und dunkel |
+| App | Branch `gh-pages` | PWA, ohne Build-Schritt; Handy hoch, Laptop breit; hell und dunkel |
 
 ## Start
 
 ```bash
 pip install -e .[remote]            # mit echter Kamera: pip install -e .[remote,camera]
-git clone https://github.com/75wmfzcvmm-art/robot-arm-remote ../robot-arm-remote   # App neben dieses Repo
+git clone -b gh-pages https://github.com/75wmfzcvmm-art/boardgame-robot-arm ../robot-arm-remote   # App neben dieses Repo
 cd src
 python -m remote.server --sim                   # ohne Arm: FakeBus + simulierte Kamera
 python -m remote.server --sim --camera 0        # ohne Arm, aber echte Kamera testen
@@ -58,7 +58,7 @@ tailscale serve --bg 8765
 python -m remote.server --port COM3 --host 127.0.0.1 --public-url https://<laptop>.<tailnet>.ts.net
 ```
 
-Das Terminal zeigt dann den Kopplungslink für die GitHub-App (`…github.io/robot-arm-remote/#server=wss://…&token=…`). Die Verbindung bleibt im eigenen Tailnet, im Internet ist nichts offen. **Keine Portfreigabe am Router einrichten.**
+Das Terminal zeigt dann den Kopplungslink für die GitHub-App (`…github.io/boardgame-robot-arm/#server=wss://…&token=…`). Die Verbindung bleibt im eigenen Tailnet, im Internet ist nichts offen. **Keine Portfreigabe am Router einrichten.**
 
 Andere Wege: `--cert`/`--key` für ein eigenes Zertifikat (das Handy muss ihm vertrauen) oder die App einfach vom Laptop im WLAN öffnen.
 
@@ -113,7 +113,7 @@ Server → App: `welcome` (Version, Protokoll, Modus, letzte Meldungen), `state`
 pytest tests/test_remote_robot.py tests/test_remote_server.py     # Service + Server in der Simulation
 ```
 
-Ende-zu-Ende im Browser (Playwright, Handy- und Laptop-Ansicht): siehe `tests/e2e.cjs` im App-Repo.
+Ende-zu-Ende im Browser (Playwright, Handy- und Laptop-Ansicht): siehe `tests/e2e.cjs` im Branch `gh-pages`.
 
 ## Offen
 

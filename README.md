@@ -71,7 +71,7 @@ Calibration and running on the real arm (German): [`docs/Software-Anleitung.md`]
 pip install -e .[remote] && cd src && python -m remote.server --sim     # or --port COM3 --camera 0
 ```
 
-Live camera view, jogging, gripper, chess moves by tapping the board, PGN replay, servo telemetry and an always-available stop button. The app is a separate PWA ([robot-arm-remote](https://github.com/75wmfzcvmm-art/robot-arm-remote), GitHub Pages). Setup, safety and protocol (German): [`docs/Fernsteuerung.md`](docs/Fernsteuerung.md)
+Live camera view, jogging, gripper, chess moves by tapping the board, PGN replay, servo telemetry and an always-available stop button. The app is a PWA on the [`gh-pages`](https://github.com/75wmfzcvmm-art/boardgame-robot-arm/tree/gh-pages) branch, served at https://75wmfzcvmm-art.github.io/boardgame-robot-arm/. Setup, safety and protocol (German): [`docs/Fernsteuerung.md`](docs/Fernsteuerung.md)
 
 ## Roadmap
 

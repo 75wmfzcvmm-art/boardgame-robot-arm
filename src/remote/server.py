@@ -32,7 +32,7 @@ from . import PROTOCOL, VERSION
 from .robot import CommandError, RobotService
 
 TOKEN_FILE = REPO_ROOT / "config" / "remote_token.txt"
-DEFAULT_APP_URL = "https://75wmfzcvmm-art.github.io/robot-arm-remote/"
+DEFAULT_APP_URL = "https://75wmfzcvmm-art.github.io/boardgame-robot-arm/"
 DEFAULT_PORT = 8765
 HEARTBEAT_TIMEOUT = 2.5     # s ohne Lebenszeichen der steuernden App -> Arm haelt an
 HELLO_TIMEOUT = 5.0
@@ -289,7 +289,7 @@ def make_app(hub: Hub, app_dir: Path | None) -> web.Application:
             return web.Response(content_type="text/html", text=(
                 "<meta name=viewport content='width=device-width'><body style='font:16px system-ui;"
                 "padding:2em;background:#111;color:#eee'><h2>Fernsteuerung laeuft</h2><p>Die App liegt "
-                "nicht auf diesem Rechner. Repo robot-arm-remote neben boardgame-robot-arm klonen oder "
+                "nicht auf diesem Rechner. Branch gh-pages als Ordner robot-arm-remote neben boardgame-robot-arm klonen oder "
                 "<code>--app-dir</code> angeben. Oder die App von GitHub Pages oeffnen (braucht HTTPS, "
                 "z. B. Tailscale).</p>"))
         app.router.add_get("/", no_app)
@@ -398,7 +398,7 @@ def main(argv=None):
     ap.add_argument("--fps", type=float, default=10.0, help="Bilder/s im Livestrom (Standard 10)")
     ap.add_argument("--host", default="0.0.0.0", help="0.0.0.0 = im WLAN erreichbar, 127.0.0.1 = nur lokal/Tailscale")
     ap.add_argument("--http-port", type=int, default=DEFAULT_PORT)
-    ap.add_argument("--app-dir", help="Ordner mit der App (Standard: ../robot-arm-remote)")
+    ap.add_argument("--app-dir", help="Ordner mit der App (Standard: ../robot-arm-remote, Branch gh-pages)")
     ap.add_argument("--app-url", default=DEFAULT_APP_URL, help="Adresse der App auf GitHub Pages")
     ap.add_argument("--public-url", help="HTTPS-Adresse dieses Servers, z. B. https://laptop.tail1234.ts.net")
     ap.add_argument("--cert", help="TLS-Zertifikat (PEM) fuer HTTPS direkt am Server")
