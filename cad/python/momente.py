@@ -5,7 +5,7 @@ from params import *
 FILL, RHO_P, RHO_AL = 0.5, 1.27e-3, 2.70e-3
 SHELLS = ("oa_l","oa_r","uah_l","uah_r","abd_l","abd_r","ritzel","zst_o","zst_u","finger_o","finger_u")
 GROUPS = [["nabe","kopf_l","kopf_r","abd_l","abd_r","scheibe_ea","scheibe_eb","lager_el","lager_er","oa_l","oa_r","servo_ellbogen","servo_ellbogen2"],
-          ["ua_l","ua_r","welle_e","uah_l","uah_r","servo_unterarm","lager"], ["ua_v","servo_nicken","stift"],
+          ["ua_l","ua_r","welle_e","uah_l","uah_r","servo_unterarm","lager"], ["ua_v","zapfen","servo_nicken","stift"],
           ["hand","zinke","servo_rollen","lager_roll","lager_nick","kam_halter","kamera"], ["g_basis","g_fuehrung","ritzel","zst_o","zst_u","finger_o","finger_u","servo_greifer","rollflansch"]]
 JOINTS = ["Schulter", "Ellbogen", "Unterarm-Drehen", "Nicken", "Rollen"]
 SERVO_PER_JOINT = {"Schulter": 2*3, "Ellbogen": 2*1.5}           # 2 Servos, Schulter zusaetzlich 1:3

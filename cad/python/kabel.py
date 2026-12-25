@@ -102,7 +102,7 @@ def kabel(pose):
         [("L2", (80, 0, 19)), ("L2", (88, 0, 17.5)), ("L2", (96, -2, 17)), ("L2", (X6 - 2, -5.2, Z6)), ("L2", (X6, -5.2, Z6))])
     K["K7 Unterarm-Drehservo - Wandler"] = [("L2", (X6, 5.2, Z6)), ("L2", (X6 - 2.5, 8, Z6)), ("L2", (99, 21, 15)), ("L2", (110, 22, 20)),
         ("L2", (145, 22, 20)), ("L2", (154, 22.5, 17)), ("L2", (158, 31, 16)), ("L2", (162, 34, 14))] + achse4_schlaufe(pose) + [
-        ("L2b", (192, 26, 2)), ("L2b", (198, 12, 0)), ("L2b", (196, 4, 0))]
+        ("L2b", (200, 27, 2)), ("L2b", (207, 14, 5)), ("L2b", (207, 6, 5))]
     # STS3032: feste Kabel 200 mm vom Servo zum Verteiler (L2b X 223)
     # V3.8b: Kabel an der Wellenseite (STEP-Modell), Stecker-Ende = S.kabel_austritt()
     P_X = eb.P_X; cy = eb.P_Y0 - sum(S.CABLE_Z)/2; xe = P_X - S.SHAFT_X + S.BODY_L/2 + S.PLUG_L; zc = -S.BODY_W/2 - 2.6

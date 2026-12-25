@@ -38,7 +38,7 @@ def parts():
     c["oa_l"] = vk.oberarm_schale(-1).val(); c["oa_r"] = vk.oberarm_schale(1).val()
     c["ua_l"] = eb.unterarm_links().val(); c["ua_r"] = eb.unterarm_rechts().val()
     c["uah_l"] = eb.unterarm_haube(-1).val(); c["uah_r"] = eb.unterarm_haube(1).val()
-    c["ua_v"] = eb.unterarm_vorne().val(); c["lager"] = eb.rohr_lager()
+    c["ua_v"] = eb.unterarm_vorne().val(); c["zapfen"] = eb.drehzapfen().val(); c["schiene"] = t1.halterschiene().val(); c["schiene2"] = t1.halterschiene(SERVO2_XP).val(); c["lager"] = eb.rohr_lager()
     c["hand"] = h3.hand_koerper().val(); c["zinke"] = h3.hand_lagerzinke().val()
     import kamera as KAM
     c["kam_halter"] = KAM.kamera_halter().val(); c["kamera"] = KAM.kamera_dummy()
@@ -57,8 +57,8 @@ def parts():
     c["tt_unten"], c["tt_oben"] = BA.drehteller()
     c["servo_basis"] = c["servo"].moved(cq.Location(BA.servo_trsf()))
     # V3.5 Elektronik (Platzhalter): Wandler Pololu D36V50F6 und Verteiler im vorderen Unterarm, Servo-Treiber in der Basis
-    c["wandler"] = box(187.0, 212.0, -10.0, 15.0, -4.75, 4.75).val()
-    c["verteiler"] = box(213.0, 231.0, -6.0, 8.0, -4.0, 4.0).val()
+    c["wandler"] = box(198.2, 220.5, -7.0, 10.0, -3.0, 3.0).val()
+    c["verteiler"] = box(221.0, 231.5, -6.0, 6.0, -4.0, 4.0).val()
     c["treiber"] = box(BA.BOARD_C[0] - 18, BA.BOARD_C[0] + 18, -28.0, 28.0, BA.Z_FLOOR + BA.COVER_T + BA.STANDOFF_H, BA.Z_FLOOR + BA.COVER_T + BA.STANDOFF_H + 12).val()
     c["welle"] = cq.Workplane("XZ").center(*SHOULDER).circle(SHAFT_D/2).extrude(40, both=True).val()   # 8 h6 x 80
     return c
@@ -87,7 +87,7 @@ def assemble(yaw, a1, a2, a4=0.0, a5=0.0, a6=0.0, covers=True):
     P = parts()
     B, L1T, L2T, L2bT, L3T, L4T = frames(yaw, a1, a2, a4, a5, a6)
     out = []
-    fixed = ["grundplatte","wange_r","wange_l","servohalter","servohalter2","scheibe40","scheibe40_2","welle"] + \
+    fixed = ["grundplatte","wange_r","wange_l","servohalter","servohalter2","schiene","schiene2","scheibe40","scheibe40_2","welle"] + \
             (["gehaeuse_r","gehaeuse_l"] if covers else [])
     for k in fixed: out.append((k, place(P[k], B)))
     for k in ("basis", "basis_deckel", "tt_unten", "servo_basis", "treiber", "manschette", "anschlag_l", "anschlag_r"): out.append((k, P[k]))
@@ -99,7 +99,7 @@ def assemble(yaw, a1, a2, a4=0.0, a5=0.0, a6=0.0, covers=True):
     out.append(("servo_ellbogen2", place(P["servo"], mul(L1T, eb.servo_b_trsf(L1)))))
     for k in ("ua_l","ua_r","welle_e") + (("uah_l","uah_r") if covers else ()): out.append((k, place(P[k], L2T)))
     out.append(("servo_unterarm", place(P["servo"], mul(L2T, eb.r4_trsf()))))
-    for k in ("ua_v","lager"): out.append((k, place(P[k], L2bT if k == "ua_v" else L2T)))
+    for k in ("ua_v","zapfen","lager"): out.append((k, place(P[k], L2T if k == "lager" else L2bT)))
     for k in ("wandler", "verteiler"): out.append((k, place(P[k], L2bT)))
     out.append(("servo_nicken", place(P["servo_k"], mul(L2bT, eb.p_trsf()))))
     out.append(("stift", place(P["stift"], mul(L2bT, T_tr(L2, 0, 0)))))
@@ -160,15 +160,15 @@ def kollisionen(items, ignore=()):
 # gewollte Kontakte (Welle in Nabe, Servohorn in Gabel, Rohre in Aufnahmen usw. beruehren sich nur)
 # V3.7b: Servos im Ellbogenkopf, Unterarmhaube/Wangen und 6804/Hand wieder geprueft (vorher hier ausgenommen, dabei waren es echte Fehler)
 IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo_schulter","scheibe40"),("servo_schulter2","scheibe40_2"),
-          ("servo_schulter","servohalter"),("servo_schulter2","servohalter2"),
+          
           ("servo_ellbogen","scheibe_ea"),("servo_ellbogen2","scheibe_eb"),("kopf_l","kopf_r"),("oa_l","nabe"),("oa_r","nabe"),
           ("gehaeuse_r","gehaeuse_l"),("abd_l","kopf_l"),("abd_r","kopf_r"),("abd_l","kopf_r"),("abd_r","kopf_l"),
           ("lager_el","kopf_l"),("lager_er","kopf_r"),("lager_el","kopf_r"),("lager_er","kopf_l"),
           ("lager_el","welle_e"),("lager_er","welle_e"),("lager_el","ua_l"),("lager_er","ua_r"),
-          ("welle_e","ua_l"),("welle_e","ua_r"),
+          
           ("oa_l","kopf_l"),("oa_r","kopf_l"),("oa_l","kopf_r"),("oa_r","kopf_r"),
-          ("servo_unterarm","ua_l"),("servo_unterarm","ua_r"),("servo_unterarm","ua_v"),
-          ("lager","ua_l"),("lager","ua_r"),("lager","ua_v"),("ua_l","ua_r"),
+          ("servo_unterarm","ua_l"),("servo_unterarm","ua_r"),("servo_unterarm","zapfen"),
+          ("lager","ua_l"),("lager","ua_r"),("lager","zapfen"),("zapfen","ua_v"),("ua_l","ua_r"),
           ("uah_l","uah_r"),
           ("g_basis","g_fuehrung"),                                # V3.8: Servo-Paare entfernt (STS3032 gemessen, Ueberlappung 0)
           ("zst_o","g_fuehrung"),("zst_u","g_fuehrung"),("zst_o","finger_o"),("zst_u","finger_u"),

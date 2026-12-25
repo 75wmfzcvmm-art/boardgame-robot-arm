@@ -295,6 +295,7 @@ def unterarm_links():
     # den nur 6,6 mm breiten Quersteg fast ganz aus (Restwand 0,05 mm seitlich, 0,25 mm unten).
     g = g.cut(holes_y(JOINT_CB, M3_CLEAR, -60, 0.1)).cut(holes_y(JOINT_CB, M3_HEAD_D, -60, CY_L[0] + M3_HEAD_CB))
     g = g.cut(holes_y(JOINT_TUBE, M3_CLEAR, -30, 0.1)).cut(holes_y(JOINT_TUBE, M3_HEAD_D, -30, -9.7))   # M3x16
+    a, b = sorted((-1*(W_OUT - 1), -1*(SHAFT_E/2 + 0.2))); g = g.cut(cyl_y(0, 0, SHAFT_HOLE/2, a, b))   # V3.9: Sackloch auch durch die Wange (war 1,9 mm zu flach fuer die 80er Welle)
     return g
 
 def unterarm_rechts():
@@ -304,6 +305,7 @@ def unterarm_rechts():
     g = g.union(_housing(0, WALL_Y + 4.0))
     g = g.cut(holes_y(JOINT_CB + JOINT_TUBE, INSERT_HOLE, -0.1, INSERT_DEPTH))
     g = g.cut(holes_y(JOINT_CB + JOINT_TUBE, 3.2, -0.1, INSERT_DEPTH + 3))
+    a, b = sorted((1*(W_OUT - 1), 1*(SHAFT_E/2 + 0.2))); g = g.cut(cyl_y(0, 0, SHAFT_HOLE/2, a, b))   # V3.9: Sackloch auch durch die Wange (war 1,9 mm zu flach fuer die 80er Welle)
     return g
 
 # Unterarmhaube (zwei Halbschalen, je 3x ST2,2 ISO 7049)
@@ -331,11 +333,13 @@ def unterarm_haube(seite):
     h = h.cut(fase)
     for cy in (CY_L, CY_R):   # V3.7b: Schlitze in der hinteren Stirnwand, durch die die Wangen laufen (vorher ueberlappten sie die Stirnwand)
         h = h.cut(box(UA_SECS[0][0] - 1, UA_SECS[0][0] + UA_T + 0.1, cy[0] - 0.3, cy[1] + 0.3, CB_Z[0] - 0.3, CHEEK_TOP + 0.3))
+    # V3.9: Stirnwand auch zwischen den Wangen offen, sonst greift sie hinter die Wange und die Haube geht nicht seitlich drauf
+    h = h.cut(box(UA_SECS[0][0] - 1, UA_SECS[0][0] + UA_T + 0.1, CY_L[0] - 0.3, CY_R[1] + 0.3, CB_Z[0] - 0.3, CHEEK_TOP + 0.3))
     h = h.intersect(box(70, 200, -60, 0, -60, 60) if seite < 0 else box(70, 200, 0, 60, -60, 60))
     return h
 
 HAUBE_EXIT = (158.0, 16.0, 9.0)             # X, Z, Durchmesser (rechte Haubenhaelfte)
-UAV_WIN = (191.0, 223.0, 9.0)               # Fenster fuer Wandler und Verteiler: X0, X1, halbe Hoehe (Z)
+UAV_WIN = (198.0, 223.0, 9.0)               # Fenster fuer Wandler und Verteiler: X0, X1, halbe Hoehe (Z)
 
 # ---------------- Unterarm vorne (dreht mit R4), Nickservo P (STS3032)
 P_X = L2                                    # Nickachse
@@ -348,20 +352,33 @@ def p_trsf():
     """STS3032: x -> +X (Welle bei P_X), y -> +Z, z -> -Y."""
     return trsf([(1, 0, 0, P_X - S.SHAFT_X), (0, 0, -1, P_Y0), (0, 1, 0, 0)])
 
+COLLAR_X = (BRG_X0 + BRG[2] + 0.1, HOUSING_END + 0.8)      # Bund vor dem Lager
+STUB_X1, STUB_SX = 195.0, 189.0
+
+def drehzapfen():
+    """V3.9 T3-3a: von vorne durch das eingebaute 6806 auf das Horn gesteckt, 4x M3x6 gerade von vorne erreichbar.
+    Vorher sass hinter dem Lager ein Bund D 33 (Lager nicht montierbar), und der Traeger verdeckte drei Hornschrauben."""
+    x1 = X4_PLATE + GAP_ROT; xk = x1 + (BRG[0] - 0.4 - 19.5)/2; wp = lambda x: cq.Workplane("YZ").workplane(offset=x)
+    v = wp(X4_HORN).circle(19.5/2).extrude(x1 - X4_HORN + 0.01)
+    v = v.union(wp(x1).circle(19.5/2).workplane(offset=xk - x1).circle(BRG[0]/2 - 0.2).loft())
+    v = v.union(wp(xk).circle(BRG[0]/2 - 0.2).extrude(BRG_X0 - 0.5 - xk)).union(wp(BRG_X0 - 0.5).circle(BRG[0]/2).extrude(STUB_X1 - BRG_X0 + 0.5))
+    v = v.union(wp(COLLAR_X[0]).circle(33/2).extrude(COLLAR_X[1] - COLLAR_X[0])).faces(">X").edges("%CIRCLE").chamfer(0.6)
+    hp = [(p[1], p[0]) for p in [(z, y) for y, z in horn_pts()]]
+    v = v.cut(wp(X4_HORN - 0.1).pushPoints(hp).circle(3.2/2).extrude(100)).cut(wp(X4_HORN + 3.4).pushPoints(hp).circle(M3_HEAD_D/2).extrude(100))
+    v = v.cut(wp(X4_HORN - 0.1).circle(3.4).extrude(HORN_SCREW_HEAD[1] + 0.5))
+    for a in (0, 90, 180, 270):
+        v = v.cut(cq.Workplane("XY").workplane(offset=BRG[0]/2 - INSERT_DEPTH).center(STUB_SX, 0).circle(INSERT_HOLE/2).extrude(10).rotate((0, 0, 0), (1, 0, 0), a))
+    return v
+
 def unterarm_vorne():
-    v = cq.Workplane("YZ").workplane(offset=X4_HORN).circle(19.5/2).extrude(X4_PLATE + GAP_ROT - X4_HORN)
-    xk = X4_PLATE + GAP_ROT + (BRG[0] - 19.5)/2            # V3.5 druckgerecht: 45-Grad-Kegel statt 5-mm-Absatz
-    v = v.union(cq.Workplane("YZ").workplane(offset=X4_PLATE + GAP_ROT - 0.01).circle(19.5/2).workplane(offset=xk - X4_PLATE - GAP_ROT + 0.01).circle(BRG[0]/2).loft())
-    v = v.union(cq.Workplane("YZ").workplane(offset=xk).circle(BRG[0]/2).extrude(HOUSING_END + 1 - xk))
-    v = v.union(cq.Workplane("YZ").workplane(offset=165.0).circle(33/2).extrude(BRG_X0 - 165.0))
-    x0b = HOUSING_END + 0.8
+    # V3.9: vorderes Teil, sitzt als Huelse auf dem Drehzapfen (4x M3x8 ISO 7380 radial)
+    x0b = COLLAR_X[1] + 0.1
     beam = cq.Workplane("YZ").placeSketch(section(x0b, 0, 0, 38, 38, 19), section(P_X - 22, 0, 0, 28, 28, 14)).loft()
     beam = beam.cut(cq.Workplane("YZ").placeSketch(section(x0b + 3, 0, 0, 32, 32, 16), section(P_X - 25, 0, 0, 22, 22, 11)).loft())
-    # V3.5 druckgerecht: 45-Grad-Fase am hinteren Rand des Traegers (kein 4-mm-Absatz ueber dem Lagerzapfen)
-    fase45 = (cq.Workplane("YZ").workplane(offset=x0b - 0.01).circle(25).extrude(4.02)
-              .cut(cq.Workplane("YZ").workplane(offset=x0b - 0.02).circle(BRG[0]/2).workplane(offset=4.04).circle(BRG[0]/2 + 4.04).loft()))
-    beam = beam.cut(fase45)
-    v = v.union(beam)
+    huelse = cq.Workplane("YZ").workplane(offset=x0b).circle(19.0).extrude(STUB_X1 + 1.5 - x0b).faces(">X").edges().chamfer(1.0)
+    v = beam.union(huelse).cut(cq.Workplane("YZ").workplane(offset=x0b - 1).circle(BRG[0]/2 + 0.12).extrude(STUB_X1 + 3 - x0b))
+    for a in (0, 90, 180, 270):
+        v = v.cut(cq.Workplane("XY").workplane(offset=10).center(STUB_SX, 0).circle(M3_CLEAR/2).extrude(20).rotate((0, 0, 0), (1, 0, 0), a))
     # Nickservo-Aufnahme
     bx0, bx1 = P_X - 22, P_X + 10.5
     plate = box(bx0, bx1, P_EAR_Y, P_EAR_Y + 3, -9, 9)                      # V3.6: Z +-9 (vorher +-7: 0,75-mm-Stege neben dem Servo)
@@ -395,12 +412,6 @@ def unterarm_vorne():
     cy = P_Y0 - sum(S.CABLE_Z)/2
     v = v.cut(box(P_X - 23.0, P_X - S.SHAFT_X + S.BODY_L/2 + 1.5, cy - 3.0, cy + 3.0, -S.BODY_W/2 - 5.0, -S.BODY_W/2 - 0.2))
     v = v.cut(cq.Workplane("YZ").workplane(offset=P_X - 28.0).center(4.5, -6.0).circle(2.8).extrude(8.0))   # durch die Stirnwand ins Rohr (r < 10,3)
-    # Hornschrauben R4 von vorne (lange Senkungen)
-    hp = [(z, y) for y, z in horn_pts()]
-    hp = [(p[1], p[0]) for p in hp]
-    v = v.cut(cq.Workplane("YZ").workplane(offset=X4_HORN - 0.1).pushPoints(hp).circle(3.2/2).extrude(HOUSING_END + 10 - X4_HORN))
-    v = v.cut(cq.Workplane("YZ").workplane(offset=X4_HORN + 3.4).pushPoints(hp).circle(M3_HEAD_D/2).extrude(HOUSING_END + 10 - X4_HORN))
-    v = v.cut(cq.Workplane("YZ").workplane(offset=X4_HORN - 0.1).circle(3.4).extrude(HORN_SCREW_HEAD[1] + 0.5))
     return v
 
 def rohr_lager():

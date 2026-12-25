@@ -137,37 +137,55 @@ def t_conn_x(xp=None):
 # ---------------------------------------------------------------- Servohalter
 HOLDER_TOP = 40.0
 
-def servohalter(xp=None, vorne=False):
-    """Servohalter Schulter. xp: Wellen-X. Spannen: hinten nach -X, vorne nach +X."""
+# V3.9: Der Halter wird nicht mehr unter dem Servo festgeschraubt (Koepfe lagen im Servo). Eine Schiene mit 45-Grad-Flanken sitzt mit
+# 2x M3x8 Senkkopf in den vorhandenen Einsaetzen der Grundplatte, der Halter mit fertigem Servo und Scheibe wird von aussen aufgeschoben.
+# Gespannt wird mit 2 Gewindestiften M3x10 in der Aussenwand, die gegen das Schienenende druecken.
+RAIL_H, RAIL_W = 3.6, 17.0                 # Hoehe, Breite oben (unten 2*RAIL_H schmaler)
+RAIL_X = (15.0, 52.0)                      # vorne; hinten gespiegelt um die Servomitten
+LUG_T, STIFT_Y, STIFT_Z = 6.0, (1.0, 11.0), PLATE_T + 2.1
+
+def _aussen(xp): return 1 if xp > 0 else -1
+
+def _schwalbe(y, w, z, z1, u=0.0):
+    """Profil mit 0,6 mm senkrechten Kanten unten und oben (keine Schneiden), dazwischen 45 Grad."""
+    s = RAIL_H - 1.2; b = w - s
+    return [(y - b, z - u), (y + b, z - u), (y + b, z + 0.6), (y + w, z + 0.6 + s), (y + w, z1), (y - w, z1), (y - w, z + 0.6 + s), (y - b, z + 0.6)]
+
+def halterschiene(xp=None):
     xp = SERVO_XP if xp is None else xp
-    x0, x1 = xp - 15.6, xp + 37.4
-    xf0, xf1 = xp - 15.6, xp + 29.5          # V3.7b: +5 mm, damit das Langloch nicht aus dem Boden laeuft (mind. 2,6 mm Rand)
-    y_w0, y_w1 = SERVO_FACE_Y - HOLDER_T, SERVO_FACE_Y
-    y_f1 = 16.0
-    z0 = PLATE_T
-    wall = cq.Workplane("XY").box(x1-x0, HOLDER_T, HOLDER_TOP-z0, centered=False).translate((x0, y_w0, z0))
-    floor = cq.Workplane("XY").box(xf1-xf0, y_f1-y_w0, HOLDER_FLOOR, centered=False).translate((xf0, y_w0, z0))
-    rib = (cq.Workplane("YZ").polyline([(y_w1, z0+HOLDER_FLOOR), (12.0, z0+HOLDER_FLOOR), (y_w1, HOLDER_TOP-4)])
-           .close().extrude(4.0).translate((x0, 0, 0)))
-    h = wall.union(floor).union(rib)
-    h = h.cut(cq.Workplane("XZ").center(xp, SERVO_ZC).circle(HORN_D/2 + 0.6).extrude(-100, both=True))   # V3.7b: 0,6 statt 1,25 Spiel
-    xc = xp + SERVO_SHAFT_OFF
-    mp = [(xc - xs, SERVO_ZC - ys) for xs, ys in SERVO_MOUNT]
-    h = h.cut(cq.Workplane("XZ").pushPoints(mp).circle(M2_CLEAR/2).extrude(-100, both=True))
-    h = h.cut(cq.Workplane("XZ").workplane(offset=-y_w0).pushPoints(mp).circle(M2_HEAD_D/2).extrude(M2_HEAD_CB))
-    back, fwd = (SLOT_BACK, SLOT_FWD) if not vorne else (SLOT_FWD, SLOT_BACK)
+    x0, x1 = RAIL_X if xp > 0 else (-52.0, -18.0)
+    y, w, z = HOLDER_SLOT_Y, RAIL_W/2, PLATE_T
+    r = (cq.Workplane("YZ").workplane(offset=x0).polyline(_schwalbe(y, w, z, z + RAIL_H)).close().extrude(x1 - x0))
     for dx in HOLDER_SLOTS_DX:
-        x = xp + dx
-        xc_s = x + (back - fwd)/2
-        L = back + fwd + M3_CLEAR
-        h = h.cut(cq.Workplane("XY").center(xc_s, HOLDER_SLOT_Y).slot2D(L, M3_CLEAR, 0).extrude(100))
-    if vorne:
-        # Freiraum unter dem Boden fuer die Koepfe der Basis-Hornschrauben (ueber den Verstellweg)
-        # V3.7b: eine gemeinsame Tasche statt vier Langloechern (zwischen ihnen blieben 0,03-mm-Keile stehen)
-        r = HORN_PCD/2; rr = (M3_HEAD_D + 1)/2
-        xa = -(back - fwd)/2 - (r + rr) - (back + fwd)/2; xb = xp + HOLDER_SLOTS_DX[0] + (back - fwd)/2 - (back + fwd + M3_CLEAR)/2 + 1.5
-        h = h.cut(cq.Workplane("XY").workplane(offset=z0 - 0.1).center((xa + xb)/2, 0)
-                  .rect(xb - xa, 2*(r + rr)).extrude(1.0).edges("|Z").fillet(rr))   # laeuft 1,5 mm ins Langloch (vorher 0,4-mm-Steg dazwischen)
+        c = cq.Workplane("XY").workplane(offset=z - 1).center(xp + dx, y)
+        r = r.cut(c.circle(M3_CLEAR/2).extrude(10))
+        r = r.cut(cq.Workplane("XY").workplane(offset=z + RAIL_H - 1.65).center(xp + dx, y).circle(1.6).workplane(offset=1.65).circle(3.25).loft())
+    return r
+
+def servohalter(xp=None, vorne=False):
+    xp = SERVO_XP if xp is None else xp
+    o = _aussen(xp); xc = xp + SERVO_SHAFT_OFF; hl = SERVO_X/2
+    y_w0, y_w1, z0, zs = SERVO_FACE_Y - HOLDER_T, SERVO_FACE_Y, PLATE_T, PLATE_T + HOLDER_FLOOR
+    y1 = 22.0
+    def bx(a, b, c, d, e, f): a, b = sorted((a, b)); return cq.Workplane("XY").box(b - a, d - c, f - e, centered=False).translate((a, c, e))
+    e_in, e_out = xc - o*(hl + 0.4), xc + o*(hl + 0.2)
+    xi, xa = e_in - o*4.0, e_out + o*LUG_T
+    h = bx(xi, xa, y_w0, y_w1, z0, HOLDER_TOP).union(bx(xi, xa, y_w0, y1, z0, zs))
+    for a, b in ((xi, e_in), (e_out, xa)):                    # Stirnwaende innen und aussen
+        a, b = sorted((a, b))
+        h = h.union(cq.Workplane("YZ").workplane(offset=a).polyline([(y_w1 - 1, zs - 0.5), (y1, zs - 0.5), (y1, zs + 6), (y_w1 - 1, HOLDER_TOP - 2)]).close().extrude(b - a))
+    # Nut fuer die Schiene (0,2 Spiel), im Bereich des Servos nach oben offen, aussen geschlossen
+    c = 0.2; y, w = HOLDER_SLOT_Y, RAIL_W/2 + c*1.414
+    nut = _schwalbe(y, w, z0, zs, 0.01)
+    a, b = sorted((xi - o, e_out)); h = h.cut(cq.Workplane("YZ").workplane(offset=a).polyline(nut).close().extrude(b - a))
+    for ys in STIFT_Y:                                        # M3x10 Gewindestifte schneiden ins Material (Kernloch 2,7)
+        a, b = sorted((e_out - o, xa + o)); h = h.cut(cq.Workplane("YZ").workplane(offset=a).center(ys, STIFT_Z).circle(1.35).extrude(b - a))
+    h = h.cut(cq.Workplane("XZ").center(xp, SERVO_ZC).circle(HORN_D/2 + 0.6).extrude(-100, both=True))
+    for xs, ys in SERVO_MOUNT:                                # 4x M2x6 Senkkopf DIN 965, buendig: Scheibe laeuft 0,7 mm davor
+        p = (xc - xs, SERVO_ZC - ys)
+        h = h.cut(cq.Workplane("XZ").center(*p).circle(M2_CLEAR/2).extrude(-100, both=True))
+        h = h.cut(cq.Workplane("XZ").workplane(offset=-y_w0 + 0.01).center(*p).circle(2.15).extrude(-0.3))
+        h = h.cut(cq.Workplane("XZ").workplane(offset=-y_w0 - 0.28).center(*p).circle(2.15).workplane(offset=-1.0).circle(1.15).loft())
     return h
 
 # ---------------------------------------------------------------- Riemenscheibe klein

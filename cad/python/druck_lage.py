@@ -1,8 +1,8 @@
 import sys, os, numpy as np, trimesh
 from trimesh.graph import connected_components
 import druckcheck as DC
-LAGE = {"T0-1":"+Z","T0-2":"-Z","T1-1":"+Z","T1-2":"+Y","T1-3":"-Y","T1-4":"-Y","T1-5":"-Y","T1-6":"+Z","T2-1":"-Y","T2-2":"+Z","T2-3":"+Z",
-        "T2-4":"-X","T2-5":"+X","T3-1":"-Y","T3-2":"+Y","T3-3":"-X","T4-1":"+Z","T4-2":"-Y","T4-3":"-X","T4-4":"+Y","T4-5":"-X","T4-6":"-X",
+LAGE = {"T0-1":"+Z","T0-2":"-Z","T1-1":"+Z","T1-2":"+Y","T1-3":"-Y","T1-4":"-Z","T1-5":"-Z","T1-7":"+Z","T1-8":"+Z","T1-6":"+Z","T2-1":"-Y","T2-2":"+Z","T2-3":"+Z",
+        "T2-4":"-X","T2-5":"+X","T3-1":"-Y","T3-2":"+Y","T3-3":"-X","T3-3a":"+X","T4-1":"+Z","T4-2":"-Y","T4-3":"-X","T4-4":"+Y","T4-5":"-X","T4-6":"-X",
         "T4-7":"+Z","T4-8":"+Z","T5-1":"+Y","T5-2":"-Y","T6-1":"-Y","T6-2":"+Y","T6-3":"-X","T6-4":"-X"}
 def patches(path, d, nmax=5):
     m0 = trimesh.load(path, force="mesh"); m0.merge_vertices()
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     folder = sys.argv[1]
     for f in sorted(os.listdir(folder)):
         if not f.endswith(".stl"): continue
-        d = LAGE[f[:4]]
+        d = LAGE.get(f.split("_")[0], LAGE.get(f[:4]))
         tot, bed, ext, ps = patches(os.path.join(folder, f), d)
         print(f"\n{f}  Lage {d} unten, Ueberhang {tot:.0f} mm2, Bett {bed:.0f} mm2, Hoehe {ext[2]:.0f}")
         for a, c, e, fb, h in ps:
