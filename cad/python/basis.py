@@ -147,6 +147,27 @@ def deckel():
         d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T + STANDOFF_H - 5.0).center(*p).circle(INSERT_HOLE/2).extrude(5.1))
     return d
 
+# V3.9b Adapterplatte T0-5: Waveshare Bus Servo Adapter (A) ist nur 42 x 33 mm, die Abstandshalter von T0-2 stehen 48 x 28.
+# Langloecher 37 +- 2 mm (M2 mit Mutter), damit das Lochbild der Platine nicht exakt bekannt sein muss.
+ADP_T, ADP_BOSS = 3.0, 2.5
+BOARD_L, BOARD_W, BOARD_HX, BOARD_HY = 42.0, 33.0, 28.0, 37.0
+ADP_Z = Z_FLOOR + COVER_T + STANDOFF_H
+
+def treiberplatte():
+    d = cq.Workplane("XY").workplane(offset=ADP_Z).center(*BOARD_C).rect(36.0, 56.0).extrude(ADP_T).edges("|Z").fillet(4.0)
+    d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*BOARD_C).rect(16.0, 26.0).extrude(ADP_T + 2).edges("|Z").fillet(3.0))
+    for p in BOARD_HOLES:
+        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*p).circle((M3_CLEAR + HOLE_COMP)/2).extrude(ADP_T + 2))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            c = (BOARD_C[0] + sx*BOARD_HX/2, BOARD_C[1] + sy*(BOARD_HY/2 - 0.5))
+            d = d.union(cq.Workplane("XY").workplane(offset=ADP_Z + ADP_T - 0.1).center(*c).slot2D(8.0, 6.0, 90).extrude(ADP_BOSS + 0.1))
+            c2 = (BOARD_C[0] + sx*BOARD_HX/2, BOARD_C[1] + sy*BOARD_HY/2)
+            d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*c2).slot2D(4.0 + 2.6, 2.6, 90).extrude(ADP_T + ADP_BOSS + 2))
+    for p in BOARD_HOLES:      # Freiraum fuer den Schraubenkopf M3 (Kopf 5,5)
+        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z + ADP_T).center(*p).circle(3.0).extrude(10))
+    return d
+
 # V3.5 Manschette (TPU 95A): wird wie ein Gummiring oben ueber das Basisgehaeuse gezogen und verdeckt
 # Drehteller und Grundplattenkante von der Seite. Innen bleibt Luft zu allem, was sich dreht (Ecken der Grundplatte r 65,9).
 MAN_FIT = 0.4                 # Untermass innen, haelt durch Dehnung

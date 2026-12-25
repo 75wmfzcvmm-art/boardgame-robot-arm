@@ -193,3 +193,12 @@ Für die 3D-Anleitung wurden zum ersten Mal alle Schrauben, Einbauwege und Drehe
 | Ellbogenservos | M2×4 zu kurz, Köpfe an der Riemenscheibe | M2×6, zwei je Servo mit Senkkopf |
 
 Interaktive Anleitung: `docs/3d-anleitung/` (über einen lokalen Webserver öffnen).
+
+## V3.9b: Elektronik (25.12.2026)
+
+- **Mini560 Pro ist größer als angenommen** (Händlerangaben 29–33 × 18 × 5,4 mm statt 22,3 × 17): Platzhalter korrigiert. Er passt flach ins Unterarm-Vorderteil, muss aber von hinten hinein, bevor T3-3b auf den Zapfen kommt.
+- **T0-5 Treiberplatte neu:** Der Waveshare Bus Servo Adapter (A) ist 42 × 33 mm groß, die Abstandshalter in T0-2 stehen 48 × 28. Die Platte hat Langlöcher für M2 (35–39 × 28 mm). Lochabstand noch am Original messen.
+- **Sicherung 3 A träge** in der Plusleitung, weil ein 5264-Kontakt höchstens 3 A verträgt.
+- Verteiler: drei Lötbahnen mit kurzen Kabeln und Stiftleisten statt Stecker auf der Platine; Greiferkabel 12 cm, die Verlängerung entfällt.
+- `tools/servo_einrichten.py`: IDs vergeben, Mitte anfahren, Status, Kraftgrenze. Nur mit simuliertem Bus getestet, noch nicht an echten Servos.
+- Interaktive Anleitung: `docs/elektronik-anleitung/` (über einen lokalen Webserver öffnen).

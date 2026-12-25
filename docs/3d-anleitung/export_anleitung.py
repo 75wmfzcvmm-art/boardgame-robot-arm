@@ -65,7 +65,7 @@ class St:
 # ---- Teile
 def part(id, name, kind="druck", T=I, key=None, shape=None): return item(id, geo(key or id, shape if shape is not None else P[id], *((0.3,0.5) if id in ("brett","brett2") else ())), T, kind, name)
 part("basis","T0-1 Basis-Gehäuse"); part("basis_deckel","T0-2 Bodendeckel"); part("manschette","T0-3 Manschette (TPU)")
-part("tt_unten","Drehteller, untere Platte","metall"); part("tt_oben","Drehteller, obere Platte","metall"); part("treiber","Servo-Treiber","elektronik")
+part("tt_unten","Drehteller, untere Platte","metall"); part("tt_oben","Drehteller, obere Platte","metall"); part("treiber","Servo-Treiber","elektronik"); part("treiberplatte","T0-5 Treiberplatte (neu)")
 geo("servo", P["servo"], 0.25, 0.6)
 def sv(id, n, T): item(id, "servo", loc(T), "servo", n)
 sv("sv1","Servo 1 Basis (STS3215)", B.servo_trsf()); sv("sv2","Servo 2 Schulter vorne", t1.servo_to_world(SERVO2_XP)); sv("sv3","Servo 3 Schulter hinten", t1.servo_to_world())
@@ -118,7 +118,7 @@ part("anschlag_l","T0-4 Brettanschlag"); part("anschlag_r","T0-4 Brettanschlag (
 HANDT={}
 # ================= SCHRITTE
 ZD = B.Z_DECK
-a = St("Basis","Basisservo einsetzen",["Halte Servo 1 von unten an das Deck. Das Horn schaut durch die runde Öffnung nach oben.","Zieh die vier Senkschrauben von oben an.","Bau jetzt auch Schalter, DC-Buchse und Elko ein (im Bild nicht gezeigt). Beim Elko auf die Polung achten."],[1,-1,0.9])
+a = St("Basis","Basisservo einsetzen",["Halte Servo 1 von unten an das Deck. Das Horn schaut durch die runde Öffnung nach oben.","Zieh die vier Senkschrauben von oben an.","Bau jetzt auch DC-Buchse, Sicherung, Schalter und Elko ein. Wie, steht in der Elektronik-Anleitung."],[1,-1,0.9])
 a.add("basis",[0,0,0]).add("sv1",[0,0,-70],1).scr("S",2,6,[(x,y,ZD) for x,y in B.SERVO_M2],(0,0,1),"Senkschraube M2×6",dist=45)
 b = St("Basis","Untere Drehtellerplatte",["Leg den Drehteller auf. Die untere Platte liegt um 45° gedreht, ihre Löcher zeigen nach vorne, links und rechts.","Dreh die obere Platte so, dass sie die Schraubenlöcher frei lässt.","Das vierte Loch hinten bleibt leer, darunter sitzt der Servo-Treiber."],[1,-1,1.1],a.ids())
 b.add("tt_unten",[0,0,60]).add("tt_oben",[0,0,85],1).scr("F",3,6,[(x,y,ZD+1.5) for x,y in B.TT_LOWER],(0,0,1),"Flachkopfschraube M3×6 (ISO 7380)",dist=40)
@@ -137,10 +137,10 @@ base2 = sc.ids()
 e = St("Basis","Obere Drehtellerplatte von unten",["Dreh die Grundplatte gerade zur Basis. Dann stehen die Löcher genau über den vier Rohren.","Steck je eine Schraube auf einen langen 2-mm-Inbus und führ sie von unten durch das Rohr.","Danach einmal ganz herumdrehen. Es darf nichts streifen."],[1,-1,-0.9],base2,focus="basis")
 e.scr("F",3,6,[(x,y,-1.5) for x,y in B.TT_HOLES],(0,0,-1),"Flachkopfschraube M3×6 (ISO 7380)",dist=75)
 zf = B.Z_FLOOR
-f = St("Basis","Servo-Treiber und Bodendeckel",["Schraub den Treiber auf die vier Abstandshalter.","Steck K1 vom Treiber an Servo 1 und führ das USB-Kabel durch den Durchlass hinten.","Schließ den Deckel. Danach die Basis mit 3 Holzschrauben 4×20 durch die Laschen festschrauben, sonst kippt der Arm."],[1,-1,-0.7],e.ids(),focus="basis")
-f.add("basis_deckel",[0,0,-60]).add("treiber",[0,0,-38],1).add("K1",[0,0,-25],2)
-f.scr("Z",3,6,[(x,y,zf+3+B.STANDOFF_H+1.6) for x,y in B.BOARD_HOLES],(0,0,1),"Zylinderschraube M3×6",dist=20)
-f.scr("S",3,8,[(*B._polar(B.BOSS_R,w),zf) for w in B.BOSS_ANG],(0,0,-1),"Senkschraube M3×8 (ISO 10642)",dist=95).b(3,"Holzschraube 4×20")
+f = St("Basis","Servo-Treiber und Bodendeckel",["Schraub den Treiber mit M2×12 und Muttern auf die Treiberplatte T0-5 und die Platte auf die vier Abstandshalter.","Steck K1 vom Treiber an Servo 1 und führ das USB-Kabel durch den Durchlass hinten.","Schließ den Deckel. Danach die Basis mit 3 Holzschrauben 4×20 durch die Laschen festschrauben, sonst kippt der Arm."],[1,-1,-0.7],e.ids(),focus="basis")
+f.add("basis_deckel",[0,0,-60]).add("treiberplatte",[0,0,-45],1).add("treiber",[0,0,-30],1).add("K1",[0,0,-25],2)
+f.scr("Z",3,6,[(x,y,zf+3+B.STANDOFF_H+B.ADP_T) for x,y in B.BOARD_HOLES],(0,0,1),"Zylinderschraube M3×6",dist=20)
+f.scr("S",3,8,[(*B._polar(B.BOSS_R,w),zf) for w in B.BOSS_ANG],(0,0,-1),"Senkschraube M3×8 (ISO 10642)",dist=95).b(4,"Zylinderschraube M2×12 mit Mutter").b(3,"Holzschraube 4×20")
 m = St("Schulter","Manschette aufziehen",["Zieh den TPU-Ring von oben über das Basisgehäuse, wie einen Gummiring.","Das geht nur jetzt. Mit Schultergehäuse kommst du nicht mehr darüber."],[1,-1,0.8],f.ids())
 m.add("manschette",[0,0,120])
 n = St("Schulter","Nabe, Riemen und Welle",["Leg zuerst den Riemen 350 um den großen Zahnkranz.","Setz die Nabe zwischen die Wangen. Die Passscheibe kommt auf die Zahnkranzseite (links) zwischen Nabe und Lager.","Schieb die Welle mittig durch beide Lager und klemm sie mit den zwei Gewindestiften."],[1,-1,0.6],m.ids(),focus="nabe")
@@ -211,7 +211,7 @@ KT=K._tilt(); pz=K.PITCHES[0]/2; xk=K.X_PLATE+K.STANDOFF+K.BOARD_T
 z.add("kam_halter",[0,0,50],0).add("kamera",[45,0,50],1).scr("Z",2,12,[(xk,sy*pz,K.Z_CAM+sz*pz) for sy in (1,-1) for sz in (1,-1)],(1,0,0),"Zylinderschraube M2×12 mit Mutter",T=KT,dist=75,o=2).scr("Z",3,8,[(x,y,K.Z_TOP+K.PLATE_T) for x,y in K.INSERTS],(0,0,1),"Zylinderschraube M3×8",dist=90,o=4)
 
 # ================= UNTERARM
-aa=St("Unterarm","Servo 6 und Lager in die linke Wange",["Leg Servo 6 in die linke Hälfte. Das Horn zeigt nach vorne.","Zieh die zwei M2-Schrauben dieser Hälfte an und steck K6 und K7 ein.","Drück das Lager 6806 in seinen Sitz."],[0.5,1,0.6])
+aa=St("Unterarm","Servo 6 und Lager in die linke Wange",["Leg Servo 6 in die linke Hälfte. Das Horn zeigt nach vorne.","Zieh die zwei M2-Schrauben dieser Hälfte an und steck K6 ein. K7 kommt später.","Drück das Lager 6806 in seinen Sitz."],[0.5,1,0.6])
 aa.add("ua_l",[0,0,0]).add("sv6",[0,60,0],1,L2T).add("lager",[0,60,0],1,L2T)
 m6=[(ys,SERVO_SHAFT_OFF-xs) for xs,ys in SERVO_MOUNT]
 aa.scr("Z",2,4,[(eb.X4_PLATE-M2_HEAD_CB,y,z_) for y,z_ in m6 if y<0],(1,0,0),"Zylinderschraube M2×4 (dem Servo beiliegend)",T=L2T,dist=80,o=3)
@@ -230,14 +230,14 @@ ac.add("abd_l",[0,-50,0],0,L1T).add("abd_r",[0,50,0],0,L1T)
 for s_ in (-1,1): ac.scr("B",2,16,[(x,s_*(eb.COV_OUT+1.0),0) for x in eb.COVER_X(L1,s_)],(0,s_,0),"Blechschraube ST2,2×16",T=L1T,dist=90,o=2)
 ad=St("Unterarm","Drehzapfen einsetzen",["Setz vier Gewindeeinsätze in den vorderen Rand des Zapfens.","Servo 6 steht auf 2048. Schieb den Zapfen von vorne durch das Lager, bis er am Horn anliegt.","Schraub ihn von vorne durch die vier tiefen Löcher fest."],[1,-0.8,0.5],ac.ids(),focus="zapfen")
 ad.add("zapfen",[70,0,0],0,L2b).scr("Z",3,6,[(eb.X4_HORN+3.4,a_*R2,b_*R2) for a_ in (1,-1) for b_ in (1,-1)],(1,0,0),"Zylinderschraube M3×6",T=L2b,dist=130,o=2).b(4,"Gewindeeinsatz M3")
-ae=St("Unterarm","Unterarm-Vorderteil bestücken",["Press den Stift von außen in die Wand, bis er innen bündig ist.","Zieh das Kabel von Servo 7 ab, schieb den Servo ein und steck es wieder an. Führ es im Kanal unten zurück ins Rohr.","Zieh die vier Blechschrauben an, dann Horn und Mittelschraube.","Schieb Wandler und Verteiler durch das Fenster. Stell den Wandler vorher auf 5 V und miss nach, die kleinen Servos vertragen keine 12 V."],[0.6,-1,0.6])
-ae.add("ua_v",[0,0,0]).add("stift",[0,45,0],0,L2b).add("sv7",[0,-55,0],1,L2b).add("S5",[0,0,0],1).add("wandler",[0,45,0],3,L2b).add("verteiler",[0,45,0],3,L2b)
+ae=St("Unterarm","Unterarm-Vorderteil bestücken",["Press den Stift von außen in die Wand, bis er innen bündig ist.","Zieh das Kabel von Servo 7 ab, schieb den Servo ein und steck es wieder an. Führ es im Kanal unten zurück ins Rohr.","Zieh die vier Blechschrauben an, dann Horn und Mittelschraube.","Schieb Wandler und Verteiler mit angelötetem K7 von hinten hinein und fädel den Stecker von K7 durch das Fenster hinaus. Miss vorher 5 V am Ausgang, die kleinen Servos vertragen keine 12 V."],[0.6,-1,0.6])
+ae.add("ua_v",[0,0,0]).add("stift",[0,45,0],0,L2b).add("sv7",[0,-55,0],1,L2b).add("S5",[0,0,0],1).add("wandler",[-60,0,0],3,L2b).add("verteiler",[-60,0,0],3,L2b)
 ae.scr("B",2,9.5,ez,(0,0,1),"Blechschraube ST2,2×9,5",T=TN,dist=45,o=2).add("h7",[0,-70,0],4,L2b).b(1,"Hornschraube M2,3×5 (beim Horn)")
-af=St("Unterarm","Vorderteil auf den Zapfen",["Führ K7 durch das Fenster zum Wandler, mit einer Schlaufe um das Gelenk.","Schieb das Vorderteil auf den Zapfen, bis es am Bund anliegt. Das Fenster zeigt nach rechts.","Schraub es rundum mit vier Flachkopfschrauben fest."],[0.8,-1,0.6],ad.ids(),focus="ua_v")
+af=St("Unterarm","Vorderteil auf den Zapfen",["Der Stecker von K7 schaut aus dem Fenster. Leg das Kabel mit einer Schlaufe um das Gelenk.","Schieb das Vorderteil auf den Zapfen, bis es am Bund anliegt. Das Fenster zeigt nach rechts.","Schraub es rundum mit vier Flachkopfschrauben fest."],[0.8,-1,0.6],ad.ids(),focus="ua_v")
 for i_ in ae.ids(): af.add(i_,[70,0,0],0,L2b)
 af.add("K7",[0,30,0],1)
 for yy,zz in ((0,1),(0,-1),(1,0),(-1,0)): af.scr("F",3,8,[(eb.STUB_SX,19*yy,19*zz)],(0,yy,zz),"Flachkopfschraube M3×8 (ISO 7380)",T=L2b,dist=45,o=2)
-ag=St("Unterarm","Unterarmhauben aufsetzen",["Setz die beiden Hauben von links und rechts auf.","Bohr die vier Schraublöcher in den Wangen durch die Haube mit 1,8 mm vor. Hinten kommen die kurzen, in der Mitte die langen Blechschrauben hinein.","Das vorderste Loch bleibt leer, dahinter ist kein Material."],[0.4,-1,0.6],af.ids(),focus="uah_l")
+ag=St("Unterarm","Unterarmhauben aufsetzen",["Fädel den Stecker von K7 durch das runde Loch der rechten Haube und steck ihn in Servo 6.","Setz die beiden Hauben von links und rechts auf.","Bohr die vier Schraublöcher in den Wangen durch die Haube mit 1,8 mm vor. Hinten kommen die kurzen, in der Mitte die langen Blechschrauben hinein.","Das vorderste Loch bleibt leer, dahinter ist kein Material."],[0.4,-1,0.6],af.ids(),focus="uah_l")
 ag.d["warn"]="Hast du T6-3 und T6-4 schon gedruckt: Kneif die dünne hintere Stirnwand zwischen den Schlitzen heraus. Sie hakt sonst hinter den Wangen. Die neuen Dateien sind korrigiert."
 ag.add("uah_l",[0,-60,0],0,L2T).add("uah_r",[0,60,0],0,L2T)
 for s_ in (-1,1):
@@ -245,11 +245,11 @@ for s_ in (-1,1):
 # Hand im Arm: eigene Kopien
 def kopie(i_):
     k2="w_"+i_; it=dict(items[i_]); m_=np.vstack([np.array(it["m"]).reshape(3,4),[0,0,0,1]]); M_=np.vstack([mat(L3T),[0,0,0,1]]); it["m"]=(M_@m_)[:3].round(5).ravel().tolist(); items[k2]=it; globals().get("TT",{}).__setitem__(k2, mul(L3T, globals()["TT"][i_])) if "TT" in globals() else None; return k2
-ah=St("Hand","Hand an den Unterarm",["Setz die fertige Hand von links an, sodass die Zinke auf dem Horn von Servo 7 liegt, und schraub sie an.","Steck die Scheibe auf den Stift, press das 608 in die Lagerzinke und schieb sie von rechts auf.","Schraub die Zinke am Handkörper fest und schließ alle drei Servokabel am Verteiler an. Der Greifer braucht die 20-cm-Verlängerung.","Beweg das Handgelenk von Hand und prüf, dass kein Kabel spannt."],[0.7,-1,0.6],ag.ids(),focus="ua_v")
+ah=St("Hand","Hand an den Unterarm",["Setz die fertige Hand von links an, sodass die Zinke auf dem Horn von Servo 7 liegt, und schraub sie an.","Steck die Scheibe auf den Stift, press das 608 in die Lagerzinke und schieb sie von rechts auf.","Schraub die Zinke am Handkörper fest und schließ alle drei Servokabel am Verteiler an. Der Greifer nimmt das 12 cm lange Kabel am Verteiler.","Beweg das Handgelenk von Hand und prüf, dass kein Kabel spannt."],[0.7,-1,0.6],ag.ids(),focus="ua_v")
 for i_ in z.ids(): ah.add(kopie(i_),[0,-70,0],0,L3T)
 ah.scr("Z",2,6,[(x,h3.HORN_PRONG[0]+M2_HEAD_CB,0) for x,_ in S.HORN_HOLES],(0,-1,0),"Zylinderschraube M2×6",T=L3T,dist=110,o=2)
 ah.add("sch8",[0,35,0],3,L3T).add("zinke",[0,60,0],4,L3T).add("lager_nick",[0,45,0],4,L3T).scr("Z",3,10,[(x,h3.PIN_PRONG[1]-2.0,z_) for x,z_ in h3.CB_SCREWS],(0,1,0),"Zylinderschraube M3×10",T=L3T,dist=100,o=6)
-ah.b(1,"Scheibe 8 (ISO 7089)").b(1,"Lager 608").b(1,"Servo-Verlängerung 3-polig, 20 cm")
+ah.b(1,"Scheibe 8 (ISO 7089)").b(1,"Lager 608")
 ai=St("Brett","Brett ausrichten und Anschläge setzen",["Stell den Arm in Ruhestellung und leg das Brett so hin, dass die erste Felderreihe 120 mm vor der Drehachse der Basis beginnt.","Schieb die Anschläge an die zwei Ecken auf der Roboterseite und schraub sie auf die Holzplatte. Einer ist gespiegelt gedruckt.","Teste danach zuerst jeden Servo einzeln und langsam, mit der Hand am Netzschalter."],[-0.9,-1,1.1],ah.ids(),focus="w_finger_o")
 ai.add("brett",[60,0,0],0).add("brett2",[60,0,0],0).add("anschlag_l",[0,0,70],2).add("anschlag_r",[0,0,70],2).b(6,"Senk-Holzschraube 4×16")
 steps[:]=[x.d for x in (a,b,c,d,sc,e,f,m,n,o,q,r,u,v,w,aa,ab,ac,ad,ae,af,ag,h,j,k,l,q2,z,ah,ai)]

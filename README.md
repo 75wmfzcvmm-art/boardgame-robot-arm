@@ -38,7 +38,7 @@ Game modules (chess, ...) only see the board state and return a move as a list o
 - Shafts 8 mm in 608 bearings at shoulder, elbow and wrist; thin-section bearings 6806 / 6804 for forearm and wrist roll
 - 3D-printed parts (PETG + TPU 95A), designed parametrically in Python/CadQuery – sources, STEP, STL and Fusion files in [`cad/`](cad/)
 - USB camera Arducam B0468 on the hand, ArUco markers on the board corners
-- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
+- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), electronics guide: [`docs/elektronik-anleitung`](docs/elektronik-anleitung), servo setup: [`tools/servo_einrichten.py`](tools/servo_einrichten.py), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
 
 ## Repository structure
 

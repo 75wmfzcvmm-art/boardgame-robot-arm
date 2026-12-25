@@ -8,7 +8,7 @@ for d in ("STEP", "STL", "Python", "Bilder"): os.makedirs(f"{O}/{d}")
 import basis as BA
 P = {
  "T0-0_Passungstest_zuerst_drucken": __import__("passtest").passtest(),
- "T0-1_Basis-Gehaeuse_kopfueber_drucken": BA.gehaeuse(), "T0-2_Basis-Bodendeckel": BA.deckel(), "T0-3_Manschette_TPU95A": BA.manschette(), "T0-4_Brettanschlag_2x_gespiegelt": BA.brettanschlag(1),
+ "T0-1_Basis-Gehaeuse_kopfueber_drucken": BA.gehaeuse(), "T0-2_Basis-Bodendeckel": BA.deckel(), "T0-3_Manschette_TPU95A": BA.manschette(), "T0-4_Brettanschlag_2x_gespiegelt": BA.brettanschlag(1), "T0-5_Treiberplatte": BA.treiberplatte(),
  "T1-1_Grundplatte": t1.grundplatte(), "T1-2_Wange_rechts": t1.wange(1), "T1-3_Wange_links": t1.wange(-1),
  "T1-4_Servohalter_Schulter_hinten": t1.servohalter(), "T1-5_Servohalter_Schulter_vorne": t1.servohalter(SERVO2_XP, vorne=True),
  "T1-6_GT2-Scheibe_40Z_4x_Schulter_und_Ellbogen": t1.scheibe_klein()[0],

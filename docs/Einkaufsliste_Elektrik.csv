@@ -22,9 +22,11 @@ nein;Lochrasterplatine 2,54 mm;1;3;Kabel;Verteiler STS3032;;
 nein;Stiftleiste 2,54 mm, 40-polig;1;1;Kabel;Verteiler;;
 nein;USB-Kamera Arducam B0468 (IMX323);1;37;Kamera;oben auf dem Handkörper;Arducam B0468;39,99 USD + Versand
 nein;USB-2.0-Kabel USB-A, 3 m;1;6;Kamera;Verlängerung Kamerakabel;;im Roboter ca. 1,5 m
-nein;Zylinderschraube M2×12 + Mutter M2;4;0.15;Kamera;Platine auf den Halter;;
+nein;Zylinderschraube M2×12 + Mutter M2;8;0.15;Kamera, Basis;4× Kamera, 4× Servo-Treiber auf T0-5;;
 nein;Zylinderschraube M3×8 + Gewindeeinsatz M3;2;0.25;Kamera;Halter auf den Handkörper;;
 nein;Zylinderschraube M3×45 ISO 4762;2;0.2;Mechanik;Quersteg Unterarm;;neu V3.6
 nein;Senk-Holzschraube 4×16;6;0.05;Mechanik;Brettanschläge T0-4;;
 nein;Senkschraube M3×8 ISO 10642;4;0.15;Mechanik;Schultergehäuse T5-1/T5-2 an die Wangen;;neu V3.7b (ersetzt 2× M3×35)
 nein;Flachkopfschraube M3×6 ISO 7380;7;0.15;Basis;Drehteller: untere Platte 3× ins Basis-Gehäuse, obere 4× in die Grundplatte;;neu V3.7c
+nein;Sicherungshalter 5×20 mm mit Kabel;1;2;Strom;Plusleitung zwischen Buchse und Schalter;;neu V3.9b
+nein;Feinsicherung 5×20 mm, 3 A träge, 5 Stück;1;2;Strom;schützt Kabel und 5264-Stecker;;neu V3.9b

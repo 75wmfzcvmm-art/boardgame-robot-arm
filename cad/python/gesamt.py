@@ -56,10 +56,11 @@ def parts():
     c["anschlag_l"] = BA.brettanschlag(1).val(); c["anschlag_r"] = BA.brettanschlag(-1).val()
     c["tt_unten"], c["tt_oben"] = BA.drehteller()
     c["servo_basis"] = c["servo"].moved(cq.Location(BA.servo_trsf()))
-    # V3.5 Elektronik (Platzhalter): Wandler Pololu D36V50F6 und Verteiler im vorderen Unterarm, Servo-Treiber in der Basis
-    c["wandler"] = box(198.2, 220.5, -7.0, 10.0, -3.0, 3.0).val()
-    c["verteiler"] = box(221.0, 231.5, -6.0, 6.0, -4.0, 4.0).val()
-    c["treiber"] = box(BA.BOARD_C[0] - 18, BA.BOARD_C[0] + 18, -28.0, 28.0, BA.Z_FLOOR + BA.COVER_T + BA.STANDOFF_H, BA.Z_FLOOR + BA.COVER_T + BA.STANDOFF_H + 12).val()
+    # V3.5 Elektronik (Platzhalter): Wandler Mini560 Pro (33 x 18 x 5,4, V3.9b) und Verteiler im vorderen Unterarm, Servo-Treiber in der Basis
+    c["wandler"] = box(195.5, 228.5, -9.0, 9.0, -7.0, -1.6).val()
+    c["verteiler"] = box(207.0, 219.0, -7.0, 7.0, -1.2, 6.8).val()
+    c["treiberplatte"] = BA.treiberplatte().val(); _z = BA.ADP_Z + BA.ADP_T + BA.ADP_BOSS      # V3.9b
+    c["treiber"] = box(BA.BOARD_C[0] - BA.BOARD_W/2, BA.BOARD_C[0] + BA.BOARD_W/2, -BA.BOARD_L/2, BA.BOARD_L/2, _z, _z + 12).val()
     c["welle"] = cq.Workplane("XZ").center(*SHOULDER).circle(SHAFT_D/2).extrude(40, both=True).val()   # 8 h6 x 80
     return c
 
@@ -90,7 +91,7 @@ def assemble(yaw, a1, a2, a4=0.0, a5=0.0, a6=0.0, covers=True):
     fixed = ["grundplatte","wange_r","wange_l","servohalter","servohalter2","schiene","schiene2","scheibe40","scheibe40_2","welle"] + \
             (["gehaeuse_r","gehaeuse_l"] if covers else [])
     for k in fixed: out.append((k, place(P[k], B)))
-    for k in ("basis", "basis_deckel", "tt_unten", "servo_basis", "treiber", "manschette", "anschlag_l", "anschlag_r"): out.append((k, P[k]))
+    for k in ("basis", "basis_deckel", "tt_unten", "servo_basis", "treiber", "treiberplatte", "manschette", "anschlag_l", "anschlag_r"): out.append((k, P[k]))
     out.append(("tt_oben", place(P["tt_oben"], B)))
     out.append(("servo_schulter", place(P["servo"], mul(B, _tf(t1.servo_to_world())))))
     out.append(("servo_schulter2", place(P["servo"], mul(B, _tf(t1.servo_to_world(SERVO2_XP))))))
