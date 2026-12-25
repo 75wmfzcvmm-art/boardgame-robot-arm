@@ -1,5 +1,7 @@
 # Brettspiel-Roboter V3.6 – Druck- und Montageanleitung
 
+> **Stand V3.9:** Für den Zusammenbau gilt die 3D-Anleitung in `docs/3d-anleitung/`. Schrauben und Reihenfolge weiter unten sind teilweise überholt.
+
 Stand 4.12.2026 · Tobias Bohn. Lebende Fassung: [Claude-Doc](https://claude.ai/artifact/N11q7Jenntky4RBRVmCYn6)
 
 ## Überblick

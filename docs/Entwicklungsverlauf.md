@@ -179,3 +179,17 @@ Gemessen: Platine 32,1 × 32,1 mm, 4 Löcher Ø 2,5, innen zu innen 24,9 → Loc
 - [ ] Drehteller: beim Einbau prüfen, dass die Schraubenköpfe zwischen den Platten nicht streifen
 - [ ] STS3032 und STS3215 gemeinsam an einem Bus testen
 - [ ] Schultergehäuse: Spiel am Steckfalz nach dem ersten Druck prüfen
+
+## V3.9: Montierbarkeit (25.12.2026)
+
+Für die 3D-Anleitung wurden zum ersten Mal alle Schrauben, Einbauwege und Dreherwege geprüft.
+
+| Teil | Fehler | Änderung |
+|---|---|---|
+| T1-4/T1-5 Servohalter | Köpfe der Bodenschrauben lagen im Servo | Halterschienen T1-7/T1-8 (M3×8 Senkkopf in vorhandene Einsätze), Halter wird aufgeschoben, gespannt mit 2× M3×10 Gewindestift je Halter |
+| T3-3 | Bund Ø 33 hinter dem Lagersitz, 3 von 4 Hornschrauben verdeckt | geteilt: T3-3a Drehzapfen (von vorne durch das 6806), T3-3b Vorderteil (4× M3×8 ISO 7380 radial) |
+| T3-1/T3-2 | Wellen-Sackloch 1,9 mm zu flach | Tiefe für Welle 80 korrigiert |
+| T6-3/T6-4 | Stirnwand griff hinter die Wangen | zwischen den Wangen offen; vorderste Haubenschraube (X 168) hat kein Material dahinter und bleibt leer |
+| Ellbogenservos | M2×4 zu kurz, Köpfe an der Riemenscheibe | M2×6, zwei je Servo mit Senkkopf |
+
+Interaktive Anleitung: `docs/3d-anleitung/` (über einen lokalen Webserver öffnen).
