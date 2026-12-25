@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brettbot"
+version = "0.1.0"
+description = "Steuerung für den 3D-gedruckten Brettspiel-Roboterarm"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python", "chess", "pyserial"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+brettbot = "brettbot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tools"]

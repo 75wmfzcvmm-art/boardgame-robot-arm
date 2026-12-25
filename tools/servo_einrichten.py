@@ -10,31 +10,10 @@
   python3 tools/servo_einrichten.py limit 40      # Drehmoment aller Servos auf 40 % begrenzen (bis zum Ausschalten)
   python3 tools/servo_einrichten.py frei          # alle Servos kraftlos schalten
 """
-import argparse, sys, time
+import argparse, pathlib, sys, time
 
-BAUD = 1_000_000
-NAMEN = {1: "Basis", 2: "Schulter vorne", 3: "Schulter hinten", 4: "Ellbogen A (links)", 5: "Ellbogen B (rechts)",
-         6: "Unterarm", 7: "Nicken", 8: "Rollen", 9: "Greifer"}
-KLEIN = {7, 8, 9}                      # STS3032: 4,8 bis 6 V
-R_ID, R_MOMENT, R_BESCHL, R_LIMIT, R_SPERRE, R_POS, R_VOLT = 5, 40, 41, 48, 55, 56, 62
-
-def paket(sid, befehl, daten=b""):
-    k = bytes([sid, len(daten) + 2, befehl]) + bytes(daten)
-    return b"\xff\xff" + k + bytes([~sum(k) & 0xFF])
-
-class Bus:
-    def __init__(self, ser): self.s = ser
-    def _frage(self, sid, befehl, daten=b"", n=0):
-        self.s.reset_input_buffer(); p = paket(sid, befehl, daten); self.s.write(p); self.s.flush()
-        buf = self.s.read(6 + n)
-        if buf.startswith(p): buf = buf[len(p):] + self.s.read(len(p))     # Echo mancher Adapter
-        if len(buf) < 6 + n or buf[:2] != b"\xff\xff" or buf[2] != sid: return None
-        if (~sum(buf[2:5 + n]) & 0xFF) != buf[5 + n]: return None
-        return buf[5:5 + n]
-    def ping(self, sid): return self._frage(sid, 1) is not None
-    def lies(self, sid, reg, n): return self._frage(sid, 2, bytes([reg, n]), n)
-    def schreib(self, sid, reg, *werte): return self._frage(sid, 3, bytes([reg, *werte])) is not None
-    def suche(self, ids=range(0, 21)): return [i for i in ids if self.ping(i) or self.ping(i)]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+from brettbot.arm.bus import BAUD, NAMEN, R_BESCHL, R_ID, R_LIMIT, R_MOMENT, R_SPERRE, Bus, finde_port, paket, warnung
 
 def neue_id(bus, alt, neu):
     if not 1 <= neu <= 20: raise SystemExit("Die neue ID muss zwischen 1 und 20 liegen.")
@@ -43,20 +22,7 @@ def neue_id(bus, alt, neu):
     bus.schreib(alt, R_SPERRE, 0); bus.schreib(alt, R_ID, neu); time.sleep(0.05); bus.schreib(neu, R_SPERRE, 1)
     if bus.suche() != [neu]: raise SystemExit("Die neue ID antwortet nicht. Bitte 'suche' ausführen und noch einmal versuchen.")
 
-def status(bus, sid):
-    d = bus.lies(sid, R_POS, 8)
-    if d is None: return None
-    return dict(pos=d[0] | d[1] << 8, volt=d[6] / 10, temp=d[7])
-
-def warnung(sid, st):
-    if sid in KLEIN: return "ZU HOCH, SOFORT AUSSCHALTEN" if st["volt"] > 6.2 else "zu niedrig" if st["volt"] < 4.6 else ""
-    return "zu hoch" if st["volt"] > 12.8 else "zu niedrig" if st["volt"] < 11.0 else ""
-
-def finde_port():
-    from serial.tools import list_ports
-    p = [x.device for x in list_ports.comports() if x.vid is not None]
-    if len(p) != 1: raise SystemExit("Bitte den Anschluss mit --port angeben. Gefunden: " + (", ".join(p) or "keiner"))
-    return p[0]
+def status(bus, sid): return bus.status(sid)
 
 def main(argv=None, ser=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -86,8 +52,9 @@ def main(argv=None, ser=None):
         if w.servo not in da: raise SystemExit(f"Servo {w.servo} antwortet nicht. Gefunden: {da}")
         if len(da) > 1: raise SystemExit("Abbruch: Bitte nur EINEN Servo anstecken. 2+3 und 4+5 hängen über Riemen zusammen und würden gegeneinander arbeiten.")
         if not 0 <= w.ziel <= 4095: raise SystemExit("Das Ziel muss zwischen 0 und 4095 liegen.")
-        t = 400                                                             # Schritte/s, etwa 35 Grad/s
-        bus.schreib(w.servo, R_BESCHL, 20, w.ziel & 255, w.ziel >> 8, 0, 0, t & 255, t >> 8); print("fährt ...")
+        p = bus.position(w.servo); n = max(1, int(abs(w.ziel - p)/8)); print("fährt ...")
+        bus.schreib(w.servo, R_BESCHL, 0); bus.ziele({w.servo: p}); bus.moment(w.servo, True)
+        for k in range(1, n + 1): bus.ziele({w.servo: p + (w.ziel - p)*k/n}); time.sleep(0.02)      # etwa 35 Grad/s
         for _ in range(120):
             time.sleep(0.1); st = status(bus, w.servo)
             if st and abs(st["pos"] - w.ziel) < 12: print(f"Position {st['pos']} erreicht."); return

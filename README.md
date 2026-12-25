@@ -2,7 +2,7 @@
 
 A self-designed 6-axis robot arm with a parallel gripper that plays board games against a human, using a camera on the arm to see the board and its own inverse kinematics to move the pieces. Chess first, other games as plug-in modules.
 
-> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm** (CAD V3.6 done, printing starts)
+> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm** (CAD V3.9 done, printing; software runs in simulation, not yet on the real arm)
 
 <!-- TODO: replace with a GIF of the arm making a move -->
 ![Demo](media/demo.gif)
@@ -10,7 +10,7 @@ A self-designed 6-axis robot arm with a parallel gripper that plays board games 
 ## What it does
 
 - [ ] Moves chess pieces to any square using analytically derived inverse kinematics
-- [ ] Detects the human's move with a camera on the arm (ArUco calibration + occupancy change)
+- [ ] Detects the human's move with a camera on the arm (chessboard calibration, best matching legal move)
 - [ ] Plays complete games against Stockfish, including captures, castling and promotion
 - [ ] Waits until no hand is above the board before moving (MediaPipe Hands)
 - [ ] Checks every placement with the camera and corrects it
@@ -37,24 +37,41 @@ Game modules (chess, ...) only see the board state and return a move as a list o
 - 3× Feetech STS3032 (5 V): wrist pitch, wrist roll, gripper (rack and pinion, TPU Fin-Ray fingers)
 - Shafts 8 mm in 608 bearings at shoulder, elbow and wrist; thin-section bearings 6806 / 6804 for forearm and wrist roll
 - 3D-printed parts (PETG + TPU 95A), designed parametrically in Python/CadQuery – sources, STEP, STL and Fusion files in [`cad/`](cad/)
-- USB camera Arducam B0468 on the hand, ArUco markers on the board corners
-- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), electronics guide: [`docs/elektronik-anleitung`](docs/elektronik-anleitung), servo setup: [`tools/servo_einrichten.py`](tools/servo_einrichten.py), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
+- USB camera innomaker U20CAM-1080P on the hand; the empty chessboard itself is the calibration target
+- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), software guide: [`docs/software-anleitung`](docs/software-anleitung), electronics guide: [`docs/elektronik-anleitung`](docs/elektronik-anleitung), servo setup: [`tools/servo_einrichten.py`](tools/servo_einrichten.py), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
 
 ## Repository structure
 
 ```
 cad/        CAD V3.6: python/ (CadQuery sources), step/, stl/, fusion/ (assembly pose), archiv/ (older versions)
 docs/       design history, print and assembly guide, shopping list
-src/arm/    servo interface, inverse kinematics, trajectories
-src/vision/ calibration, board and hand detection
-src/games/  game modules (chess, ...)
+src/brettbot/arm/     servo bus, inverse kinematics, monitored motion, calibration, pick and place
+src/brettbot/vision/  camera calibration, top view, move detection
+src/brettbot/games/   game modules (chess)
+src/brettbot/sim.py   simulated robot: same servo packets, rendered camera images, deliberate errors
 tests/      unit tests (e.g. forward(inverse(x)) == x)
 media/      images and GIFs for this README
 ```
 
 ## Getting started
 
-<!-- TODO: installation and usage once Phase 1 is done -->
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .            # optional: brew install stockfish
+brettbot demo               # full setup and a few moves on the simulated robot
+brettbot spielen --sim --selbst
+pip install -e ".[test]" && pytest
+```
+
+On the real arm: `brettbot pruefen`, `richtungen`, `nullstellen`, `brett`, `eichen`, `spielen`. See the software guide.
+
+### Simulation results (not hardware measurements)
+
+| Test | Result |
+| --- | --- |
+| Gripper position error over 12 randomised setups (±2.5° zeroing error, ±10 mm board offset) | max. 2.7 mm |
+| Move detection, 240 random moves with changing light | 240 correct |
+| Two complete games, 118 half-moves | final position correct, no piece touched |
 
 ## Roadmap
 

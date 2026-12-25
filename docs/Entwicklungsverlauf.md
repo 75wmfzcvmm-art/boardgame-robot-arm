@@ -202,3 +202,14 @@ Interaktive Anleitung: `docs/3d-anleitung/` (über einen lokalen Webserver öffn
 - Verteiler: drei Lötbahnen mit kurzen Kabeln und Stiftleisten statt Stecker auf der Platine; Greiferkabel 12 cm, die Verlängerung entfällt.
 - `tools/servo_einrichten.py`: IDs vergeben, Mitte anfahren, Status, Kraftgrenze. Nur mit simuliertem Bus getestet, noch nicht an echten Servos.
 - Interaktive Anleitung: `docs/elektronik-anleitung/` (über einen lokalen Webserver öffnen).
+
+## Software 0.1 (25.12.2026)
+
+- Paket `brettbot` in `src/`: Servobus, Kinematik (gegen die CAD-Frames geprüft, Abweichung 0), überwachte Bahnen, Kalibrierung, Greifen, Kamera, Zugerkennung, Schach.
+- **Schulter 1:3:** Der Servo nutzt fast eine volle Umdrehung. Seine Mitte (2048) liegt deshalb bei 60° statt 90°, sonst liefe er über die Grenze 0/4095.
+- **Kalibrierung in drei Stufen:** Drehrichtungen, L-Haltung, Antasten von fünf Feldern mit Ausgleichsrechnung (sieben Größen).
+- **Keine ArUco-Marker mehr nötig:** Das leere Schachbrett dient als Eichmuster.
+- **Zugerkennung** vergleicht die Bildänderung mit jedem erlaubten Zug, einschließlich der schrägen Sicht auf hohe Figuren. Die Bilder werden vorher ausgerichtet, weil der Arm die Kamerahaltung nur auf etwa 1 mm trifft.
+- Grundstellung, Kippstellung und alle zehn Eichstellungen am CAD mit Figuren auf dem Brett kollisionsfrei.
+- **Offen:** nichts davon lief bisher am echten Arm. Handerkennung und zweites Spiel fehlen noch.
+- Interaktive Anleitung: `docs/software-anleitung/`.

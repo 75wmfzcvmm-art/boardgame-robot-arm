@@ -14,6 +14,10 @@ class Sim:
     def write(self, p):
         assert p[:2] == b"\xff\xff" and (~sum(p[2:-1]) & 255) == p[-1] and p[3] == len(p) - 4
         sid, bef, d = p[2], p[4], p[5:-1]
+        if bef == 0x83:
+            for r in self.sv:
+                if r[5] == d[2]: r[56:58] = d[3:5]
+            return
         for r in self.sv:
             if r[5] != sid: continue
             a = b""
