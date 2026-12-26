@@ -213,3 +213,22 @@ Interaktive Anleitung: `docs/3d-anleitung/` (über einen lokalen Webserver öffn
 - Grundstellung, Kippstellung und alle zehn Eichstellungen am CAD mit Figuren auf dem Brett kollisionsfrei.
 - **Offen:** nichts davon lief bisher am echten Arm. Handerkennung und zweites Spiel fehlen noch.
 - Interaktive Anleitung: `docs/software-anleitung/`.
+
+## Software 0.2 für V4 (26.12.2026)
+
+- **Acht Servos statt neun:** Ellbogen nur noch Servo 4, Unterarm drehen 5, Nicken 6, Rollen 7, Greifer 8. Reihenfolge am Kabel: 1, 3, 2, 4, 5, 6, 7, 8.
+- **Zahnräder statt Riemen:** Schulter 3:1, Ellbogen 2:1. An der Schulter kehrt das Zahnrad die Drehrichtung um, am Ellbogen rollt das Ritzel ab und sie bleibt gleich. Die Drehrichtungen werden weiter am Arm gemessen und mit dem CAD verglichen.
+- **Servomitten:** Schulter 60°, Ellbogen −84°, alle anderen 0°. Damit bleibt jeder Servo im ganzen Gelenkbereich zwischen 0 und 4095.
+- **Schulterabgleich:** `brettbot schulter` verschiebt die Nullpunkte von Servo 2 und 3 gegeneinander, bis beide gleich viel tragen.
+- **Zahnspiel:** Greifen und Absetzen immer von oben, der Durchhang wird schon 12 mm darüber ausgeglichen.
+- **Kamerahaltung neu:** Mit senkrechter Hand käme die Kamera nicht hoch genug (Nicken höchstens −92°). Die Hand kippt dort 14° nach vorne, dann ist das ganze Brett im Bild.
+- **Kamera und hohe Figuren:** Das Objektiv endete zuerst nur 54 mm über dem Greifpunkt und wäre an einen König auf dem Feld dahinter gestoßen. Der Kamerahalter T4-9 sitzt deshalb jetzt 24 mm weiter hinten, das Objektiv endet 78 mm über dem Greifpunkt.
+- **Greifhöhe aus der Figurhöhe:** Über dem Greifpunkt sind bis zum Führungsgehäuse nur 21,1 mm Platz. Das Programm greift deshalb 18 mm unter der Spitze (`kopf_mm`), beim König also auf 77 mm. Die Reisehöhe steigt auf 184 mm über dem Brett, so bleiben 12 mm Luft, auch König über König.
+- **Hintere Ecken:** Liegt das Brett etwas zu weit weg, kommt der Arm über a1 und h1 nicht ganz so hoch. Er fährt dann nur dort auf den letzten 15 mm tiefer, wo keine andere Figur stehen kann.
+- **Offene Annahme:** Ob die Finger so weit oben genug Halt haben, muss ein Versuch mit den echten Figuren zeigen. Am König liegt im vereinfachten Modell nur ein Bund von wenigen Millimetern an.
+- **Rückfrage vor dem Einschalten:** Eine Umdrehung der Schulterservos sind nur 120° am Gelenk. Ob der Arm wirklich so steht wie gelesen, muss der Mensch bestätigen.
+- **Kraft:** höchstens 40 % (rund 12 von 30 kg·cm). Die größte ruhende Last liegt bei etwa 21 %.
+- **Parkhaltung:** Schulter 100°, Ellbogen −155°, Nicken −10°. Das Schultermoment ist dort fast 0.
+- **Alte Werte:** Einstellungen und Kalibrierung von V3 werden erkannt und beiseitegelegt, weil Höhen und IDs nicht mehr stimmen.
+- Haltungen und Zwischenstellungen am CAD mit Brett und Figuren geprüft, zuletzt 225 mit der eigenen Figur im Greifer und lauter Königen daneben: keine Berührung.
+- **Offen:** Nichts davon lief bisher am echten Arm.

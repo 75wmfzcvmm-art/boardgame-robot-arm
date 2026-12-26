@@ -1,203 +1,69 @@
-"""V3.5 Kabelplan: Servobus als 3-adriges Kabel (Masse, Versorgung, Daten), Servo zu Servo gesteckt.
-12 V von der Basis bis zum Unterarm-Drehservo (Servo 6), dann ueber Achse 4 in den vorderen Unterarm.
-Dort sitzen Spannungswandler 12->6 V (Pololu D36V50F6) und ein Verteiler fuer die drei STS3032 (feste 20-cm-Kabel).
-
-Jedes Kabel ist eine Folge von Stuetzpunkten in einem Gliedrahmen:
-  W   Basis/Welt, fest          B   Drehteller (Grundplatte, Schulterbock)
-  L1  Oberarm (Schulterachse)   L2  Unterarm hinten (Ellbogenachse)
-  L2b Unterarm vorne (Achse 4)  L3  Hand (Nickachse)   L4  Greifer (Rollachse)
-Zwischen zwei Rahmen haengt das Kabel als Schlaufe; die Laenge haengt von der Pose ab (max. ueber viele Posen)."""
-import math, cadquery as cq
-from OCP.gp import gp_Pnt
-from params import *
-import gesamt as G, ellbogen as eb, basis as BA, hand3 as h3, greifer2 as g2, sts3032 as S
-
-R_CABLE = 2.3                       # 3 Adern Silikonlitze 22/22/26 AWG verdrillt, ca. 4,5 mm
-L1X = L1                            # Ellbogenachse im Oberarmrahmen
-pA, pB = eb.PLUG_A_X, eb.PLUG_B_X
-Z6 = SERVO_SHAFT_OFF + 1.6          # Steckerhoehe Servo 6 im Unterarm
-X6 = eb._d4 - 16.1 - 8.0            # Stecker-Ende Servo 6 (Stecker zeigen zum Ellbogen)
-
-def frames(pose):
-    B, L1T, L2T, L2bT, L3T, L4T = G.frames(*pose)
-    from OCP.gp import gp_Trsf
-    return {"W": gp_Trsf(), "B": B, "L1": L1T, "L2": L2T, "L2b": L2bT, "L3": L3T, "L4": L4T}
-
-def _arc(cx, cz, r, a0, a1, n=8, y=0.0, frame="L1"):
-    return [(frame, (cx + r*math.cos(math.radians(a0 + (a1 - a0)*i/n)), y, cz + r*math.sin(math.radians(a0 + (a1 - a0)*i/n))))
-            for i in range(n + 1)]
-
-def schulter_schlaufe(pose):
-    """Schlaufe von der rechten Wange (B) zum Kabeleinlass der Oberarm-Nabe (L1): Bogen r 31 um die Schulterachse,
-    hinter/ueber der Trommel (r 22), Y 21."""
-    a1 = math.degrees(pose[1])
-    a_end = a1 + math.degrees(math.atan2(0, 34))
-    a0 = 230.0
-    pts = []
-    n = 10
-    for i in range(1, n):
-        a = a0 + (a_end - a0)*i/n
-        pts.append(("B", (SHOULDER[0] + 31*math.cos(math.radians(a)), 21.0, SHOULDER[1] + 31*math.sin(math.radians(a)))))
-    return pts
-
-def ellbogen_wickel(pose):
-    """Kabel legt sich ueber den runden Kopf (r 27 um die Ellbogenachse) und laeuft dann zum Haubenloch des Unterarms."""
-    a2 = pose[2]
-    th = -a2
-    # Haubenloch-Punkt F im L1-Rahmen (Ursprung Ellbogenachse)
-    fx, fz = 84.0, 19.0
-    Fx = fx*math.cos(th) + fz*math.sin(th); Fz = -fx*math.sin(th) + fz*math.cos(th)
-    r = 27.0
-    d = math.hypot(Fx, Fz); phF = math.degrees(math.atan2(Fz, Fx))
-    pht = phF + math.degrees(math.acos(min(1.0, r/d)))
-    a0 = 100.0
-    pts = []
-    if pht < a0:
-        n = max(2, int((a0 - pht)/15))
-        pts += [("L1", (L1X + r*math.cos(math.radians(a0 + (pht - a0)*i/n)), 0.0, r*math.sin(math.radians(a0 + (pht - a0)*i/n))))
-                for i in range(n + 1)]
-    return pts
-
-def achse4_schlaufe(pose):
-    """Schlaufe um die Unterarm-Drehachse: Bogen r 35 um die X-Achse, vom Haubenaustritt (22 Grad) bis zum Fenster."""
-    a4 = math.degrees(pose[3])
-    p0, p1 = 22.0, a4 + 20.0
-    n = max(3, int(abs(p1 - p0)/12))
-    return [("L2", (168 + 18*i/n, 38*math.cos(math.radians(p0 + (p1 - p0)*i/n)), 38*math.sin(math.radians(p0 + (p1 - p0)*i/n))))
-            for i in range(n + 1)]
-
-def roll_schlaufe(pose, p4=(12.0, 25.0, 0.0), p3=(60.0, 22.0, 14.0), r=26.5):
-    """V3.8b: Greiferkabel legt sich als Bogen r 26,5 um die Rollachse (ausserhalb Lagerring r 18,5)."""
-    F = frames(pose)
-    q = gp_Pnt(*p4).Transformed(F["L4"]).Transformed(F["L3"].Inverted())
-    a0 = math.degrees(math.atan2(q.Z(), q.Y())); a1 = math.degrees(math.atan2(p3[2], p3[1]))
-    while a1 - a0 > 180: a0 += 360
-    while a0 - a1 > 180: a0 -= 360
-    n = max(1, int(abs(a1 - a0)/15))
-    return [("L3", (q.X() - (q.X() - p3[0])*i/(n + 1), r*math.cos(math.radians(a0 + (a1 - a0)*i/n)), r*math.sin(math.radians(a0 + (a1 - a0)*i/n))))
-            for i in range(n + 1)]
-
+"""Kabelwege V4 als Stuetzpunkte in Gliedrahmen, Laengen ueber viele Posen, Freigang."""
+import math, sys
+from arm import *
+import gesamt as G, basis as BA, turm as TU, unterarm as UA, hand3 as H3, hand4 as H4, greifer2 as G2, sts3032 as S, netz as N, raeder as RD
+R_BUS, R_KLEIN = 2.3, 1.3
+P = lambda T, y: pt(T, (PLUG_X, y, PLUG_END))                        # Steckerende (Servo-y = +-5,2)
+P2 = lambda T, y: pt(T, (PLUG_X, y, PLUG_END - 2.5))
+def zapfen_eintritt(fenster_deg, r, y): a = math.radians(fenster_deg); return (r*math.cos(a), y, r*math.sin(a))
 def kabel(pose):
-    """Gibt {Name: [(Rahmen, (x,y,z)), ...]} zurueck."""
-    sv = BA.servo_trsf()
-    z1 = Z_SHELL_BOT_PLUG = -27.9 - 16.1 - 8.0      # Stecker-Ende unter Servo 1
-    K = {}
-    K["K1 Treiber - Basisservo"] = [("W", (-28, 0, -40)), ("W", (-20, -6, -44)), ("W", (-15, -10, -54)), ("W", (-5.2, -14.1, -54)), ("W", (-5.2, -14.1, z1))]
-    K["K2 Basis - Schulter vorne"] = [("W", (5.2, -14.1, z1)), ("W", (5.2, -14.1, -54)), ("W", (14, -5, -54)), ("W", (19, 19, -46)),
-        ("W", (19, 19, -14)), ("W", (19, 19, -6)), ("B", (8, 26.2, -3)), ("B", (8, 26.2, 10)), ("B", (20, 26.3, 14)), ("B", (28, 27, 15)),
-        ("B", (33.1, 33.5, 19.2)), ("B", (33.1, 31.5, 19.2))]
-    K["K3 Schulter vorne - hinten"] = [("B", (33.1, 31.5, 29.6)), ("B", (33.1, 35, 30.5)), ("B", (-31.9, 35, 30.5)), ("B", (-31.9, 31.5, 29.6))]
-    K["K4 Schulter - Ellbogen B"] = ([("B", (-31.9, 31.5, 19.2)), ("B", (-31.9, 35, 22)), ("B", (-26, 35, 30.5)), ("B", (-12, 35, 33)), ("B", (-8, 35, 45)),
-        ("B", (-7, 35, 55.5)), ("B", (-5, 26, 56.5))] + schulter_schlaufe(pose) +
-        [("L1", (34, 18, 0)), ("L1", (34, 9, 0)), ("L1", (46, 0, 0)), ("L1", (139, 0, 0)), ("L1", (L1X - 165, 0, 0)),
-         ("L1", (L1X - 152, 0, 0)), ("L1", (L1X - 149, 0, 18)), ("L1", (L1X - 128, 0, 18)), ("L1", (L1X + pB, -10, 18)),
-         ("L1", (L1X + pB, -22, 14)), ("L1", (L1X + pB, -27.5, 9)), ("L1", (L1X + pB, -27.5, 5.2)), ("L1", (L1X + pB, -25, 5.2))])
-    K["K5 Ellbogen B - A"] = [("L1", (L1X + pB, -25, -5.2)), ("L1", (L1X + pB, -28, -3)), ("L1", (L1X + pB, -28, 4)),
-        ("L1", (L1X + pB, -26, 13)), ("L1", (L1X + pB, -12, 18)), ("L1", (L1X + pB + 3, 0, 18)), ("L1", (L1X - 45, 0, 18)), ("L1", (L1X - 34, 4, 18)),
-        ("L1", (L1X - 33, 13, 11)), ("L1", (L1X - 33, 22, 9.5)), ("L1", (L1X - 40, 26.5, 8.5)), ("L1", (L1X + pA + 3, 27, 6.5)),
-        ("L1", (L1X + pA, 27, 5.2)), ("L1", (L1X + pA, 25, 5.2))]
-    K["K6 Ellbogen A - Unterarm-Drehservo"] = ([("L1", (L1X + pA, 25, -5.2)), ("L1", (L1X + pA, 27.5, -5.2)), ("L1", (L1X + pA + 4, 28, 3)),
-        ("L1", (L1X - 42, 27, 10)), ("L1", (L1X - 28.5, 22, 9.5)), ("L1", (L1X - 28.5, 12, 12)), ("L1", (L1X - 28, 4, 17)),
-        ("L1", (L1X - 27, 0, 21.5)), ("L1", (L1X - 20, 0, 26)), ("L1", (L1X - 6, 0, 27))] + ellbogen_wickel(pose) +
-        [("L2", (80, 0, 19)), ("L2", (88, 0, 17.5)), ("L2", (96, -2, 17)), ("L2", (X6 - 2, -5.2, Z6)), ("L2", (X6, -5.2, Z6))])
-    K["K7 Unterarm-Drehservo - Wandler"] = [("L2", (X6, 5.2, Z6)), ("L2", (X6 - 2.5, 8, Z6)), ("L2", (99, 21, 15)), ("L2", (110, 22, 20)),
-        ("L2", (145, 22, 20)), ("L2", (154, 22.5, 17)), ("L2", (158, 31, 16)), ("L2", (162, 34, 14))] + achse4_schlaufe(pose) + [
-        ("L2b", (200, 27, 2)), ("L2b", (207, 14, 5)), ("L2b", (207, 6, 5))]
-    # STS3032: feste Kabel 200 mm vom Servo zum Verteiler (L2b X 223)
-    # V3.8b: Kabel an der Wellenseite (STEP-Modell), Stecker-Ende = S.kabel_austritt()
-    P_X = eb.P_X; cy = eb.P_Y0 - sum(S.CABLE_Z)/2; xe = P_X - S.SHAFT_X + S.BODY_L/2 + S.PLUG_L; zc = -S.BODY_W/2 - 2.6
-    K["S5 Nickservo (Servokabel)"] = [("L2b", (xe - 0.5, cy, 0)), ("L2b", (xe + 1.0, cy, -2.5)), ("L2b", (xe - 1.2, cy, zc + 1.0)),
-        ("L2b", (P_X + 3, cy, zc)), ("L2b", (P_X - 19.5, cy, zc)), ("L2b", (P_X - 23, 4.5, -6.0)), ("L2b", (P_X - 30, 4, -4)), ("L2b", (224, 2, 0))]
-    hin = [("L2b", (eb.P_X - 15, 34, 0)), ("L2b", (225, 28, 0)), ("L2b", (214, 14, 0)), ("L2b", (223, 2, 0))]
-    xr = h3.R_BOT + sum(S.CABLE_Z)/2; zr = S.SHAFT_X - S.BODY_L/2 - S.PLUG_L          # V3.8b: Stecker unten (Wellenseite)
-    K["S6 Rollservo (Servokabel)"] = [("L3", (xr, 0, zr + 0.5)), ("L3", (xr, 2.5, zr - 1.0)), ("L3", (xr, 10, zr - 0.5)), ("L3", (xr, 26, -6)),
-        ("L3", (22, 34, 0)), ("L3", (0, 34, 4))] + hin
-    xg = g2.GS_BOT + sum(S.CABLE_Z)/2; yg = -S.SHAFT_X + S.BODY_L/2 + S.PLUG_L      # V3.8b: Stecker an der +Y-Seite (Wellenseite)
-    K["S7 Greiferservo (Servokabel)"] = [("L4", (xg, yg - 0.5, 0)), ("L4", (xg, yg + 4, 0)), ("L4", (21.5, 25, 0)), ("L4", (12, 25, 0))] + roll_schlaufe(pose) + [("L3", (60, 22, 14)),
-        ("L3", (54, 26, 22)), ("L3", (46, 27, 25)), ("L3", (38, 27, 24)), ("L3", (28, 30, 20)), ("L3", (10, 34, 8)), ("L3", (0, 34, 4))] + hin
-    # V3.6 Kamera-USB (Arducam B0468, ZHR-4 hinten): hinter der Halterplatte nach hinten ueber den Fuss, dann parallel
-    # zum Servobus bis in die Basis und durch den USB-Durchlass (195 Grad) zum Laptop
-    a = math.radians(195)
-    K["U Kamera-USB"] = ([("L3", (37, 0, 38)), ("L3", (30, 0, 36)), ("L3", (24, 0, 31)), ("L3", (14, 0, 29)), ("L3", (8, 16, 26)),
-        ("L3", (5, 30, 14)), ("L3", (0, 34, 4))] + hin[:2] + [("L2b", (205, 25, 3))]          # ueber dem Wandler vorbei
-        + list(reversed(K["K7 Unterarm-Drehservo - Wandler"]))[2:]
-        + list(reversed(K["K6 Ellbogen A - Unterarm-Drehservo"]))[1:] + list(reversed(K["K5 Ellbogen B - A"]))[1:]
-        + list(reversed(K["K4 Schulter - Ellbogen B"]))[1:-1]
-        + [("B", (-31.9, 35, 30.5)), ("B", (33.1, 35, 30.5))]                                    # wie K3 ueber die Wange
-        + list(reversed(K["K2 Basis - Schulter vorne"]))[1:-3]
-        + [("W", (10, -20, -50)), ("W", (-24, -32, -46)), ("W", (-60, -32, -46)), ("W", (-68, -22, -46)),   # am Treiber vorbei
-           ("W", (80*math.cos(a), 80*math.sin(a), -46))])
+    T1 = mul(T_tr(0, 0, OLD_Z), BA.servo_trsf()); K = {}
+    K["K1"] = [("W", (-28, 0, 20)), ("W", (-20, -6, 14)), ("W", (-15, -12, 6.3)), ("W", (-5.2, -14.05, 6.3)), ("W", P(T1, 5.2))]
+    # Schlaufe in der Kabelkammer: Punkte auf r 34 zwischen festem Fenster (156 Grad) und mitdrehendem Fenster (156 Grad + J1)
+    a0, a1 = 156.0, 156.0 + math.degrees(pose[0]); n = max(2, int(abs(a1 - a0)/12)); kam = [("W", (34*math.cos(math.radians(a0 + (a1-a0)*i/n)), 34*math.sin(math.radians(a0 + (a1-a0)*i/n)), 70 + 6*i/n)) for i in range(n+1)]
+    K["K2"] = [("W", P(T1, -5.2)), ("W", (5.2, -13.5, 6.3)), ("W", (-5, -3, 6.3)), ("W", (-17.5, 6, 11)), ("W", (-18.5, 11, 32)), ("W", (-26.5, 12, 45)), ("W", (-26.5, 12, 62))] + kam + [("B", (-28, 12.6, 84)), ("B", (-28, 12.6, 99)), ("B", (-34, 17, 101)), ("B", P2(TU.T_S3, -5.2)), ("B", P(TU.T_S3, -5.2))]
+    K["K3"] = [("B", P(TU.T_S3, 5.2)), ("B", P2(TU.T_S3, 5.2)), ("B", (-20, 16, 121)), ("B", (20, 16, 121)), ("B", P2(TU.T_S2, -5.2)), ("B", P(TU.T_S2, -5.2))]
+    ws = zapfen_eintritt(G.WF_S, 20, -6); we = zapfen_eintritt(G.WF_E, 20, -6)
+    K["K4"] = [("B", P(TU.T_S2, 5.2)), ("B", P2(TU.T_S2, 5.2)), ("B", (24, 14, 100)), ("B", (6, 6, 122)), ("L1", ws), ("L1", (0, -8, 0)), ("L1", (0, -50, 0)), ("L1", (12, -61, 0)), ("L1", (L1/2, -61, 0)), ("L1", (L1 - 12, -61, 0)), ("L1", (L1, -50, 0)), ("L1", (L1, -8, 0)),
+               ("L1", (L1 + we[0], we[1], we[2])), ("L2", (-23, 9, 0)), ("L2", (-35, 13.5, -4)), ("L2", P2(UA.T_S4, -5.2)), ("L2", P(UA.T_S4, -5.2))]
+    K["K5"] = [("L2", P(UA.T_S4, 5.2)), ("L2", P2(UA.T_S4, 5.2)), ("L2", (-35, 13, 6.5)), ("L2", (-22, 10, 9)), ("L2", (-9, 8, 19)), ("L2", (8, 4, 18)), ("L2", (16, 0, 11)), ("L2", (19, -8, 8)), ("L2", P2(UA.T_S5, 5.2)), ("L2", P(UA.T_S5, 5.2))]
+    a4 = math.degrees(pose[3]); n = max(2, int(abs(a4)/15)); bogen = [("L2", (64, 28.5, 0)), ("L2", (88, 30, 0))] + [("L2", (92 + 14*i/n, 30*math.cos(math.radians(a4*i/n)), 30*math.sin(math.radians(a4*i/n)))) for i in range(n+1)]
+    K["K6"] = [("L2", P(UA.T_S5, -5.2)), ("L2", P2(UA.T_S5, -5.2)), ("L2", (24, 0, -9)), ("L2", (34, 14.5, -5)), ("L2", (50, 16.5, 0)), ("L2", (57, 22, 0))] + bogen + [("L2b", (118, 24, 0)), ("L2b", (130, 13, 0)), ("L2b", (205, 12, 1)), ("L2b", (222, 14, 5)), ("L2b", (229, 21, 5.2)), ("L2b", (240, 28, 5.2)), ("L2b", P2(UA.T_S6, 5.2)), ("L2b", P(UA.T_S6, 5.2))]
+    K["K7"] = [("L2b", P(UA.T_S6, -5.2)), ("L2b", P2(UA.T_S6, -5.2)), ("L2b", (240, 27, -5.2)), ("L2b", (229, 21, -4)), ("L2b", (221, 12, -1)), ("L2b", (200, 6, 1.5)), ("L2b", (186, 2, -1.5)), ("L2b", (184, 0, -5))]
+    # Hand: feste Servokabel (duenn), am Nickgelenk rechts nahe der Achse vorbei
+    hin = [("L3", (4, 27, 2)), ("L2b", (262, 27, 10)), ("L2b", (246, 25, 12)), ("L2b", (230, 20, 9)), ("L2b", (222, 10, 6)), ("L2b", (214, 2, 0.5))]
+    xr = R7 = H3.R_BOT + sum(S.CABLE_Z)/2; zr = S.SHAFT_X - S.BODY_L/2 - S.PLUG_L
+    K["S7"] = [("L3", (xr, 0, zr + 0.5)), ("L3", (xr, 3, zr - 0.6)), ("L3", (xr, 16, zr - 0.6)), ("L3", (20, 24, -6))] + hin
+    xg = G2.GS_BOT + sum(S.CABLE_Z)/2; yg = -S.SHAFT_X + S.BODY_L/2 + S.PLUG_L; F = G.frames(*pose)
+    q = gp_Pnt(16, 27, 0).Transformed(F["L4"]).Transformed(F["L3"].Inverted()); w0 = math.degrees(math.atan2(q.Z(), q.Y())); w1 = 5.0; m = max(1, int(abs(w1 - w0)/15))
+    K["S8"] = [("L4", (xg, yg - 0.5, 0)), ("L4", (xg, yg + 4, 0)), ("L4", (22, 27, 0)), ("L4", (16, 27, 0))] + [("L3", (q.X(), 27*math.cos(math.radians(w0 + (w1-w0)*i/m)), 27*math.sin(math.radians(w0 + (w1-w0)*i/m)))) for i in range(m+1)] + [("L3", (50, 27, 3)), ("L3", (36, 24, 4))] + hin
+    c = lambda x, y, z: ("L3", (x + H4.CAM_DX, y, z + H4.CAM_DZ))
+    K["U"] = [c(37, 0, 38), c(30, 0, 36), c(20, 6, 31), c(10, 18, 27), ("L3", (12, 27, 12))] + hin[:4] + [("L2b", (222, 13, 8)), ("L2b", (205, 13, 3)), ("L2b", (130, 14, -4)), ("L2b", (118, 25, -4))] + [(f, (p[0], p[1]*1.0, p[2])) for f, p in reversed(bogen)] + [("L2", (57, 22, 0)), ("L2", (50, 16.5, 3)), ("L2", (30, 12, 0)), ("L2", (22, 2, -13)), ("L2", (6, -2, -20)), ("L2", (-12, 1, -18)), ("L2", (-21, 3, -7))] + [("L1", (L1 + we[0], we[1], we[2])), ("L1", (L1, -8, 0)), ("L1", (L1, -50, 0)), ("L1", (L1 - 12, -63, 4)), ("L1", (12, -63, 4)), ("L1", (0, -50, 0)), ("L1", (0, -8, 0)), ("L1", ws), ("B", (-10, 4, 124)), ("B", (-26, 14, 108)), ("B", (-26, 12, 99)), ("B", (-26, 12, 84))] + list(reversed(kam)) + [("W", (-26.5, 12, 62)), ("W", (-26.5, 12, 45)), ("W", (-38, -10, 34)), ("W", (-48, -30, 28)), ("W", (-62, -28, 15)), ("W", (80*math.cos(math.radians(195)), 80*math.sin(math.radians(195)), 14))]
     return K
-
-def punkte(pose, pts):
-    F = frames(pose)
-    out = []
-    for fr, p in pts:
-        q = gp_Pnt(*p).Transformed(F[fr])
-        out.append((q.X(), q.Y(), q.Z()))
-    return out
-
-def laenge(P):
-    return sum(math.dist(a, b) for a, b in zip(P[:-1], P[1:]))
-
-def rohr(P, r=R_CABLE):
-    s = None
-    for a, b in zip(P[:-1], P[1:]):
+NAMEN = {"K1": "K1 Treiber zu Servo 1", "K2": "K2 Servo 1 zu Servo 3", "K3": "K3 Servo 3 zu Servo 2", "K4": "K4 Servo 2 zu Servo 4", "K5": "K5 Servo 4 zu Servo 5", "K6": "K6 Servo 5 zu Servo 6", "K7": "K7 Servo 6 zum Wandler", "S7": "Kabel von Servo 7 (Rollen)", "S8": "Kabel von Servo 8 (Greifer)", "U": "USB-Kabel der Kamera"}
+def punkte(pose, pts): F = G.frames(*pose); return [pt(F[f], p) for f, p in pts]
+def laenge(Q): return sum(math.dist(a, b) for a, b in zip(Q[:-1], Q[1:]))
+def rohr(Q, r):
+    t = []
+    for a, b in zip(Q[:-1], Q[1:]):
         d = cq.Vector(*b) - cq.Vector(*a)
-        if d.Length < 1e-6: continue
-        c = cq.Solid.makeCylinder(r, d.Length, cq.Vector(*a), d.normalized())
-        s = c if s is None else s.fuse(c)
-    for p in P[1:-1]:
-        s = s.fuse(cq.Solid.makeSphere(r, cq.Vector(*p), angleDegrees1=-90, angleDegrees2=90))
-    return s.clean()
-
-R_SERVOKABEL = 1.3                  # V3.8b: STS3032-Kabel (3 Adern, duenn)
-
-def koerper(pose):
-    return [(n, rohr(punkte(pose, pts), R_SERVOKABEL if n.startswith("S") else R_CABLE)) for n, pts in kabel(pose).items()]
-
-def posen():
-    import kin
-    carry = KING_H + 15 + 0.5*KING_H; pick = 0.5*0.53*KING_H
-    out = []
-    for c in (0, 3, 7):
-        for r in (0, 3, 7):
-            for h in (carry, pick):
-                p = list(G.pose_from_target(*kin.target(c, r, h)))
-                for a4 in (-math.pi/2, 0.0, math.pi/2):
-                    q = list(p); q[3] = a4; out.append(tuple(q))
-    return out
-
+        if d.Length > 1e-6: t += [cq.Solid.makeCylinder(r, d.Length, cq.Vector(*a), d.normalized()), cq.Solid.makeSphere(r, cq.Vector(*b), angleDegrees1=-90, angleDegrees2=90)]
+    return cq.Compound.makeCompound(t)
+RAD = lambda k: R_KLEIN if k[0] == "S" else (2.0 if k == "U" else R_BUS)
 if __name__ == "__main__":
-    import sys
-    P = posen()
-    L = {}
-    for p in P:
-        for n, pts in kabel(p).items():
-            L[n] = max(L.get(n, 0), laenge(punkte(p, pts)))
-    print("Kabellaengen (max. ueber", len(P), "Posen, ohne Zuschlag):")
-    for n, v in L.items(): print(f"  {n:38s} {v:6.0f} mm")
-    if "--kollision" in sys.argv:
-        IGN = {"K1 Treiber - Basisservo": {"servo_basis"}, "K2 Basis - Schulter vorne": {"servo_basis", "servo_schulter2"},
-               "K3 Schulter vorne - hinten": {"servo_schulter", "servo_schulter2"},
-               "K4 Schulter - Ellbogen B": {"servo_schulter", "servo_ellbogen2"},
-               "K5 Ellbogen B - A": {"servo_ellbogen", "servo_ellbogen2"},
-               "K6 Ellbogen A - Unterarm-Drehservo": {"servo_ellbogen", "servo_unterarm"},
-               "K7 Unterarm-Drehservo - Wandler": {"servo_unterarm"},
-               "S5 Nickservo (Servokabel)": {"servo_nicken"}, "S6 Rollservo (Servokabel)": {"servo_rollen"},
-               "S7 Greiferservo (Servokabel)": {"servo_greifer"}}
-        import kin
-        carry = KING_H + 15 + 0.5*KING_H
-        for tgt in [(4, 3), (0, 7), (7, 0)]:
-            pose = G.pose_from_target(*kin.target(*tgt, carry))
-            items = G.assemble(*pose)
-            for n, k in koerper(pose):
-                hits = []
-                kb = k.BoundingBox()
-                for m, s in items:
-                    if m in IGN.get(n, ()): continue
-                    sb = s.BoundingBox()
-                    if kb.xmax < sb.xmin or sb.xmax < kb.xmin or kb.ymax < sb.ymin or sb.ymax < kb.ymin or kb.zmax < sb.zmin or sb.zmax < kb.zmin: continue
-                    v = k.intersect(s).Volume()
-                    if v > 0.5: hits.append((m, round(v, 1)))
-                print(tgt, n, hits or "-", flush=True)
+    import manifold3d as m3, numpy as np
+    from pruef_pose import posen
+    PP = posen(); L = {}
+    for n, p in PP:
+        for k, pts in kabel(p).items(): L.setdefault(k, []).append(laenge(punkte(p, pts)))
+    for k, v in L.items(): print(f"{NAMEN[k]:32s} {min(v):5.0f} .. {max(v):5.0f} mm")
+    def roehre(Q, r):
+        ps = []
+        for a, b in zip(Q[:-1], Q[1:]):
+            s = m3.Manifold.sphere(r, 12); ps.append(m3.Manifold.batch_hull([s.translate(a), s.translate(b)]))
+        return ps
+    IGN = {"K1": {"servo1", "treiber"}, "K2": {"servo1", "servo3"}, "K3": {"servo3", "servo2"}, "K4": {"servo2", "servo4"}, "K5": {"servo4", "servo5"}, "K6": {"servo5", "servo6"}, "K7": {"servo6", "wandler", "verteiler"}, "S7": {"servo7", "verteiler"}, "S8": {"servo8", "verteiler"}, "U": {"kamera"}}
+    test = [q for q in PP if q[0] in sys.argv[1:]] or [q for q in PP if q[0] in ("e4/trag", "a1/greif", "e1/greif", "h8/greif", "h8/trag", "e2/greif", "a8/trag", "d5/greif", "J4=90", "J4=-90", "J5=91", "J6=90", "J6=-90", "ablage60,300,30")]
+    for n, p in test:
+        A = N.items(p); print("--", n)
+        for k, pts in kabel(p).items():
+            Q = punkte(p, pts); hits = {}
+            for i, t in enumerate(roehre(Q, RAD(k)*0.9)):
+                bb = t.bounding_box()
+                for m, (g, s) in A.items():
+                    if m in IGN[k]: continue
+                    b = s.bounding_box()
+                    if any(bb[q+3] < b[q] or b[q+3] < bb[q] for q in range(3)): continue
+                    v = (t ^ s).volume()
+                    if v > 2: hits.setdefault(m, []).append((i, round(v)))
+            if hits: print("  ", k, hits)

@@ -1,0 +1,483 @@
+{
+ "T0-1_Basisgehaeuse": {
+  "anzahl": 1,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "alt",
+  "masse_voll": 137.3,
+  "groesse": [
+   148.5,
+   148.5,
+   48.1
+  ]
+ },
+ "T0-2_Bodendeckel": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 74.6,
+  "groesse": [
+   165.2,
+   160.0,
+   9.0
+  ]
+ },
+ "T0-4_Brettanschlag_links": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "alt",
+  "masse_voll": 20.7,
+  "groesse": [
+   68.0,
+   68.0,
+   8.0
+  ]
+ },
+ "T0-4_Brettanschlag_rechts": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "alt",
+  "masse_voll": 20.7,
+  "groesse": [
+   68.0,
+   68.0,
+   8.0
+  ]
+ },
+ "T0-5_Treiberplatte": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 8.0,
+  "groesse": [
+   36.0,
+   56.0,
+   6.5
+  ]
+ },
+ "T0-6_Lagerturm": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 174.7,
+  "groesse": [
+   148.5,
+   148.5,
+   31.9
+  ]
+ },
+ "T1-1_Drehscheibe": {
+  "anzahl": 1,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 130.8,
+  "groesse": [
+   148.5,
+   148.5,
+   37.9
+  ]
+ },
+ "T1-2_Turm_links": {
+  "anzahl": 1,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 110.9,
+  "groesse": [
+   97.9,
+   123.8,
+   52.6
+  ]
+ },
+ "T1-3_Turm_rechts": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 62.8,
+  "groesse": [
+   97.9,
+   123.8,
+   35.9
+  ]
+ },
+ "T1-4_Radschutz_Schulter": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 14.8,
+  "groesse": [
+   113.5,
+   96.0,
+   14.2
+  ]
+ },
+ "T1-5_Kappe": {
+  "anzahl": 2,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "orange",
+  "stand": "neu",
+  "masse_voll": 10.0,
+  "groesse": [
+   46.0,
+   46.0,
+   12.0
+  ]
+ },
+ "T1-6_Armauflage": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 38.8,
+  "groesse": [
+   52.9,
+   95.6,
+   20.7
+  ]
+ },
+ "T2-1_Schulterrad_54Z": {
+  "anzahl": 1,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 99.2,
+  "groesse": [
+   83.9,
+   84.0,
+   69.7
+  ]
+ },
+ "T2-2_Ellbogenrad_36Z": {
+  "anzahl": 1,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 62.0,
+  "groesse": [
+   57.0,
+   57.0,
+   69.7
+  ]
+ },
+ "T2-3a_Ritzel_18Z_normal": {
+  "anzahl": 3,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "orange",
+  "stand": "neu",
+  "masse_voll": 8.9,
+  "groesse": [
+   30.0,
+   29.7,
+   15.4
+  ]
+ },
+ "T2-3b_Ritzel_18Z_stramm": {
+  "anzahl": 3,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "orange",
+  "stand": "neu",
+  "masse_voll": 9.0,
+  "groesse": [
+   30.0,
+   29.7,
+   15.4
+  ]
+ },
+ "T2-3c_Ritzel_18Z_locker": {
+  "anzahl": 3,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "orange",
+  "stand": "neu",
+  "masse_voll": 8.8,
+  "groesse": [
+   30.0,
+   29.7,
+   15.4
+  ]
+ },
+ "T2-4_Haltescheibe": {
+  "anzahl": 2,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 2.1,
+  "groesse": [
+   25.8,
+   25.8,
+   3.5
+  ]
+ },
+ "T2-5_Oberarmhaelfte": {
+  "anzahl": 2,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 92.7,
+  "groesse": [
+   58.0,
+   196.3,
+   30.0
+  ]
+ },
+ "T2-6_Verbinder": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 32.3,
+  "groesse": [
+   38.9,
+   24.5,
+   84.0
+  ]
+ },
+ "T2-7_Armkappe": {
+  "anzahl": 2,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "orange",
+  "stand": "neu",
+  "masse_voll": 9.2,
+  "groesse": [
+   56.0,
+   56.0,
+   7.0
+  ]
+ },
+ "T3-1_Ellbogen_links": {
+  "anzahl": 1,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 47.2,
+  "groesse": [
+   55.0,
+   125.4,
+   52.6
+  ]
+ },
+ "T3-2_Ellbogen_rechts": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 52.8,
+  "groesse": [
+   55.0,
+   125.4,
+   35.9
+  ]
+ },
+ "T3-3_Drehgehaeuse": {
+  "anzahl": 1,
+  "bett": "+X",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 66.8,
+  "groesse": [
+   49.0,
+   62.1,
+   72.0
+  ]
+ },
+ "T3-4_Drehzapfen": {
+  "anzahl": 1,
+  "bett": "+X",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "neu",
+  "masse_voll": 19.9,
+  "groesse": [
+   35.6,
+   35.6,
+   28.2
+  ]
+ },
+ "T3-5_Unterarm_vorne": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 73.5,
+  "groesse": [
+   45.6,
+   45.6,
+   191.7
+  ]
+ },
+ "T3-6_Kabeldeckel": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 9.1,
+  "groesse": [
+   29.8,
+   88.0,
+   4.6
+  ]
+ },
+ "T3-7_Radschutz_Ellbogen": {
+  "anzahl": 1,
+  "bett": "+Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 10.8,
+  "groesse": [
+   64.8,
+   95.8,
+   14.2
+  ]
+ },
+ "T4-1_Handrumpf": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 30.0,
+  "groesse": [
+   46.4,
+   38.0,
+   46.0
+  ]
+ },
+ "T4-2_Handwinkel": {
+  "anzahl": 1,
+  "bett": "-Y",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 19.0,
+  "groesse": [
+   42.8,
+   34.5,
+   40.5
+  ]
+ },
+ "T4-3_Greifer-Basis": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 6.7,
+  "groesse": [
+   23.2,
+   35.0,
+   27.6
+  ]
+ },
+ "T4-4_Fuehrungsgehaeuse": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 11.8,
+  "groesse": [
+   19.5,
+   45.0,
+   38.4
+  ]
+ },
+ "T4-5_Rollflansch": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "grau",
+  "stand": "alt",
+  "masse_voll": 5.3,
+  "groesse": [
+   24.0,
+   24.0,
+   12.6
+  ]
+ },
+ "T4-6_Greiferritzel": {
+  "anzahl": 1,
+  "bett": "-X",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 3.1,
+  "groesse": [
+   26.0,
+   26.0,
+   6.0
+  ]
+ },
+ "T4-7_Zahnstange": {
+  "anzahl": 2,
+  "bett": "+Z",
+  "material": "PETG",
+  "farbe": "dunkel",
+  "stand": "neu",
+  "masse_voll": 2.1,
+  "groesse": [
+   14.5,
+   38.5,
+   23.5
+  ]
+ },
+ "T4-8_Finger_TPU95A": {
+  "anzahl": 2,
+  "bett": "-Z",
+  "material": "TPU 95A",
+  "farbe": "orange",
+  "stand": "alt",
+  "masse_voll": 2.9,
+  "groesse": [
+   36.0,
+   11.0,
+   14.0
+  ]
+ },
+ "T4-9_Kamerahalter": {
+  "anzahl": 1,
+  "bett": "-Z",
+  "material": "PETG",
+  "farbe": "weiss",
+  "stand": "neu",
+  "masse_voll": 8.1,
+  "groesse": [
+   29.8,
+   36.1,
+   38.3
+  ]
+ }
+}

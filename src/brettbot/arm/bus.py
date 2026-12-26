@@ -4,11 +4,13 @@ Ein Paket ist FF FF | ID | Länge | Befehl | Daten | Prüfsumme. Alle Servos hä
 antworten nur, wenn ihre ID gefragt ist. Werte mit zwei Byte: das niedrige Byte zuerst.
 """
 BAUD = 1_000_000
-R_ID, R_MOMENT, R_BESCHL, R_ZIEL, R_TEMPO, R_LIMIT, R_SPERRE, R_POS, R_VOLT = 5, 40, 41, 42, 46, 48, 55, 56, 62
+R_ID, R_WMIN, R_WMAX, R_MOMENT, R_BESCHL, R_ZIEL, R_TEMPO, R_LIMIT, R_SPERRE, R_POS, R_VOLT = 5, 9, 11, 40, 41, 42, 46, 48, 55, 56, 62
 ALLE = 0xFE                     # Rundruf-ID, darauf antwortet kein Servo
 
-NAMEN = {1: "Basis", 2: "Schulter vorne", 3: "Schulter hinten", 4: "Ellbogen A (links)", 5: "Ellbogen B (rechts)",
-         6: "Unterarm", 7: "Nicken", 8: "Rollen", 9: "Greifer"}
+NAMEN = {1: "Basis", 2: "Schulter vorne", 3: "Schulter hinten", 4: "Ellbogen", 5: "Unterarm drehen",
+         6: "Nicken", 7: "Rollen", 8: "Greifer", 9: "Ersatz (in V4 übrig)"}
+IDS = range(1, 9)               # die acht Servos im Arm
+KETTE = (1, 3, 2, 4, 5, 6, 7, 8)     # Reihenfolge der Servos am Kabel, vom Treiber aus
 KLEIN = {7, 8, 9}               # STS3032: 4,8 bis 6 V
 
 
@@ -45,29 +47,47 @@ class Bus:
                 return -(w & 0x7FFF) if w & 0x8000 else w
         raise IOError(f"Servo {sid} ({NAMEN.get(sid, '?')}) antwortet nicht")
 
+    def sync(self, reg, werte):
+        """{Servo: Bytes} in einem einzigen Paket (Sync Write). Alle Servos übernehmen den Wert im selben Augenblick."""
+        n = len(next(iter(werte.values()))); d = bytearray([reg, n])
+        for sid, w in werte.items(): d += bytes([sid, *w])
+        self.s.write(paket(ALLE, 0x83, d)); self.s.flush()
+
     def ziele(self, soll):
-        """Zielposition vieler Servos in einem einzigen Paket (Sync Write), damit alle gleichzeitig losfahren."""
-        d = bytearray([R_ZIEL, 2])
+        """Zielposition vieler Servos gleichzeitig. Ein Ziel außerhalb von 0 bis 4095 wird nie gesendet."""
+        w = {}
         for sid, p in soll.items():
             p = int(round(p))
             if not 0 <= p <= 4095: raise ValueError(f"Servo {sid}: Ziel {p} liegt außerhalb von 0 bis 4095")
-            d += bytes([sid, p & 255, p >> 8])
-        self.s.write(paket(ALLE, 0x83, d)); self.s.flush()
+            w[sid] = (p & 255, p >> 8)
+        self.sync(R_ZIEL, w)
 
+    def momente(self, ids, an): self.sync(R_MOMENT, {s: (1 if an else 0,) for s in ids})
     def moment(self, sid, an): return self.schreib(sid, R_MOMENT, 1 if an else 0)
     def limit(self, sid, prozent): v = int(prozent*10); return self.schreib(sid, R_LIMIT, v & 255, v >> 8)
 
+    def winkelgrenzen(self, sid, unten=0, oben=4095):
+        """Kleinste und größte erlaubte Position dauerhaft im Servo speichern. 0 bis 4095 = keine Begrenzung."""
+        if not 0 <= unten < oben <= 4095: raise ValueError(f"Servo {sid}: Grenzen {unten} bis {oben} sind nicht möglich")
+        soll = bytes([unten & 255, unten >> 8, oben & 255, oben >> 8])
+        if self.lies(sid, R_WMIN, 4) == soll: return
+        self.schreib(sid, R_SPERRE, 0); self.schreib(sid, R_WMIN, *soll); self.schreib(sid, R_SPERRE, 1)
+        if self.lies(sid, R_WMIN, 4) != soll: raise IOError(f"Servo {sid}: Winkelgrenzen nicht übernommen")
+
     def mitte_setzen(self, sid):
-        """Die jetzige Stellung wird dauerhaft zur Position 2048 (Register 40 = 128)."""
+        """Die jetzige Stellung wird dauerhaft zur Position 2048 (Register 40 = 128). Der Servo ist danach kraftlos.
+        Zuerst Kraft aus: Das alte Ziel passt nach dem Verschieben nicht mehr, der Servo würde sonst dorthin springen."""
         import time
-        self.schreib(sid, R_SPERRE, 0); self.schreib(sid, R_MOMENT, 128); time.sleep(0.05)
+        self.moment(sid, False); self.schreib(sid, R_SPERRE, 0); self.schreib(sid, R_MOMENT, 128); time.sleep(0.05)
         self.schreib(sid, R_MOMENT, 0); self.schreib(sid, R_SPERRE, 1)
         p = self.position(sid)
         if abs(p - 2048) > 15: raise IOError(f"Servo {sid}: Mitte nicht übernommen (Position {p} statt 2048)")
 
     def status(self, sid):
         d = self.lies(sid, R_POS, 8)
-        return None if d is None else dict(pos=d[0] | d[1] << 8, volt=d[6]/10, temp=d[7])
+        if d is None: return None
+        l = d[4] | d[5] << 8                                    # Last: Bit 10 ist die Richtung, der Rest sind Promille
+        return dict(pos=d[0] | d[1] << 8, last=(-1 if l & 0x400 else 1)*(l & 0x3FF)/10, volt=d[6]/10, temp=d[7])
 
 
 def warnung(sid, st):

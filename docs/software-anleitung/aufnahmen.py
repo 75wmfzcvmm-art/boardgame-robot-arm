@@ -1,9 +1,9 @@
 """Nimmt Bahnen und Kamerabilder aus dem simulierten Roboter auf (dieselbe Software wie am echten Arm)."""
 import os, sys, math, json, tempfile, io, contextlib, base64, random
-os.environ["BRETTBOT_HOME"] = tempfile.mkdtemp()
+os.environ["BRETTBOT_HOME"] = tempfile.mkdtemp(); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src"))
 import numpy as np, cv2, chess
 import brettbot.sim as SM
-SM.HANDFEHLER = np.radians([0, .01, -.01, 0, .01, 0]); SM.DURCHHANG = np.zeros(6); SM.BRETTFEHLER = dict(mitte_x=340.0, mitte_y=0.0, dreh_grad=0.0, z=-45.0)
+SM.HANDFEHLER = np.radians([0, .01, -.01, 0, .01, 0]); SM.DURCHHANG = np.zeros(6); SM.BRETTFEHLER = dict(mitte_x=340.0, mitte_y=0.0, dreh_grad=0.0, z=15.0); SM.SPIEL = {}
 from brettbot import cli
 from brettbot.arm import kinematik as KI
 from brettbot.games.schach import Einfach
@@ -42,10 +42,9 @@ def alles():
         an.frag = frag
         cli.richtungen(an, NS); C["richtungen"] = dict(p=st, s=dicht(W.spur)); W.spur = []
         cli.nullstellen(an, NS); C["nullstellen"] = dict(p=st, s=dicht(W.spur)); W.spur = []
-        a = an.arm(); a.zu(KI.L_HALTUNG); an.uhr.sleep(.5); W.spur = []
-        W.q = np.radians([25, 70, -110, 0, -50, 0]); 
-        for s in range(1, 9): W.ofs[s] = W.ofs[s]
-        cli.fahre(an, type("w", (), dict(ziel="grund"))); C["grund"] = dict(p=st, s=dicht(W.spur)); W.spur = []
+        cli.schulter(an, NS); C["schulter"] = dict(p=st, s=dicht(W.spur)); W.spur = []
+        W.q = np.radians([25, 70, -110, 0, -50, 0])
+        cli.fahre(an, type("w", (), dict(ziel="grund"))); W.uhr.sleep(1); cli.fahre(an, type("w", (), dict(ziel="parken"))); C["grund"] = dict(p=st, s=dicht(W.spur)); W.spur = []
         cli.brett(an, NS); C["brett"] = dict(p=st, s=dicht(W.spur)); W.spur = []
         cli.fahre(an, type("w", (), dict(ziel="e4", hoehe=5.0))); C["fahre"] = dict(p=st, s=dicht(W.spur)); W.spur = []
         an.arm().zu(KI.L_HALTUNG); W.spur = []

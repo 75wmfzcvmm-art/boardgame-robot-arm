@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Montage Brettspiel-Roboter</title>
-<meta name="claude:search" content="Interaktive 3D-Montageanleitung für einen 3D-gedruckten Brettspiel-Roboterarm. In 30 Schritten fliegen Teile und Schrauben an ihren Platz, drehbar und zoombar, mit Schraubenliste je Schritt und Haken für Erledigtes.">
+<html lang="de"><head><meta charset="utf-8"><title>Montage Brettspiel-Roboter V4</title>
+<meta name="claude:search" content="Interaktive 3D-Montageanleitung für einen 3D-gedruckten Brettspiel-Roboterarm. In 33 Schritten fliegen Teile und Schrauben an ihren Platz, drehbar und zoombar, mit Schraubenliste je Schritt und Haken für Erledigtes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
@@ -57,7 +57,7 @@ const F={druck:0xff6a1f,metall:0xb9bec6,servo:0x34383f,elektronik:0x1f7a4d,gummi
 const M={};for(const id in D.items){const it=D.items[id],m=it.m,o=new T.Mesh(G[it.g],new T.MeshStandardMaterial({roughness:it.k=='metall'||it.k=='schraube'?.35:.75,metalness:it.k=='metall'?.35:0,side:T.DoubleSide}));
  o.matrixAutoUpdate=false;o.userData.f=new T.Matrix4().set(...m,0,0,0,1);o.visible=false;S.add(o);M[id]=o}
 const li=new T.LineSegments(new T.BufferGeometry(),new T.LineDashedMaterial({color:0x1668e3,dashSize:3,gapSize:3}));li.frustumCulled=false;S.add(li);
-let n=0,x=0,ziel=null,glas=false,hell=null,camZ=null,done=[];try{done=JSON.parse(localStorage.montage2||'null')||JSON.parse(localStorage.montage||'[]').map(i=>[0,1,2,3,5,6,7,8,11,12,22,23,24,25,26,27][i]).filter(i=>i>=0)}catch{}
+let n=0,x=0,ziel=null,glas=false,hell=null,camZ=null,done=[];try{done=JSON.parse(localStorage.montageV4||'[]')}catch{}
 const box=(id,off)=>{const b=G[D.items[id].g].boundingBox.clone().applyMatrix4(M[id].userData.f);return off?b.translate(new T.Vector3(...off)):b};
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,tm=new T.Matrix4(),v3=new T.Vector3();
 function lage(){const s=D.steps[n],mo=Math.max(...s.new.map(a=>a[2]))||1,sp=1/(mo*.55+1),pt=[];
@@ -82,7 +82,7 @@ function groesse(){const r=$('buehne').getBoundingClientRect();R.setSize(r.width
 new ResizeObserver(()=>{groesse();blick(true)}).observe($('buehne'));
 $('skala').append(...D.steps.map((s,i)=>{const b=document.createElement('button');b.title=`${i+1}. ${s.t}`;b.setAttribute('aria-label',`Schritt ${i+1}: ${s.t}`);b.onclick=()=>zeig(i);return b}));
 $('play').onclick=spiel;$('zur').onclick=()=>zeig(n-1);
-$('vor').onclick=()=>{if(!D.steps[n].zu&&!done.includes(n))done.push(n);try{localStorage.montage2=JSON.stringify(done)}catch{}zeig(n+1)};
+$('vor').onclick=()=>{if(!D.steps[n].zu&&!done.includes(n))done.push(n);try{localStorage.montageV4=JSON.stringify(done)}catch{}zeig(n+1)};
 $('reg').oninput=e=>{ziel=null;x=e.target.value/1000;lage()};
 $('glas').onclick=()=>{glas=!glas;$('glas').setAttribute('aria-pressed',glas);$('glas').style.borderColor=glas?'var(--acc)':'';farbe()};
 ctl.addEventListener('start',()=>camZ=null);

@@ -1,78 +1,45 @@
-import math, numpy as np, matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-import gesamt as G, kin
-from params import *
-
-def tris(shape, tol):
-    v, f = shape.tessellate(tol, 0.5)
-    v = np.array([(p.x, p.y, p.z) for p in v]); return v[np.array(f)]
-
-def render(items, path, elev, azim, title, size=(12,9), tol=0.5, zoom=1.0):
-    fig = plt.figure(figsize=size, dpi=150); ax = fig.add_subplot(111, projection="3d")
-    L = np.array([0.3, -0.5, 0.85]); L /= np.linalg.norm(L)
-    T_all, C_all = [], []
-    for name, shape, color in items:
-        T = tris(shape, tol if not name.startswith(("fig","felder","brett")) else 1.5)
-        n = np.cross(T[:,1]-T[:,0], T[:,2]-T[:,0]); n /= (np.linalg.norm(n,axis=1)[:,None]+1e-12)
-        sh = 0.42 + 0.58*np.abs(n @ L)
-        c = np.array(matplotlib.colors.to_rgb(color))
-        T_all.append(T); C_all.append(np.clip(c[None,:]*sh[:,None], 0, 1))
-    T = np.vstack(T_all); C = np.vstack(C_all)
-    ax.add_collection3d(Poly3DCollection(T, facecolors=C, edgecolor="none"))
-    A = T.reshape(-1,3); mn, mx = A.min(0), A.max(0); c = (mn+mx)/2; r = (mx-mn).max()/2/zoom
-    ax.set_xlim(c[0]-r, c[0]+r); ax.set_ylim(c[1]-r, c[1]+r); ax.set_zlim(c[2]-r, c[2]+r)
-    ax.set_box_aspect((1,1,1)); ax.view_init(elev, azim); ax.set_axis_off()
-    ax.set_title(title, fontsize=14)
-    plt.tight_layout(); fig.savefig(path, bbox_inches="tight", facecolor="white"); plt.close(fig)
-
-# Industrie-Farbgebung: tragende Teile weiss/hellgrau, Gelenke grau, Greifer anthrazit
-COL = dict(G.COL)
-for k in ("wange_r","wange_l","nabe","ua_l","ua_r","ua_v","hand","zinke","haube","deckel_r","deckel_l","abdeckung_v","oa_l","oa_r",
-          "kopf_l","kopf_r","uah_l","uah_r","abd_l","abd_r"):
-    COL[k] = "#eceef0"
-for k in ("servohalter","servohalter2","ua_v"): COL[k] = "#c9cdd2"
-COL.update({"finger_o":"#e07a1f","finger_u":"#e07a1f","grundplatte":"#c9cdd2","scheibe40":"#8a8f96","scheibe40_2":"#8a8f96",
-            "rohr1":"#b8bcc2","lager":"#9aa0a6"})
-
-def arm(p):
-    return [(n, s, COL.get(n, "#3a3a3a")) for n, s in G.assemble(*p)]
-
-if __name__ == "__main__":
-    import sys
-    pick = 0.5*0.53*KING_H; carry = KING_H + 15 + 0.5*KING_H
-    env = G.umgebung()
-    tgt = kin.target(4, 3, carry)
-    p = G.pose_from_target(*tgt)
-    pawn = G.figur("p", tgt[0], tgt[1], tgt[2] - pick)
-    figs = G.figuren(skip={(4,1)}) + [("fig_g", pawn, "#f2efe6")]
-    render(env + figs + arm(p), "out/gesamt_senkrecht.png", 22, -135, "Version 3 – Greifen von oben: Bauer e2 wird nach e4 getragen")
-    tgt = kin.target(4, 5, pick)
-    p = G.pose_from_target(*tgt, modus="waagrecht")
-    q = G.figur("q", tgt[0], tgt[1], BOARD_Z)
-    figs = [f for f in G.figuren() if f[0][-1] in "07" and f[0] != "fig_47"] + [("fig_q", q, "#262626")]
-    render(env + figs + arm(p), "out/gesamt_waagrecht.png", 14, -120, "Version 3 – Greifen von der Seite: Figur auf e6")
-    p = (0.0, math.radians(40), math.radians(-95), math.radians(25), math.radians(-30), math.radians(20))
-    keep = ("ua_l","ua_r","servo_unterarm","lager","ua_v","servo_nicken","stift","hand","zinke","lager_nick","lager_roll","rollflansch","servo_rollen","g_basis","g_fuehrung","ritzel","zst_o","zst_u","finger_o","finger_u","servo_greifer")
-    items = [(n, s, c) for n, s, c in arm(p) if n in keep]
-    render(items, "out/hand_nah.png", 20, -50, "Unterarm-Drehachse, Handgelenk und Greifer (Unterarmhaube ausgeblendet)")
-    p = (0.0, math.radians(60), math.radians(-60), 0.0, 0.0, 0.0)
-    items = [(n, s, c) for n, s, c in arm(p) if n in ("grundplatte","wange_r","wange_l","servohalter","servohalter2","scheibe40",
-             "scheibe40_2","servo_schulter","servo_schulter2","nabe","welle")]
-    render(items, "out/schulter_doppel.png", 25, -60, "Schulter mit zwei Servos auf einem Riemen (Hauben ausgeblendet)")
-    p = (0.0, math.radians(60), math.radians(-60), 0.0, 0.0, 0.0)
-    items = [(n, s, c) for n, s, c in arm(p) if n not in ("kopf_r","abd_r","oa_r","uah_r") and n not in [k for k in G.parts()][:0]]
-    items = [(n, s, c) for n, s, c in items if n in ("kopf_l","abd_l","servo_ellbogen","servo_ellbogen2","scheibe_ea","scheibe_eb","riemen_a","riemen_b",
-             "lager_el","lager_er","welle_e","ua_l","ua_r","servo_unterarm","lager","ua_v","oa_l")]
-    render(items, "out/ellbogen_doppel.png", 15, 60, "Ellbogen: Welle in 2x 608, zwei Riemen 40:60 (rechte Haelften ausgeblendet)")
-
-    import greifer2 as g2, sts3032 as S, hand3 as h3, cadquery as cq
-    c = "#4a4f57"
-    zo = g2.zahnstange(g2.G_POSE).val(); fo = g2.finger(g2.G_POSE).val()
-    it = [("basis", g2.greifer_basis().val(), "#c9cdd2"), ("fuehrung", g2.greifer_fuehrung().val(), "#eceef0"), ("ritzel", g2.ritzel_gestellt(), c),
-          ("zo", zo, c), ("zu", g2.unten(zo), c), ("fo", fo, "#e07a1f"), ("fu", g2.unten(fo), "#e07a1f"), ("flansch", h3.rollflansch().val(), c),
-          ("servo", S.solid().moved(cq.Location(g2.greifer_servo_trsf())), "#222222")]
-    render(it, "out/greifer_iso.png", 28, -55, "Zahnstangengreifer: Gehaeuse, Ritzel m1 z24, Fin-Ray-Finger (TPU)")
-    render(it, "out/greifer_oben.png", 89, -90, "Draufsicht: Fin-Ray-Finger, Oeffnung 20 mm (6-40 mm moeglich)")
-    render([x for x in it if x[0] != "fuehrung"], "out/greifer_innen.png", 35, -125, "Ohne Fuehrungsgehaeuse: Ritzel treibt beide Zahnstangen gegenlaeufig")
+"""Schneller Renderer (VTK, offscreen)."""
+import vtk, numpy as np, cadquery as cq
+vtk.vtkObject.GlobalWarningDisplayOff()
+_c = {}
+def poly(shape, tol=0.15, ang=0.3):
+    k = shape.hashCode() if hasattr(shape, "hashCode") else id(shape)
+    v, f = shape.tessellate(tol, ang)
+    P = vtk.vtkPoints(); [P.InsertNextPoint(p.x, p.y, p.z) for p in v]
+    C = vtk.vtkCellArray()
+    for a, b, c in f:
+        C.InsertNextCell(3); C.InsertCellPoint(a); C.InsertCellPoint(b); C.InsertCellPoint(c)
+    d = vtk.vtkPolyData(); d.SetPoints(P); d.SetPolys(C)
+    n = vtk.vtkPolyDataNormals(); n.SetInputData(d); n.SetFeatureAngle(30); n.SplittingOn(); n.ConsistencyOff(); n.Update()
+    return n.GetOutput()
+def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i+2], 16)/255 for i in (0, 2, 4))
+def bild(items, path, pos, ziel=None, size=(1400, 1000), zoom=1.0, schnitt=None, kanten=True, para=False, bg="#f4f5f7"):
+    """items: [(shape, farbe, alpha)], pos: Blickrichtung (Vektor von Ziel zur Kamera), schnitt: (punkt, normale)"""
+    R = vtk.vtkRenderer(); R.SetBackground(*rgb(bg)); W = vtk.vtkRenderWindow(); W.SetOffScreenRendering(1); W.SetMultiSamples(4); W.SetSize(*size); W.AddRenderer(R)
+    bb = vtk.vtkBoundingBox()
+    for it in items:
+        s, c = it[0], it[1]; a = it[2] if len(it) > 2 else 1.0
+        s = s.val() if hasattr(s, "val") else s
+        d = poly(s); bb.AddBounds(d.GetBounds())
+        m = vtk.vtkPolyDataMapper(); m.SetInputData(d); m.ScalarVisibilityOff()
+        if schnitt:
+            pl = vtk.vtkPlane(); pl.SetOrigin(*schnitt[0]); pl.SetNormal(*schnitt[1]); m.AddClippingPlane(pl)
+        A = vtk.vtkActor(); A.SetMapper(m); q = A.GetProperty(); q.SetColor(*rgb(c)); q.SetOpacity(a); q.SetAmbient(0.28); q.SetDiffuse(0.75); q.SetSpecular(0.15); q.SetSpecularPower(20)
+        if schnitt: b = vtk.vtkProperty(); b.SetColor(*(0.6*x for x in rgb(c))); b.SetAmbient(0.6); A.SetBackfaceProperty(b)
+        R.AddActor(A)
+        if kanten and a > 0.5:
+            e = vtk.vtkFeatureEdges(); e.SetInputData(d); e.BoundaryEdgesOn(); e.FeatureEdgesOn(); e.SetFeatureAngle(35); e.ManifoldEdgesOff(); e.NonManifoldEdgesOff()
+            em = vtk.vtkPolyDataMapper(); em.SetInputConnection(e.GetOutputPort()); em.ScalarVisibilityOff()
+            if schnitt: em.AddClippingPlane(pl)
+            ea = vtk.vtkActor(); ea.SetMapper(em); ea.GetProperty().SetColor(0.12, 0.14, 0.17); ea.GetProperty().SetLineWidth(1.0); R.AddActor(ea)
+    b = [0]*6; bb.GetBounds(b); z = ziel or ((b[0]+b[1])/2, (b[2]+b[3])/2, (b[4]+b[5])/2)
+    p = np.array(pos, float); p /= np.linalg.norm(p); r = bb.GetDiagonalLength()
+    cam = R.GetActiveCamera(); cam.SetFocalPoint(*z); cam.SetPosition(*(np.array(z) + p*r*2)); cam.SetViewUp(*((0, 0, 1) if abs(p[2]) < 0.95 else (1, 0, 0)))
+    if para: cam.ParallelProjectionOn(); cam.SetParallelScale(r/2/zoom)
+    else: cam.SetViewAngle(28); cam.Zoom(zoom)
+    R.ResetCameraClippingRange()
+    l = vtk.vtkLight(); l.SetLightTypeToCameraLight(); l.SetPosition(0.6, 0.9, 1); l.SetIntensity(0.9); R.AddLight(l)
+    l2 = vtk.vtkLight(); l2.SetLightTypeToCameraLight(); l2.SetPosition(-0.8, 0.2, 0.6); l2.SetIntensity(0.35); R.AddLight(l2)
+    W.Render(); g = vtk.vtkWindowToImageFilter(); g.SetInput(W); g.ReadFrontBufferOff(); g.Update()
+    w = vtk.vtkPNGWriter(); w.SetFileName(path); w.SetInputConnection(g.GetOutputPort()); w.Write()
+W_, O_, G_, D_, S_, M_ = "#eceef0", "#e8731a", "#9aa1aa", "#30353d", "#1d1f22", "#b9bec6"

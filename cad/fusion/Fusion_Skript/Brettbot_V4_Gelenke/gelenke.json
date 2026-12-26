@@ -1,0 +1,196 @@
+{
+ "haltung": "J1 0, J2 60, J3 -84, J4 0, J5 0, J6 0 Grad, Greifer 20 mm offen",
+ "glieder": [
+  {
+   "id": "W",
+   "name": "Glied_0_Basis",
+   "datei": "Glied_0_Basis.step"
+  },
+  {
+   "id": "B",
+   "name": "Glied_1_Turm",
+   "datei": "Glied_1_Turm.step"
+  },
+  {
+   "id": "L1",
+   "name": "Glied_2_Oberarm",
+   "datei": "Glied_2_Oberarm.step"
+  },
+  {
+   "id": "L2",
+   "name": "Glied_3_Ellbogen",
+   "datei": "Glied_3_Ellbogen.step"
+  },
+  {
+   "id": "L2b",
+   "name": "Glied_4_Unterarm",
+   "datei": "Glied_4_Unterarm.step"
+  },
+  {
+   "id": "L3",
+   "name": "Glied_5_Hand",
+   "datei": "Glied_5_Hand.step"
+  },
+  {
+   "id": "L4",
+   "name": "Glied_6_Greifer",
+   "datei": "Glied_6_Greifer.step"
+  },
+  {
+   "id": "BO",
+   "name": "Backe_1",
+   "datei": "Backe_1.step"
+  },
+  {
+   "id": "BU",
+   "name": "Backe_2",
+   "datei": "Backe_2.step"
+  }
+ ],
+ "gelenke": [
+  {
+   "name": "J1 Basis",
+   "eltern": "W",
+   "kind": "B",
+   "ort_mm": [
+    0.0,
+    0.0,
+    89.0
+   ],
+   "achse": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "art": "drehen",
+   "min": -110,
+   "max": 110
+  },
+  {
+   "name": "J2 Schulter",
+   "eltern": "B",
+   "kind": "L1",
+   "ort_mm": [
+    0.0,
+    0.0,
+    159.4
+   ],
+   "achse": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "art": "drehen",
+   "min": -48,
+   "max": 48
+  },
+  {
+   "name": "J3 Ellbogen",
+   "eltern": "L1",
+   "kind": "L2",
+   "ort_mm": [
+    167.5,
+    0.0,
+    449.5185
+   ],
+   "achse": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "art": "drehen",
+   "min": -76,
+   "max": 76
+  },
+  {
+   "name": "J4 Unterarm drehen",
+   "eltern": "L2",
+   "kind": "L2b",
+   "ort_mm": [
+    240.5836,
+    0.0,
+    416.9796
+   ],
+   "achse": [
+    0.913545,
+    0.0,
+    -0.406737
+   ],
+   "art": "drehen",
+   "min": -90,
+   "max": 90
+  },
+  {
+   "name": "J5 Nicken",
+   "eltern": "L2b",
+   "kind": "L3",
+   "ort_mm": [
+    409.5895,
+    0.0,
+    341.7333
+   ],
+   "achse": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "art": "drehen",
+   "min": -92,
+   "max": 91
+  },
+  {
+   "name": "J6 Rollen",
+   "eltern": "L3",
+   "kind": "L4",
+   "ort_mm": [
+    459.8345,
+    0.0,
+    319.3628
+   ],
+   "achse": [
+    0.913545,
+    0.0,
+    -0.406737
+   ],
+   "art": "drehen",
+   "min": -150,
+   "max": 150
+  },
+  {
+   "name": "Greifer Backe 1",
+   "eltern": "L4",
+   "kind": "BO",
+   "ort_mm": [
+    459.8345,
+    0.0,
+    319.3628
+   ],
+   "achse": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "art": "schieben",
+   "min": -7.0,
+   "max": 10.0
+  },
+  {
+   "name": "Greifer Backe 2",
+   "eltern": "L4",
+   "kind": "BU",
+   "ort_mm": [
+    459.8345,
+    0.0,
+    319.3628
+   ],
+   "achse": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "art": "schieben",
+   "min": -7.0,
+   "max": 10.0
+  }
+ ]
+}

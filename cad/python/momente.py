@@ -1,70 +1,58 @@
-"""V3: Statische Gelenkmomente (Vektorrechnung um jede Gelenkachse), ganzes Brett, beide Greifarten."""
-import math, cadquery as cq, gesamt as G, kin
-from OCP.gp import gp_Pnt, gp_Dir
-from params import *
-FILL, RHO_P, RHO_AL = 0.5, 1.27e-3, 2.70e-3
-SHELLS = ("oa_l","oa_r","uah_l","uah_r","abd_l","abd_r","ritzel","zst_o","zst_u","finger_o","finger_u")
-GROUPS = [["nabe","kopf_l","kopf_r","abd_l","abd_r","scheibe_ea","scheibe_eb","lager_el","lager_er","oa_l","oa_r","servo_ellbogen","servo_ellbogen2"],
-          ["ua_l","ua_r","welle_e","uah_l","uah_r","servo_unterarm","lager"], ["ua_v","zapfen","servo_nicken","stift"],
-          ["hand","zinke","servo_rollen","lager_roll","lager_nick","kam_halter","kamera"], ["g_basis","g_fuehrung","ritzel","zst_o","zst_u","finger_o","finger_u","servo_greifer","rollflansch"]]
-JOINTS = ["Schulter", "Ellbogen", "Unterarm-Drehen", "Nicken", "Rollen"]
-SERVO_PER_JOINT = {"Schulter": 2*3, "Ellbogen": 2*1.5}           # 2 Servos, Schulter zusaetzlich 1:3
-_m = {}
+"""Massen (Druckteile mit geschaetztem Fuellgrad) und statische Gelenkmomente ueber alle Felder."""
+import math, gesamt as G, kin
+from arm import *
+RHO = 1.27e-3
+# Anteil des Vollvolumens nach Slicer-Einstellung (duenne Waende sind voll, dicke Koerper teils Gyroid)
+FUELL = {"rad_s": .72, "rad_e": .72, "drehscheibe": .6, "lagerturm": .75, "g_ritzel": 1, "zst_o": 1, "zst_u": 1, "finger_o": .8, "finger_u": .8}
 def masse(k, s):
-    if k not in _m:
-        if k.startswith("servo"):
-            _m[k] = 20.6 if k in ("servo_nicken","servo_rollen","servo_greifer") else 55.0
-        elif k == "kamera": _m[k] = 15.0     # Arducam B0468 Platine + Objektiv (geschaetzt, nachwiegen)
-        elif k == "lager": _m[k] = 26.0
-        elif k.startswith("lager_e") or k == "lager_nick": _m[k] = 12.0
-        elif k == "lager_roll": _m[k] = 18.0
-        elif k == "stift": _m[k] = s.Volume()*7.85e-3
-        elif k == "welle_e": _m[k] = s.Volume()*7.85e-3
-        else: _m[k] = s.Volume()*(RHO_AL if k.startswith("rohr") else RHO_P*(1.0 if k in SHELLS else FILL))
-    return _m[k]
-
-def momente(gel, figur=50.0):
-    items = dict(G.assemble(*gel))
-    fr = G.frames(*gel)
-    axes = [(fr[1], (0,1,0), 0.0), (fr[1], (0,1,0), L1), (fr[2], (1,0,0), 0.0), (fr[4], (0,1,0), 0.0), (fr[5], (1,0,0), 0.0)]
-    # Massenpunkte
-    pts = []
-    for gi, grp in enumerate(GROUPS):
-        for k in grp:
-            s = items[k]; c = cq.Shape.centerOfMass(s); pts.append((gi, masse(k, s), (c.x, c.y, c.z)))
-    gp = gp_Pnt(h3_grip[0], 0, h3_grip[1]).Transformed(fr[5])
-    pts.append((4, figur, (gp.X(), gp.Y(), gp.Z())))
-    res = []
-    for j, (T, d, xoff) in enumerate(axes):
-        p = gp_Pnt(xoff, 0, 0).Transformed(T); a = gp_Dir(*d).Transformed(T)
-        M = 0.0
-        for gi, m, (x, y, z) in pts:
-            if gi < j: continue
-            rx, ry, rz = x - p.X(), y - p.Y(), z - p.Z()
-            # (r x (0,0,-m)) . a
-            M += m*(-ry*a.X() + rx*a.Y())
-        res.append(abs(M)/1e4)
-    return res
-
-import greifer2
-h3_grip = (greifer2.GRIP_X, greifer2.GRIP_ZOFF)
-
-if __name__ == "__main__":
-    pick = 0.5*0.53*KING_H; carry = KING_H + 15 + 0.5*KING_H
+    g, f, art, n = s
+    if art == "servo": return 55.0 if "3215" in n else 20.6
+    if art == "lager": return 26.0 if "6806" in n else 18.0
+    if k == "kamera": return 15.0
+    if k == "wandler": return 5.0
+    if k == "verteiler": return 6.0
+    if k == "treiber": return 25.0
+    return f.Volume()*RHO*FUELL.get(k, 0.88)
+SCHRAUBEN = {"B": 30, "L1": 28, "L2": 22, "L2b": 14, "L3": 8, "L4": 9}         # Schrauben, Einsaetze, Kabel je Glied (g), geschaetzt
+def punkte():
+    A = G.alle((0, 0, 0, 0, 0, 0)); R = {}
+    for k, s in A.items():
+        m = masse(k, s); c = cq.Shape.centerOfMass(s[1]); R.setdefault(s[0], []).append((m, c.x, c.y, c.z, k))
     out = {}
-    for modus, ranks in (("senkrecht", range(8)), ("waagrecht", range(3, 8))):
-        mx = [0]*5
-        for r in ranks:
-            for f in (0, 3, 7):
-                for z in (pick, carry):
-                    if modus == "waagrecht" and z == carry: continue
-                    x, y, zz = kin.target(f, r, z)
-                    try: gel = kin.gelenke(x, y, zz, modus)
-                    except ValueError: continue
-                    mx = [max(a, b) for a, b in zip(mx, momente(gel))]
-        out[modus] = mx
-        print(modus, ", ".join(f"{n} {v:.2f}" for n, v in zip(JOINTS, mx)) + " kg*cm", flush=True)
-    # Unterarm 90 Grad verdreht (ungünstigster Fall fuer das Drehgelenk und das Nicken quer)
-    x, y, zz = kin.target(4, 3, carry); gel = list(kin.gelenke(x, y, zz)); gel[3] = math.radians(90)
-    print("Unterarm 90:", ", ".join(f"{n} {v:.2f}" for n, v in zip(JOINTS, momente(gel))))
-    print("Massen g:", {k: round(v, 1) for k, v in _m.items()}, "Summe bewegt:", round(sum(_m.values())))
+    for g, L in R.items():
+        M = sum(l[0] for l in L); c = [sum(l[0]*l[i] for l in L)/M for i in (1, 2, 3)]; z = SCHRAUBEN.get(g, 0)
+        out[g] = (M + z, *c)
+    return out, {k: masse(k, s) for k, s in A.items()}
+ORD = ["B", "L1", "L2", "L2b", "L3", "L4"]
+def momente(pose, P, figur=50.0):
+    F = G.frames(*pose); Q = {g: (P[g][0], pt(F[g], P[g][1:])) for g in ORD}
+    pf = pt(F["L4"], (L_GRIP - 55.0, 0, 0))
+    def M(ax_p, ax_d, gl):
+        s = 0
+        for m, (x, y, z) in [Q[g] for g in ORD if ORD.index(g) >= ORD.index(gl)] + [(figur, pf)]:
+            rx, ry_ = x - ax_p[0], y - ax_p[1]; s += m*(-ry_*ax_d[0] + rx*ax_d[1])        # (r x -m z).d
+        return s/1e4
+    def ax(f, p, d): o = pt(F[f], p); q = pt(F[f], tuple(a + b for a, b in zip(p, d))); return o, tuple(b - a for a, b in zip(o, q))
+    r = {}
+    for n, (f, p, d, gl) in {"Schulter": ("L1", (0, 0, 0), (0, 1, 0), "L1"), "Ellbogen": ("L2", (0, 0, 0), (0, 1, 0), "L2"), "Drehen": ("L2b", (0, 0, 0), (1, 0, 0), "L2b"), "Nicken": ("L3", (0, 0, 0), (0, 1, 0), "L3")}.items():
+        o, a = ax(f, p, d); r[n] = M(o, a, gl)
+    return r
+if __name__ == "__main__":
+    P, m = punkte()
+    for g in P: print(g, [round(v, 1) for v in P[g]])
+    print("bewegt ab Schulter:", round(sum(P[g][0] for g in ORD[1:])), "g ohne Figur")
+    print({k: round(v) for k, v in sorted(m.items(), key=lambda t: -t[1])})
+    R = {}; w = {}
+    for modus in ("senkrecht", "waagrecht"):
+        for f in range(8):
+            for r in range(8):
+                for h in (12, G.PICK, G.CARRY):
+                    if modus == "waagrecht" and (h != G.PICK or r < 4): continue
+                    try: p = kin.gelenke(*kin.target(f, r, h), modus)
+                    except ValueError as e: print("!", f, r, h, e); continue
+                    for n, v in momente(p, P).items(): R.setdefault((modus, n), []).append(v)
+                    for i, n in ((1, "J2"), (2, "J3"), (4, "J5")): w.setdefault((modus, n), []).append(math.degrees(p[i]))
+    for k, v in R.items(): print(k, "min %.2f max %.2f kg cm" % (min(v), max(v)))
+    for k, v in w.items(): print(k, "%.1f .. %.1f Grad" % (min(v), max(v)))
+    S = max(map(abs, R[("senkrecht", "Schulter")])); E = max(map(abs, R[("senkrecht", "Ellbogen")]))
+    print("je Servo: Schulter %.2f, Ellbogen %.2f" % (S/I_S/2, E/I_E), "Zahnkraft Schulter je Ritzel %.0f N, Ellbogen %.0f N" % (S*0.0981/2/0.0405, E*0.0981/0.027))

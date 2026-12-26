@@ -1,21 +1,25 @@
 """Simulierter Roboter: gleiche Servopakete, gleiche Kamera-Schnittstelle, aber mit absichtlich eingebauten Fehlern.
 
 Der Simulator kennt die wahren Winkel, die Steuerung nicht. Die L-Haltung ist wie von Hand schief eingestellt, das Brett
-liegt etwas verschoben, die Arme hängen durch und die Kamera ist leicht verdreht. So zeigt sich, ob die Kalibrierung hilft.
+liegt etwas verschoben, die Arme hängen durch und die Kamera ist leicht verdreht. Dazu kommt das Zahnspiel: Solange der Arm
+kraftlos ist, liegen die beiden Schulterritzel an verschiedenen Flanken. So zeigt sich, ob die Kalibrierung hilft.
 """
 import math
 import numpy as np
 import cv2
 import chess
 from .arm import kinematik as KI
-from .arm.arm import SERVOS, UEBERSETZUNG, SCHRITT, GREIFER, RITZEL_R, ZU, AUF
-from .arm.brett import Brettlage
+from .arm.arm import SERVOS, UEBERSETZUNG, SCHRITT, GREIFER, RICHTUNG_SOLL, RITZEL_R, ZU, AUF
+from .arm.bus import IDS, KLEIN
+from .arm.brett import PLATZ, Brettlage
 from .vision.zug import RADIUS
 
-RICHTUNG = {1: 1, 2: -1, 3: -1, 4: 1, 5: -1, 6: -1, 7: 1, 8: -1, 9: 1}       # wahr, der Steuerung unbekannt
+RICHTUNG = dict(RICHTUNG_SOLL)                                                # wahr, der Steuerung unbekannt
+SPIEL = {2: 6.0, 3: -5.0}                                                     # Schritte, um die ein kraftloses Schulterritzel im Zahnspiel versetzt liegt
+STEIF = 8.0                                                                   # Last in Promille je Schritt Regelabweichung
 HANDFEHLER = np.radians([0.0, 0.7, -0.6, 0.0, 0.8, 0.0])                      # so schief steht die L-Haltung
 DURCHHANG = np.radians([0, -0.35, -0.30, 0, -0.10, 0])
-BRETTFEHLER = dict(mitte_x=346.0, mitte_y=-5.0, dreh_grad=0.8, z=-46.5)
+BRETTFEHLER = dict(mitte_x=346.0, mitte_y=-5.0, dreh_grad=0.8, z=13.5)
 VMAX = {n: 2.5/i for n, i in UEBERSETZUNG.items()}                            # rad/s am Gelenk
 
 
@@ -34,8 +38,8 @@ class Welt:
         self.q = np.radians([3.0, 75, -80, 2, -70, 4]); self.g = 8.0
         self.lage = Brettlage(konf, dict(brett=BRETTFEHLER)); self.figuren = {}; self.gehalten = None; self.stoesse = []; self.licht = 1.0
         self.reg = {}
-        for s in range(1, 10):
-            r = bytearray(128); r[5] = s; r[48], r[49] = 0xE8, 3; r[55] = 1; r[62] = 120 if s < 7 else 50; r[63] = 27; self.reg[s] = r
+        for s in IDS:
+            r = bytearray(128); r[5] = s; r[11], r[12] = 0xFF, 15; r[48], r[49] = 0xE8, 3; r[55] = 1; r[62] = 50 if s in KLEIN else 120; r[63] = 27; self.reg[s] = r
         self.ofs = {s: float(self.rng.integers(500, 3500)) for s in self.reg}
         for s in self.reg: self.ofs[s] = (self.ofs[s] - self.horn(s)) % 4096
         self.aus = b""; self.spur = []; self.aufzeichnen = False
@@ -43,9 +47,9 @@ class Welt:
 
     # --- Servos
     def horn(self, s):
-        if s == GREIFER: return RICHTUNG[9]*SCHRITT*(self.g - ZU)/RITZEL_R
+        if s == GREIFER: return RICHTUNG[s]*SCHRITT*(self.g - ZU)/RITZEL_R
         for i, n in enumerate(KI.GELENKE):
-            if s in SERVOS[n]: return RICHTUNG[s]*UEBERSETZUNG[n]*SCHRITT*self.q[i]
+            if s in SERVOS[n]: return RICHTUNG[s]*UEBERSETZUNG[n]*SCHRITT*self.q[i] + (0 if self.reg[s][40] == 1 else SPIEL.get(s, 0))
     def pos(self, s): return (self.horn(s) + self.ofs[s]) % 4096
     def _wort(self, s, a): r = self.reg[s]; return r[a] | r[a + 1] << 8
 
@@ -54,8 +58,8 @@ class Welt:
             if not all(self.reg[s][40] == 1 for s in SERVOS[n]): continue
             e = np.mean([(self._wort(s, 42) - self.pos(s))/(RICHTUNG[s]*UEBERSETZUNG[n]*SCHRITT) for s in SERVOS[n]]) + DURCHHANG[i]
             self.q[i] += np.clip(e*min(1, dt*25), -VMAX[n]*dt, VMAX[n]*dt)
-        if self.reg[9][40] == 1:
-            e = (self._wort(9, 42) - self.pos(9))/(RICHTUNG[9]*SCHRITT)*RITZEL_R; alt = self.g
+        if self.reg[GREIFER][40] == 1:
+            e = (self._wort(GREIFER, 42) - self.pos(GREIFER))/(RICHTUNG[GREIFER]*SCHRITT)*RITZEL_R; alt = self.g
             self.g = float(np.clip(self.g + np.clip(e*min(1, dt*25), -40*dt, 40*dt), ZU, AUF + 0.5)); self._greifen(alt)
         if self.gehalten is not None:
             T = KI.vorwaerts(self.q); f = self.figuren[self.gehalten]; f["p"] = T[:3, 3] + T[:3, :3] @ f["im_greifer"]
@@ -81,8 +85,11 @@ class Welt:
         return self.lage.z if abs(u) < h and abs(v) < h else self.lage.z - 15
 
     def _stoss(self):
-        """Berühren die Finger beim Absenken eine fremde Figur?"""
-        T = KI.vorwaerts(self.q); unten = T[2, 3] - KI.SPITZE
+        """Berühren Finger oder Kamera eine fremde Figur, oder stößt ein Kopf ans Greifergehäuse?"""
+        T = KI.vorwaerts(self.q); unten = T[2, 3] - KI.SPITZE; L = KI.kamera(self.q)[:3, 3]
+        for k, f in self.figuren.items():
+            if T[2, 3] + PLATZ < f["p"][2] + f["h"] and math.hypot(*(T[:2, 3] - f["p"][:2])) < 15: self.stoesse.append((k, round(self.uhr.t, 2)))   # Kopf am Gehäuse
+            if k != self.gehalten and L[2] - 1.5 < f["p"][2] + f["h"] and math.hypot(*(L[:2] - f["p"][:2])) < 8 + 0.6*RADIUS[k[0].upper()]: self.stoesse.append((k, round(self.uhr.t, 2)))
         if unten > self.lage.z + 95: return
         for k, f in self.figuren.items():
             if k == self.gehalten or unten > f["p"][2] + f["h"]: continue
@@ -106,7 +113,9 @@ class Welt:
         if sid not in self.reg: return
         r = self.reg[sid]; a = b""
         if bef == 2:
-            v = int(self.pos(sid) + self.rng.integers(-1, 2)) % 4096; r[56], r[57] = v & 255, v >> 8; a = bytes(r[d[0]:d[0] + d[1]])
+            v = int(self.pos(sid) + self.rng.integers(-1, 2)) % 4096; r[56], r[57] = v & 255, v >> 8
+            l = int(np.clip((self._wort(sid, 42) - self.pos(sid))*STEIF, -1000, 1000)) if r[40] == 1 else 0; l = abs(l) | (0x400 if l < 0 else 0)
+            r[60], r[61] = l & 255, l >> 8; a = bytes(r[d[0]:d[0] + d[1]])
         if bef == 3:
             if d[0] == 40 and d[1] == 128: self.ofs[sid] = (2048 - self.horn(sid)) % 4096
             else: r[d[0]:d[0] + len(d) - 1] = d[1:]

@@ -4,7 +4,8 @@
   brettbot pruefen        Servos, Spannungen, Kamera, Stockfish und Kalibrierung prüfen
   brettbot richtungen     Drehrichtung jedes Servos bestimmen
   brettbot nullstellen    L-Haltung und Greifer als Bezug speichern
-  brettbot fahre grund    Grundstellung (auch: blick, oder ein Feld wie e4)
+  brettbot schulter       die beiden Schulterservos aufeinander abgleichen
+  brettbot fahre grund    Grundstellung (auch: blick, parken, oder ein Feld wie e4)
   brettbot frei           alle Servos kraftlos schalten (Arm festhalten!)
   brettbot brett          Feinabgleich: fünf Felder mit der Fingerspitze antasten
   brettbot kamera         Livebild mit Schärfewert zum Scharfstellen
@@ -20,11 +21,12 @@ from . import konfig
 from .arm import kalibrierung as KA, kinematik as KI
 from .arm.arm import Arm, Blockiert, ZU
 from .arm.brett import Brettlage, Greiffehler, Spieler, blickhaltung
-from .arm.bus import NAMEN, oeffne, warnung
+from .arm.bus import IDS, KETTE, NAMEN, oeffne, warnung
 
 PUNKTE = ("a1", "h1", "h8", "a8", "d4")
-EICHPOSEN = [(0, 0, 0, 0, 0), (-60, 0, -60, 0, 8), (40, 60, -40, 0, -6), (-60, -90, -80, 0, 5), (-80, 90, -80, 0, -8), (0, -60, -30, 14, 0),
-             (0, 60, -30, -14, 0), (-100, 0, -120, 0, 14), (-40, 0, -40, 20, -10), (-40, 0, -40, -20, 10)]
+# Verschiebung gegen die Kamerahaltung: vor, links, hoch (mm), Unterarm drehen, Hand kippen (Grad)
+EICHPOSEN = [(0, 0, 0, 0, 0), (-20, 0, -60, 0, 6), (60, 60, -60, 0, -8), (-20, -60, -60, 0, 4), (-40, 80, -90, 0, 0), (20, -50, -30, 14, 2),
+             (20, 50, -30, -14, 2), (0, 0, -60, 20, 0), (0, 0, -60, -20, 6), (100, 0, -80, 0, -14)]
 
 
 class Anlage:
@@ -40,13 +42,14 @@ class Anlage:
         """Zwischen zwei Aufrufen merkt sich die Simulation, wie die Servos sitzen."""
         import json
         p = konfig.ordner(True) / "welt.json"
-        if p.exists():
-            d = json.loads(p.read_text()); self.welt.q = np.array(d["q"]); self.welt.g = d["g"]; self.welt.ofs = {int(k): v for k, v in d["ofs"].items()}
+        d = json.loads(p.read_text()) if p.exists() else {}
+        if d.get("bauart") == konfig.BAUART:
+            self.welt.q = np.array(d["q"]); self.welt.g = d["g"]; self.welt.ofs = {int(k): v for k, v in d["ofs"].items()}
 
     def merke(self):
         if self.sim:
             import json
-            (konfig.ordner(True) / "welt.json").write_text(json.dumps(dict(q=self.welt.q.tolist(), g=self.welt.g, ofs=self.welt.ofs)))
+            (konfig.ordner(True) / "welt.json").write_text(json.dumps(dict(bauart=konfig.BAUART, q=self.welt.q.tolist(), g=self.welt.g, ofs=self.welt.ofs)))
 
     @property
     def bus(self):
@@ -71,7 +74,7 @@ class Anlage:
 
     def arm(self, korrigiert=True):
         kal = self.kal if korrigiert else {k: v for k, v in self.kal.items() if not k.startswith("korrektur") and k != "brett"}
-        a = Arm(self.bus, kal, self.konf, self.uhr); a.bereit(); return a
+        a = Arm(self.bus, kal, self.konf, self.uhr); a.bereit(None if self.sim else self.frag); return a
 
     def spieler(self):
         if "servos" in self.kal and "brett" not in self.kal: print("Hinweis: Der Feinabgleich fehlt noch („brettbot brett“). Der Arm trifft die Felder nur grob.")
@@ -92,27 +95,42 @@ def pruefen(an, w):
     def z(ok, t): nonlocal gut; gut &= ok; print(("OK     " if ok else "FEHLT  ") + t)
     try:
         bus = an.bus
-        for s in range(1, 10):
+        for s in IDS:
             st = bus.status(s) or bus.status(s)
             if st is None: z(False, f"Servo {s} {NAMEN[s]}: antwortet nicht"); continue
             f = warnung(s, st); z(not f, f"Servo {s} {NAMEN[s]}: {st['volt']:.1f} V, {st['temp']} °C {f}")
+        stumm = [s for s in KETTE if not bus.ping(s)]
+        if stumm: print(f"       Kabelkette: Treiber, Servo {', '.join(map(str, KETTE))}. Zuerst das Kabel vor Servo {stumm[0]} prüfen.")
+        if bus.ping(9): z(False, "Servo 9 antwortet noch. In V4 ist er übrig, bitte abstecken")
     except (SystemExit, Exception) as e: z(False, f"Servo-Treiber: {e}")
     try: b = an.kamera.bild(); z(True, f"Kamera: {b.shape[1]} × {b.shape[0]}")
     except (SystemExit, Exception) as e: z(False, f"Kamera: {e}")
     p = an.konf.get("stockfish") or shutil.which("stockfish"); z(bool(p), f"Stockfish: {p or 'nicht gefunden, es spielt der einfache Ersatzgegner'}")
-    for k, t in (("servos", "Nullstellung (brettbot nullstellen)"), ("brett", "Feinabgleich (brettbot brett)"), ("blick", "Kamera geeicht (brettbot eichen)")): z(k in an.kal, t)
+    for k, t in (("servos", "Nullstellung (brettbot nullstellen)"), ("schulter", "Schulterservos abgeglichen (brettbot schulter)"), ("brett", "Feinabgleich (brettbot brett)"), ("blick", "Kamera geeicht (brettbot eichen)")): z(k in an.kal, t)
     print("Alles bereit." if gut else "Die Zeilen mit FEHLT zuerst erledigen.")
 
 
 def richtungen(an, w):
-    r = KA.richtungen(an.bus, an.frag, an.uhr); an.speichere(dict(richtungen={str(k): v for k, v in r.items()}))
+    r = KA.richtungen(an.bus, an.frag, an.uhr); f = KA.auffaellig(r)
+    if f: print("Passt nicht zum CAD: " + ", ".join(f"Servo {s} ({NAMEN[s]})" for s in f) + ". Bitte „brettbot richtungen“ noch einmal ausführen und genau hinsehen. "
+                "Kommt dasselbe heraus, sitzt der Servo anders herum als geplant. Das Programm fährt mit deinen Antworten.")
+    else: print("Alle Drehrichtungen passen zum CAD.")
+    an.speichere(dict(richtungen={str(k): v for k, v in r.items()}))
 
 
 def nullstellen(an, w):
     if "richtungen" not in an.kal: raise SystemExit("Zuerst „brettbot richtungen“.")
     r = {int(k): v for k, v in an.kal["richtungen"].items()}
     c = KA.nullstellen(an.bus, r, an.frag, an.uhr); g = KA.greifer(an.bus, an.frag, an.uhr)
-    an.speichere(dict(servos=c, greifer=g))
+    an.speichere(dict(servos=c, greifer=g, schulter=None, brett=None, korrektur_grad=None, korrektur_nicken_grad=None, blick=None))
+    print("Als Nächstes: „brettbot fahre grund --tempo 0.1“, dann „schulter“, „brett“ und „eichen“.")
+
+
+def schulter(an, w):
+    an.frag("Der Arm fährt gleich in die Grundstellung und dann nach vorne über das Brett. Räum das Brett leer.")
+    s = an.spieler(); s.grund(); s.arm.gerade(300, 0, s.hoch); d, vor, nach = KA.schulter(s.arm)
+    print(f"  Lastunterschied der beiden Schulterservos: vorher {abs(vor):.1f} %, jetzt {abs(nach):.1f} % (Nullpunkte um je {abs(d):.0f} Schritte verschoben)")
+    an.speichere(dict(servos=s.arm.kal["servos"], schulter=round(nach, 1))); s.grund()
 
 
 def _taste():
@@ -150,24 +168,25 @@ def brett(an, w):
         m.append((v, l, _antasten(an, arm, (v, l)))); x, y, _ = KI.vorwaerts(arm.soll)[:3, 3]; arm.gerade(x, y, lage.z + 110)
     neu, p = KA.ausgleich(m, an.konf, an.kal)
     for n, x in zip(KA.NAMEN_P, p): print(f"  {n:20s} {x:+.2f}")
-    print(f"  Restfehler {neu['rest_mm']:.1f} mm", "(gut)" if neu["rest_mm"] < 2 else "(zu groß: noch einmal antasten und Riemenspannung prüfen)")
-    an.speichere(neu); arm.zu(KI.L_HALTUNG)
+    print(f"  Restfehler {neu['rest_mm']:.1f} mm", "(gut)" if neu["rest_mm"] < 2 else "(zu groß: noch einmal antasten, Schrauben an Rädern und Ritzeln prüfen)")
+    an.speichere({**neu, "blick": None}); arm.zu(KI.L_HALTUNG); print("Als Nächstes: „brettbot eichen“.")
 
 
 def fahre(an, w):
     s = an.spieler()
     if w.ziel == "blick": s.blick()
+    elif w.ziel == "parken": s.parken()
     else:
         s.grund()
         if w.ziel != "grund":
-            x, y = s.lage.feld(chess.parse_square(w.ziel)); s.arm.greifer(ZU); s.arm.gerade(x, y, s.hoch); s.arm.gerade(x, y, s.lage.z + KI.SPITZE + w.hoehe)
+            x, y = s.lage.feld(chess.parse_square(w.ziel)); s.arm.greifer(ZU); s._reise(x, y, s.arm.soll[5]); s.arm.gerade(x, y, s.lage.z + KI.SPITZE + w.hoehe)
     f = s.arm.nachregeln(); print("Angekommen, Restabweichung je Gelenk in Grad:", np.degrees(f).round(2))
-    if an.sim and w.ziel not in ("grund", "blick"):
+    if an.sim and w.ziel not in ("grund", "blick", "parken"):
         T = KI.vorwaerts(an.welt.q); wx, wy = an.welt.lage.feld(chess.parse_square(w.ziel)); print(f"Simulation: Die Spitze steht {math.hypot(T[0, 3] - wx, T[1, 3] - wy):.1f} mm neben der wahren Feldmitte.")
 
 
 def frei(an, w):
-    an.frag("Halt den Arm fest, er wird gleich kraftlos."); [an.bus.moment(s, False) for s in range(1, 10)]; print("Alle Servos sind kraftlos.")
+    an.frag("Halt den Arm fest, er wird gleich kraftlos."); an.bus.momente(IDS, False); print("Alle Servos sind kraftlos.")
 
 
 def kamera(an, w):
@@ -185,7 +204,7 @@ def eichen(an, w):
     an.frag("Brett ganz leer räumen und gleichmäßig beleuchten. Der Arm fährt danach zehn Stellungen über dem Brett an.")
     s = an.spieler(); s.grund(); s.blick(); B = []
     for i, (dx, dy, dz, a, n) in enumerate(EICHPOSEN):
-        q = blickhaltung(s.lage, dx, dy, dz); q[3] += math.radians(a); q[4] += math.radians(n)
+        q = blickhaltung(s.lage, dx, dy, dz, n); q[3] += math.radians(a)
         s.arm.zu(q); an.uhr.sleep(0.4); B.append(an.kamera.bild()); print(f"  Bild {i + 1} von {len(EICHPOSEN)}: Brett {'erkannt' if KM.ecken(B[-1]) is not None else 'nicht erkannt'}")
     K, d, rms, n = KM.eichen(B, an.konf["feld_mm"]); print(f"  Objektiv geeicht mit {n} Bildern, Fehler {rms:.2f} Bildpunkte", "(gut)" if rms < 1 else "(zu groß, Schärfe und Licht prüfen)")
     s.blick(); leer = an.kamera.bild(); an.frag("Stell jetzt eine Figur auf a1.")
@@ -243,7 +262,7 @@ def spielen(an, w):
 
 def demo(an, w):
     """Richtet den simulierten Roboter ein und spielt ein paar Züge."""
-    for b in ("richtungen", "nullstellen", "brett", "eichen"): print(f"\n=== brettbot {b} ==="); main([b, "--sim"])
+    for b in ("richtungen", "nullstellen", "schulter", "brett", "eichen"): print(f"\n=== brettbot {b} ==="); main([b, "--sim"])
     print("\n=== brettbot spielen ==="); main(["spielen", "--sim", "--zuege", str(w.zuege)])
 
 
@@ -251,7 +270,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="brettbot", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = argparse.ArgumentParser(add_help=False); g.add_argument("--sim", action="store_true", help="simulierter Roboter"); g.add_argument("--port"); g.add_argument("--tempo", type=float, help="0.1 (sehr langsam) bis 1")
     sub = ap.add_subparsers(dest="befehl", required=True)
-    for n in ("pruefen", "richtungen", "nullstellen", "brett", "frei", "kamera", "eichen", "sieh"): sub.add_parser(n, parents=[g])
+    for n in ("pruefen", "richtungen", "nullstellen", "schulter", "brett", "frei", "kamera", "eichen", "sieh"): sub.add_parser(n, parents=[g])
     a = sub.add_parser("demo", parents=[g]); a.add_argument("--zuege", type=int, default=6)
     a = sub.add_parser("fahre", parents=[g]); a.add_argument("ziel"); a.add_argument("--hoehe", type=float, default=10, help="mm der Fingerspitze über dem Brett")
     a = sub.add_parser("greife", parents=[g]); a.add_argument("von"); a.add_argument("nach"); a.add_argument("figur", nargs="?", default="P", help="K Q R B N P")

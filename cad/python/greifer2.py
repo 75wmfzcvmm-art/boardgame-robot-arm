@@ -25,7 +25,8 @@ X_P0, X_P1 = X_HORN + 0.2, X_HORN + 0.2 + PW    # Ritzel / Zahnstangen in X
 RACK_TIP, RACK_ROOT, RACK_TOP = RP - M, RP + 1.25*M, 16.5    # Zahnstange (oben), Z
 RACK_L = 36.0
 HW = 22.5                                  # halbe Gehaeusebreite in Y (Zahnstangen duerfen seitlich herausfahren)
-HZ = RACK_TOP + 0.3 + 1.6                  # 18,4: halbe Gehaeusehoehe in Z
+T_DA = 2.4                                 # Dach und Boden der Fuehrung (V3: 1,6)
+HZ = RACK_TOP + 0.3 + T_DA                 # 19,2: halbe Gehaeusehoehe in Z
 X_BW = (X_EAR + S.EAR_Z1 - S.EAR_Z0, X_EAR + S.EAR_Z1 - S.EAR_Z0 + 2.0)   # Rueckwand der Fuehrung liegt auf den Laschen (V3.8: Lasche 1,4)
 X_FW = (X_P1 + 0.4, X_P1 + 2.4)            # Vorderwand mit Schlitzen
 X_CAR = (X_FW[1] + 0.2, X_FW[1] + 2.7)     # Backentraeger
@@ -38,7 +39,7 @@ GRIP_ZOFF = 0.0
 G_POSE = 10.0                              # Darstellung/Pruefung: Finger um eine Figur (Oeffnung 20 mm)
 L_GRIP3 = X_ROLL + GRIP_X
 G_MIN, G_MAX = 3.0, 20.0                   # halbe Oeffnung (Innenflaeche Finger) zu / auf
-TAB_Z = (13.8, 16.2)
+TAB_Z = (13.8, 16.5)                       # V4: buendig mit dem Zahnstangenruecken, liegt beim Druck auf
 
 def hub_deg(g):
     """Servowinkel relativ zu 'zu' fuer die halbe Oeffnung g."""
@@ -76,7 +77,6 @@ def ritzel():
     g = g.cut(cq.Workplane("YZ").workplane(offset=X_P1 - M2_HEAD_CB).pushPoints(hp).circle(M2_HEAD_D/2).extrude(5))
     g = g.cut(cyl_x(0, 0, 3.0, X_P0 - 1, X_P0 + S.HORN_SCREW_HEAD[1] + 0.5))
     g = g.cut(cyl_x(0, 0, 1.6, X_P0 - 1, X_P1 + 1))                       # Zugang Mittelschraube
-    g = g.cut(cq.Workplane("YZ").workplane(offset=X_P0 - 1).pushPoints([(0, 7.0), (0, -7.0)]).circle(2.2).extrude(PW + 2))   # Erleichterung (90 Grad zu den Hornschrauben)
     return g
 
 def _rack_teeth_xs(y0, y1):
@@ -144,37 +144,44 @@ EAR_PTS = [(-S.SHAFT_X + hx, hy) for hx, hy in S.EAR_HOLES]       # V3.8b: 4 Loe
 
 def greifer_basis():
     """Anschraubscheibe am Rollflansch + Wiege fuer den Greiferservo + Laschenplatte."""
-    b = cyl_x(0, 0, 11.0, FL_X1, GS_BOT - 0.2)
+    b = cyl_x(0, 0, 11.6, FL_X1, GS_BOT - 0.2)
     ip = [(s*6.0, 0.0) for s in (1, -1)]                                       # 2x M3x10 in die Einsaetze des Rollflanschs
     for y, z in ip:
         b = b.cut(cyl_x(y, z, M3_CLEAR/2, FL_X1 - 0.1, GS_BOT))
         b = b.cut(cyl_x(y, z, M3_HEAD_D/2, GS_BOT - 0.2 - M3_HEAD_CB, GS_BOT))
     wz = SB_Z + 0.3
     for sg in (1, -1):                                                         # Wangen der Wiege oben/unten
-        b = b.union(box(FL_X1 + 1, X_EAR, SB_Y[0] - 1, SB_Y[1] + 1, *sorted((sg*wz, sg*(wz + 2.0)))))
-    plate = box(X_EAR - 3.0, X_EAR, SB_Y[0] - 5.8, SB_Y[1] + 6.0, -wz - 2.0, wz + 2.0)
+        # Umriss mit 45-Grad-Schraegen: beginnt auf der Scheibe und traegt die Laschenplatte, nichts startet beim Druck in der Luft
+        ya, yb, x0, xp = SB_Y[0] - 5.8, SB_Y[1] + 6.0, FL_X1 + 1, X_EAR - 3.0
+        U = [(x0, -7.4), (x0, SB_Y[1] + 1), (xp - (yb - SB_Y[1] - 1), SB_Y[1] + 1), (xp, yb), (X_EAR, yb), (X_EAR, ya), (xp, ya), (xp + ya + 7.4, -7.4)]
+        za, zb = sorted((sg*wz, sg*(wz + 2.4)))
+        b = b.union(cq.Workplane("XY").workplane(offset=za).polyline(U).close().extrude(zb - za))
+    plate = box(X_EAR - 3.0, X_EAR, SB_Y[0] - 5.8, SB_Y[1] + 6.0, -wz - 2.4, wz + 2.4)
     plate = plate.cut(box(X_EAR - 4, X_EAR + 1, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -wz, wz))
     for y, z in EAR_PTS:
         plate = plate.cut(cyl_x(y, z, 0.9, X_EAR - 4, X_EAR + 1))                # Vorbohrung ST2,2 (4x)
+    plate = plate.cut(cyl_x(6.0, 0, 1.65, X_EAR - 4, X_EAR + 1))                 # Durchlass fuer den Schluessel zur Flanschschraube
     return b.union(plate)
 
 def greifer_fuehrung():
     """Gehaeuse um Ritzel und Zahnstangen: Rueckwand auf den Laschen, Fuehrungsleisten, Vorderwand mit Schlitzen."""
     o = box(X_BW[0], X_FW[1], -HW, HW, -HZ, HZ)
-    i = box(X_BW[1], X_FW[0], -HW - 1, HW + 1, -HZ + 1.6, HZ - 1.6)
+    i = box(X_BW[1], X_FW[0], -HW - 1, HW + 1, -HZ + T_DA, HZ - T_DA)
     h = o.cut(i)
     # Fuehrungsleisten hinter den Zahnstangen (ausserhalb des Horns r 10), zuerst vereinigen
     for sg in (1, -1):
-        za, zb = sorted((sg*(RACK_ROOT + 0.8), sg*(HZ - 1.5)))
+        za, zb = sorted((sg*(RACK_ROOT + 0.8), sg*(HZ - T_DA + 0.1)))
         h = h.union(box(X_P0 - 2.0, X_P0 - 0.2, -HW + 1.0, HW - 1.0, za, zb))          # duenne Leiste direkt hinter der Zahnstange
-        for yr in (-HW + 1.0, -9.0, 7.4, HW - 2.6):                                   # Stuetzrippen zur Rueckwand
-            h = h.union(box(X_BW[1] - 0.01, X_P0 - 1.9, yr, yr + 1.6, za, zb))
+        for yr in (-HW + 1.0, -9.4, 7.4, HW - 3.0):                                   # Stuetzrippen zur Rueckwand
+            h = h.union(box(X_BW[1] - 0.01, X_P0 - 0.3, yr, yr + 2.0, za, zb))
+            if sg > 0:                                            # oben: Schraege von der Rueckwand her, sonst haengen die Rippen beim Druck frei
+                h = h.union(cq.Workplane("XZ").workplane(offset=-yr - 2.0).polyline([(X_BW[1] - 0.01, 6.7), (X_BW[1] - 0.01, za + 0.1), (X_P0 - 0.3, za + 0.1), (X_P0 - 0.3, za - 1.0)]).close().extrude(2.0))
     h = h.cut(box(X_BW[0] - 1, GS_BOT + S.BODY_H + 0.5, SB_Y[0] - 0.3, SB_Y[1] + 0.3, -SB_Z - 0.3, SB_Z + 0.3))   # Servokoerper
     for y, z in EAR_PTS:
         h = h.cut(cyl_x(y, z, 1.2, X_BW[0] - 1, X_BW[1] + 0.5))                    # ST2,2 x 9,5 durch Wand + Lasche (4x)
     # Vorderwand: Schlitze fuer die Laschen, Zugang zu den Ritzelschrauben
     for sg in (1, -1):
-        za, zb = sorted((sg*(TAB_Z[0] - 0.4), sg*(TAB_Z[1] + 0.4)))
+        za, zb = sorted((sg*(TAB_Z[0] - 0.4), sg*(TAB_Z[1] + 0.3)))
         ya, yb = sorted((sg*(G_MIN + F_DEPTH/2 - 3.6), sg*(HW + 1)))
         h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, ya, yb, za, zb))
     h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).slot2D(2*S.HORN_HOLE_R + 5.2, 5.2).extrude(5))   # V3.8c: Langloch fuer Mittel- und Ritzelschrauben (r 6,05: Stege waren 0,85)
@@ -182,9 +189,11 @@ def greifer_fuehrung():
     h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, EAR_Y[0] - 2.4, 10.6, -ez, ez))          # V3.8b: Zugang Laschenschrauben Y +8,1 (2x), bis ins Fenster
     h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, -HW - 1, EAR_Y[1] + 2.6, -ez, ez))       # V3.8b: Kerbe fuer Laschenschrauben Y -19,9 (2x)
     for sg in (1, -1):                                                              # Erleichterungsfenster
-        h = h.cut(box(X_BW[0] - 1, X_BW[1] + 1, -15.0, 15.0, *sorted((sg*8.5, sg*(HZ - 3.0)))))
-        h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, *sorted((sg*10.5, sg*(HW - 3.0))), -9.5, 9.5))
-    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(1.4))   # Kanten runden; V3.7b: 1,4 statt 4 (Platten sind 1,6 dick)
+        if sg > 0: h = h.cut(box(X_FW[0] - 1, X_FW[1] + 1, 10.5, HW - 3.0, -9.5, 9.5))
+        else:                                                                       # V4: Oberkante unter 45 Grad, sonst beginnt die Ecke beim Druck in der Luft
+            zr = HZ - T_DA; P = [(-HW - 1, -ez), (-HW + 3.0, -ez), (-HW + 3.0, -9.5), (-10.5, -9.5), (-10.5, ez), (-10.5 - (zr - ez), zr), (-HW - 1, zr)]
+            h = h.cut(cq.Workplane("YZ").workplane(offset=X_FW[0] - 1).polyline(P).close().extrude(X_FW[1] - X_FW[0] + 2))
+    h = h.intersect(box(X_BW[0] - 0.1, X_FW[1] + 0.1, -HW - 0.1, HW + 0.1, -HZ, HZ).edges("|X").fillet(2.0))   # Kanten runden; V3.7b: 1,4 statt 4 (Platten sind 1,6 dick)
     return h
 
 def masse_g():

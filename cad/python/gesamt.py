@@ -1,178 +1,120 @@
-"""Gesamtbaugruppe in beliebiger Pose, Kollisionspruefung, Umgebung (Basis-Platzhalter, Brett, Figuren)."""
-import math, itertools, cadquery as cq
-from OCP.gp import gp_Trsf, gp_Ax1, gp_Pnt, gp_Dir, gp_Vec
-from params import *
-from arm import box
-import arm, verkleidung as vk, teil1_schulter as t1, huelle, kin, ellbogen as eb, hand3 as h3, sts3032 as S
+"""Gesamtbaugruppe V4: Teile je Glied, Lage in beliebiger Pose, Kollisionen, Massen."""
+import itertools, functools
+from arm import *
+import raeder as RD, turm as TU, oberarm as OA, unterarm as UA, hand3 as H3, hand4 as H4, greifer2 as G2, kamera as KA, sts3032 as S3, basis as BA, kin
 
-def T_rotz(a):  t = gp_Trsf(); t.SetRotation(gp_Ax1(gp_Pnt(0,0,0), gp_Dir(0,0,1)), a); return t
-def T_rotx(a):  t = gp_Trsf(); t.SetRotation(gp_Ax1(gp_Pnt(0,0,0), gp_Dir(1,0,0)), a); return t
-def T_roty(a):  t = gp_Trsf(); t.SetRotation(gp_Ax1(gp_Pnt(0,0,0), gp_Dir(0,1,0)), a); return t
-def T_tr(x,y,z): t = gp_Trsf(); t.SetTranslation(gp_Vec(x,y,z)); return t
-def mul(*ts):
-    r = gp_Trsf()
-    for t in ts: r = r.Multiplied(t)
-    return r
-def place(shape, trsf):
-    s = shape.val() if hasattr(shape, "val") else shape
-    return s.moved(cq.Location(trsf))
-
-_cache = {}
-def parts():
-    if _cache: return _cache
-    c = _cache
-    c["grundplatte"] = t1.grundplatte().val(); c["wange_r"] = t1.wange(1).val(); c["wange_l"] = t1.wange(-1).val()
-    c["servohalter"] = t1.servohalter().val(); c["servohalter2"] = t1.servohalter(SERVO2_XP, vorne=True).val()
-    c["scheibe40"] = t1.scheibe_klein_welt(); c["scheibe40_2"] = t1.scheibe_klein_welt(SERVO2_XP)
-    c["haube"] = huelle.haube().val(); c["deckel_r"] = huelle.wangendeckel(1).val(); c["deckel_l"] = huelle.wangendeckel(-1).val()
-    import schulter_gehaeuse as SG   # V3.7: Schultergehaeuse ersetzt Haube, Wangendeckel und Frontabdeckung
-    c["gehaeuse_r"] = SG.halbschale(1).val(); c["gehaeuse_l"] = SG.halbschale(-1).val()
-    c["abdeckung_v"] = huelle.abdeckung_vorne().val()
-    c["nabe"] = arm.oberarm_nabe().val()
-    c["kopf_l"] = eb.ellbogenkopf(L1, "l").val(); c["kopf_r"] = eb.ellbogenkopf(L1, "r").val()
-    c["abd_l"] = eb.riemenabdeckung(L1, -1).val(); c["abd_r"] = eb.riemenabdeckung(L1, 1).val()
-    c["scheibe_ea"] = eb._scheibe40(L1, -1); c["scheibe_eb"] = eb._scheibe40(L1, 1)
-    c["lager_el"] = eb.ellbogen_lager(-1, L1); c["lager_er"] = eb.ellbogen_lager(1, L1)
-    c["riemen_a"] = eb.riemen(L1, -1); c["riemen_b"] = eb.riemen(L1, 1)
-    c["welle_e"] = eb.cyl_y(0, 0, SHAFT_D/2, -eb.SHAFT_E/2, eb.SHAFT_E/2).val()
-    c["oa_l"] = vk.oberarm_schale(-1).val(); c["oa_r"] = vk.oberarm_schale(1).val()
-    c["ua_l"] = eb.unterarm_links().val(); c["ua_r"] = eb.unterarm_rechts().val()
-    c["uah_l"] = eb.unterarm_haube(-1).val(); c["uah_r"] = eb.unterarm_haube(1).val()
-    c["ua_v"] = eb.unterarm_vorne().val(); c["zapfen"] = eb.drehzapfen().val(); c["schiene"] = t1.halterschiene().val(); c["schiene2"] = t1.halterschiene(SERVO2_XP).val(); c["lager"] = eb.rohr_lager()
-    c["hand"] = h3.hand_koerper().val(); c["zinke"] = h3.hand_lagerzinke().val()
-    import kamera as KAM
-    c["kam_halter"] = KAM.kamera_halter().val(); c["kamera"] = KAM.kamera_dummy()
-    import greifer2 as g2
-    c["g_basis"] = g2.greifer_basis().val(); c["g_fuehrung"] = g2.greifer_fuehrung().val(); c["ritzel"] = g2.ritzel_gestellt()
-    c["zst_o"] = g2.zahnstange(g2.G_POSE).val(); c["zst_u"] = g2.unten(c["zst_o"])
-    c["finger_o"] = g2.finger(g2.G_POSE).val(); c["finger_u"] = g2.unten(c["finger_o"])
-    c["rollflansch"] = h3.rollflansch().val()
-    c["lager_roll"] = (cq.Workplane("YZ").workplane(offset=h3.RB_X0).circle(h3.RBRG[1]/2).circle(h3.RBRG[0]/2).extrude(h3.RBRG[2])).val()
-    c["lager_nick"] = eb.cyl_y(0, 0, 11.0, *h3.PIN_BRG).cut(eb.cyl_y(0, 0, 4.0, 0, 40)).val()
-    c["stift"] = eb.cyl_y(0, 0, 4.0, eb.PIN_WALL[0], eb.PIN_WALL[0] + 16.0).val()
-    c["servo"] = arm.servo_solid(); c["servo_k"] = S.solid()
-    import basis as BA
-    c["basis"] = BA.gehaeuse().val(); c["basis_deckel"] = BA.deckel().val(); c["manschette"] = BA.manschette().val()
-    c["anschlag_l"] = BA.brettanschlag(1).val(); c["anschlag_r"] = BA.brettanschlag(-1).val()
-    c["tt_unten"], c["tt_oben"] = BA.drehteller()
-    c["servo_basis"] = c["servo"].moved(cq.Location(BA.servo_trsf()))
-    # V3.5 Elektronik (Platzhalter): Wandler Mini560 Pro (33 x 18 x 5,4, V3.9b) und Verteiler im vorderen Unterarm, Servo-Treiber in der Basis
-    c["wandler"] = box(195.5, 228.5, -9.0, 9.0, -7.0, -1.6).val()
-    c["verteiler"] = box(207.0, 219.0, -7.0, 7.0, -1.2, 6.8).val()
-    c["treiberplatte"] = BA.treiberplatte().val(); _z = BA.ADP_Z + BA.ADP_T + BA.ADP_BOSS      # V3.9b
-    c["treiber"] = box(BA.BOARD_C[0] - BA.BOARD_W/2, BA.BOARD_C[0] + BA.BOARD_W/2, -BA.BOARD_L/2, BA.BOARD_L/2, _z, _z + 12).val()
-    c["welle"] = cq.Workplane("XZ").center(*SHOULDER).circle(SHAFT_D/2).extrude(40, both=True).val()   # 8 h6 x 80
-    return c
-
-COL = {"manschette":"#3a3d42","anschlag_l":"#2b2f36","anschlag_r":"#2b2f36","basis":"#2b2f36","basis_deckel":"#2b2f36","tt_unten":"silver","tt_oben":"silver","grundplatte":"steelblue","wange_r":"darkorange","wange_l":"darkorange","servohalter":"seagreen","servohalter2":"seagreen",
-       "scheibe40":"gold","scheibe40_2":"gold","haube":"#2b2f36","deckel_r":"#2b2f36","deckel_l":"#2b2f36","abdeckung_v":"#2b2f36","gehaeuse_r":"#eceef0","gehaeuse_l":"#eceef0",
-       "nabe":"darkorange","rohr1":"#b8bcc2","abd_l":"#eef0f2","abd_r":"#eef0f2","scheibe_ea":"gold","scheibe_eb":"gold","lager_el":"silver","lager_er":"silver","welle_e":"silver","riemen_a":"#202020","riemen_b":"#202020","kopf_l":"seagreen","kopf_r":"seagreen","uah_l":"#eef0f2","uah_r":"#eef0f2","ua_l":"darkorange","ua_r":"darkorange","ua_v":"steelblue",
-       "lager":"silver","hand":"darkorange","kam_halter":"darkorange","kamera":"#1a3d1a","zinke":"darkorange","g_basis":"#4a4f57","g_fuehrung":"#4a4f57","ritzel":"#4a4f57","zst_o":"#4a4f57","zst_u":"#4a4f57","finger_o":"#202020","finger_u":"#202020","rollflansch":"#4a4f57","lager_roll":"silver","lager_nick":"silver","stift":"silver","backe":"gold","welle":"silver",
-       "oa_l":"#eef0f2","oa_r":"#eef0f2"}
-
-def pose_from_target(x, y, z, modus="senkrecht", roll=0.0):
-    return kin.gelenke(x, y, z, modus, roll)
-
-def frames(yaw, a1, a2, a4, a5, a6):
+W1_NULL = 0.0
+def frames(yaw=0.0, a1=0.0, a2=0.0, a4=0.0, a5=0.0, a6=0.0):
     B = T_rotz(yaw)
-    L1T = mul(B, T_tr(SHOULDER[0], 0, SHOULDER[1]), T_roty(-a1))
-    L2T = mul(L1T, T_tr(L1, ARM_YOFF, 0), T_roty(-a2))
-    L2bT = mul(L2T, T_rotx(a4))
-    L3T = mul(L2bT, T_tr(L2, 0, 0), T_roty(-a5))
-    L4T = mul(L3T, T_tr(h3.X_ROLL, 0, 0), T_rotx(a6))
-    return B, L1T, L2T, L2bT, L3T, L4T
+    F1 = mul(B, T_tr(SHOULDER[0], 0, SHOULDER[1]), T_roty(-a1)); F2 = mul(F1, T_tr(L1, 0, 0), T_roty(-a2)); F2b = mul(F2, T_rotx(a4))
+    F3 = mul(F2b, T_tr(L2, 0, 0), T_roty(-a5)); F4 = mul(F3, T_tr(H3.X_ROLL, 0, 0), T_rotx(a6))
+    return {"W": gp_Trsf(), "B": B, "L1": F1, "L2": F2, "L2b": F2b, "L3": F3, "L4": F4}
+ry = lambda x, y, z: mul(T_tr(x, y, z), T_rotx(-math.pi/2))          # Lager: Achse z -> +Y
+rx = lambda x: mul(T_tr(x, 0, 0), T_roty(math.pi/2))
+WF_S, WF_E = -146.0, 90.0                                               # Kabelfenster in den Zapfen (Oberarmrahmen)
 
-def _tf(sh): return sh.wrapped.Transformation()
+@functools.lru_cache(None)
+def teile():
+    """{schluessel: (glied, form, art, name)}  art: druck/servo/lager/elektronik"""
+    P = {}
+    def add(k, glied, form, art, name): P[k] = (glied, val(form), art, name)
+    alt = lambda s: val(s).translate(cq.Vector(0, 0, OLD_Z)); sv = servo_solid(); s3 = S3.solid(); l6, l4 = lager(B06), lager(B04)
+    add("basis", "W", alt(BA.gehaeuse()), "druck", "T0-1 Basisgehäuse"); add("basis_deckel", "W", alt(BA.deckel()), "druck", "T0-2 Bodendeckel")
+    add("treiberplatte", "W", alt(BA.treiberplatte()), "druck", "T0-5 Treiberplatte"); add("lagerturm", "W", TU.lagerturm(), "druck", "T0-6 Lagerturm")
+    add("anschlag_l", "W", alt(BA.brettanschlag(1)), "druck", "T0-4 Brettanschlag links"); add("anschlag_r", "W", alt(BA.brettanschlag(-1)), "druck", "T0-4 Brettanschlag rechts")
+    z = BA.ADP_Z + BA.ADP_T + BA.ADP_BOSS
+    add("treiber", "W", alt(box(BA.BOARD_C[0] - BA.BOARD_W/2, BA.BOARD_C[0] + BA.BOARD_W/2, -BA.BOARD_L/2, BA.BOARD_L/2, z, z + 12)), "elektronik", "Servo-Treiber")
+    add("servo1", "W", alt(sv.moved(cq.Location(BA.servo_trsf()))), "servo", "Servo 1 Basis (STS3215)")
+    add("lager_b4", "W", place(l6, T_tr(0, 0, Z_B0U)), "lager", "Lager 6806"); add("lager_b6", "W", place(l6, T_tr(0, 0, Z_B06)), "lager", "Lager 6806")
+    add("drehscheibe", "B", TU.drehscheibe(), "druck", "T1-1 Drehscheibe"); add("turm_l", "B", TU.turm_links(), "druck", "T1-2 Turm links"); add("turm_r", "B", TU.turm_rechts(), "druck", "T1-3 Turm rechts")
+    add("turm_schutz", "B", TU.turm_schutz(), "druck", "T1-4 Radschutz Schulter"); add("armauflage", "B", TU.armauflage(), "druck", "T1-6 Armauflage")
+    add("servo2", "B", place(sv, TU.T_S2), "servo", "Servo 2 Schulter vorne (STS3215)"); add("servo3", "B", place(sv, TU.T_S3), "servo", "Servo 3 Schulter hinten (STS3215)")
+    add("lager_s6", "B", place(l6, ry(0, Y_LW, ZS)), "lager", "Lager 6806"); add("lager_s4", "B", place(l4, ry(0, Y_RW - 7, ZS)), "lager", "Lager 6804")
+    add("rad_s", "L1", RD.rad_mit_zapfen(Z_S, WF_S), "druck", "T2-1 Schulterrad 54 Z"); add("scheibe_s", "L1", RD.haltescheibe(), "druck", "T2-4 Haltescheibe")
+    add("kappe_s", "B", val(TU.kappe()).translate(cq.Vector(0, 0, ZS)), "druck", "T1-5 Kappe")
+    h = val(OA.haelfte()); e = OA.ellbogen_lage(); k = val(OA.kappe_arm())
+    add("arm_u", "L1", h, "druck", "T2-5 Oberarmhälfte"); add("arm_o", "L1", place(h, e), "druck", "T2-5 Oberarmhälfte")
+    add("verbinder", "L1", val(OA.verbinder()).translate(cq.Vector(L1/2, 0, 0)), "druck", "T2-6 Verbinder")
+    add("kappe_au", "L1", k, "druck", "T2-7 Armkappe"); add("kappe_ao", "L1", place(k, e), "druck", "T2-7 Armkappe")
+    add("rad_e", "L1", place(RD.rad_mit_zapfen(Z_E, WF_E), T_tr(L1, 0, 0)), "druck", "T2-2 Ellbogenrad 36 Z"); add("scheibe_e", "L1", place(RD.haltescheibe(), T_tr(L1, 0, 0)), "druck", "T2-4 Haltescheibe")
+    add("ell_l", "L2", UA.ellbogen_links(), "druck", "T3-1 Ellbogen links"); add("ell_r", "L2", UA.ellbogen_rechts(), "druck", "T3-2 Ellbogen rechts")
+    add("ell_schutz", "L2", UA.ellbogen_schutz(), "druck", "T3-7 Radschutz Ellbogen"); add("kappe_e", "L2", TU.kappe(), "druck", "T1-5 Kappe")
+    add("servo4", "L2", place(sv, UA.T_S4), "servo", "Servo 4 Ellbogen (STS3215)")
+    add("lager_e6", "L2", place(l6, ry(0, Y_LW, 0)), "lager", "Lager 6806"); add("lager_e4", "L2", place(l4, ry(0, Y_RW - 7, 0)), "lager", "Lager 6804")
+    add("drehg", "L2", UA.drehgehaeuse(), "druck", "T3-3 Drehgehäuse"); add("servo5", "L2", place(sv, UA.T_S5), "servo", "Servo 5 Unterarm drehen (STS3215)")
+    add("lager_46", "L2", place(l6, rx(X4_B0)), "lager", "Lager 6806")
+    add("zapfen", "L2b", UA.drehzapfen(), "druck", "T3-4 Drehzapfen"); add("ua_v", "L2b", UA.unterarm_vorne(), "druck", "T3-5 Unterarm vorne"); add("deckel", "L2b", UA.deckel(), "druck", "T3-6 Kabeldeckel")
+    add("servo6", "L2b", place(sv, UA.T_S6), "servo", "Servo 6 Nicken (STS3215)")
+    add("wandler", "L2b", box(150, 183, -9, 9, -12.0, -6.6), "elektronik", "Wandler Mini560 Pro"); add("verteiler", "L2b", box(186, 200, -6, 6, -12.0, -4.0), "elektronik", "Verteiler")
+    c_ = cq.Vector(H4.CAM_DX, 0, H4.CAM_DZ)
+    add("handrumpf", "L3", H4.handrumpf(), "druck", "T4-1 Handrumpf"); add("handwinkel", "L3", H4.handwinkel(), "druck", "T4-2 Handwinkel")
+    add("kam_halter", "L3", val(KA.kamera_halter()).translate(c_), "druck", "T4-9 Kamerahalter"); add("kamera", "L3", KA.kamera_dummy().translate(c_), "elektronik", "Kamera U20CAM-1080P")
+    add("lager_roll", "L3", cq.Workplane("YZ").workplane(offset=H3.RB_X0).circle(16).circle(10).extrude(7), "lager", "Lager 6804"); add("servo7", "L3", place(s3, H3.roll_trsf()), "servo", "Servo 7 Rollen (STS3032)")
+    add("rollflansch", "L4", H3.rollflansch(), "druck", "T4-5 Rollflansch"); add("g_basis", "L4", G2.greifer_basis(), "druck", "T4-3 Greifer-Basis"); add("g_fuehrung", "L4", G2.greifer_fuehrung(), "druck", "T4-4 Führungsgehäuse")
+    add("servo8", "L4", place(s3, G2.greifer_servo_trsf()), "servo", "Servo 8 Greifer (STS3032)")
+    return P
 
-def assemble(yaw, a1, a2, a4=0.0, a5=0.0, a6=0.0, covers=True):
-    P = parts()
-    B, L1T, L2T, L2bT, L3T, L4T = frames(yaw, a1, a2, a4, a5, a6)
-    out = []
-    fixed = ["grundplatte","wange_r","wange_l","servohalter","servohalter2","schiene","schiene2","scheibe40","scheibe40_2","welle"] + \
-            (["gehaeuse_r","gehaeuse_l"] if covers else [])
-    for k in fixed: out.append((k, place(P[k], B)))
-    for k in ("basis", "basis_deckel", "tt_unten", "servo_basis", "treiber", "treiberplatte", "manschette", "anschlag_l", "anschlag_r"): out.append((k, P[k]))
-    out.append(("tt_oben", place(P["tt_oben"], B)))
-    out.append(("servo_schulter", place(P["servo"], mul(B, _tf(t1.servo_to_world())))))
-    out.append(("servo_schulter2", place(P["servo"], mul(B, _tf(t1.servo_to_world(SERVO2_XP))))))
-    for k in ("nabe","kopf_l","kopf_r","scheibe_ea","scheibe_eb","lager_el","lager_er","riemen_a","riemen_b") + (("abd_l","abd_r","oa_l","oa_r") if covers else ()): out.append((k, place(P[k], L1T)))
-    out.append(("servo_ellbogen", place(P["servo"], mul(L1T, eb.servo_a_trsf(L1)))))
-    out.append(("servo_ellbogen2", place(P["servo"], mul(L1T, eb.servo_b_trsf(L1)))))
-    for k in ("ua_l","ua_r","welle_e") + (("uah_l","uah_r") if covers else ()): out.append((k, place(P[k], L2T)))
-    out.append(("servo_unterarm", place(P["servo"], mul(L2T, eb.r4_trsf()))))
-    for k in ("ua_v","zapfen","lager"): out.append((k, place(P[k], L2T if k == "lager" else L2bT)))
-    for k in ("wandler", "verteiler"): out.append((k, place(P[k], L2bT)))
-    out.append(("servo_nicken", place(P["servo_k"], mul(L2bT, eb.p_trsf()))))
-    out.append(("stift", place(P["stift"], mul(L2bT, T_tr(L2, 0, 0)))))
-    for k in ("hand","zinke","lager_roll","lager_nick","kam_halter","kamera"): out.append((k, place(P[k], L3T)))
-    out.append(("servo_rollen", place(P["servo_k"], mul(L3T, h3.roll_trsf()))))
-    for k in ("g_basis","g_fuehrung","ritzel","zst_o","zst_u","finger_o","finger_u","rollflansch"): out.append((k, place(P[k], L4T)))
-    import greifer2 as g2
-    out.append(("servo_greifer", place(P["servo_k"], mul(L4T, g2.greifer_servo_trsf()))))
+@functools.lru_cache(None)
+def beweglich_g(g):
+    zo, fo = val(G2.zahnstange(g)), val(G2.finger(g))
+    return {"g_ritzel": ("L4", G2.ritzel_gestellt(g), "druck", "T4-6 Greiferritzel"), "zst_o": ("L4", zo, "druck", "T4-7 Zahnstange"), "zst_u": ("L4", G2.unten(zo), "druck", "T4-7 Zahnstange"),
+            "finger_o": ("L4", fo, "druck", "T4-8 Finger (TPU)"), "finger_u": ("L4", G2.unten(fo), "druck", "T4-8 Finger (TPU)")}
+
+@functools.lru_cache(None)
+def _ritz(): return val(RD.ritzel())
+def ritzel_pose(a1, a2):
+    """Die drei Ritzel in der zur Pose passenden Zahnstellung: {key: (glied, form)}"""
+    out = {}; r = _ritz()
+    for k, sx in (("ritzel2", 1), ("ritzel3", -1)):
+        phi = math.degrees(math.atan2(SV_Z - ZS, sx*SV_A)); out[k] = ("B", val(nach_y(r, sx*SV_A, SV_Z, Y_HORN, RD.ritzel_winkel(Z_S, phi, math.degrees(a1)))), "druck", "T2-3 Ritzel 18 Z")
+    # Ellbogen: im Unterarmrahmen steht das (feste) Rad unter -a2
+    out["ritzel4"] = ("L2", val(nach_y(r, -CD_E, 0, Y_HORN, RD.ritzel_winkel(Z_E, 180.0, -math.degrees(a2)))), "druck", "T2-3 Ritzel 18 Z")
     return out
 
-# ------------------------------------------------------------------ Umgebung (Platzhalter)
-def umgebung():
-    env = []
-    TABLE_Z = BOARD_Z - 15.0
-    # V3.5: Basis und Drehteller sind jetzt echte Teile (basis.py)
-    z0 = BOARD_Z
-    x0 = BOARD_EDGE
-    frame = (cq.Workplane("XY").workplane(offset=TABLE_Z).center(x0 + 4*SQUARE, 0).rect(8*SQUARE+30, 8*SQUARE+30).extrude(z0-TABLE_Z)
-             .cut(cq.Workplane("XY").workplane(offset=TABLE_Z-1).center(x0 + 4*SQUARE, 0).rect(8*SQUARE, 8*SQUARE).extrude(z0-TABLE_Z+2)))
-    env.append(("brett_rahmen", frame.val(), "#6b4a2e"))
-    light = dark = None
-    for i in range(8):
-        for j in range(8):
-            sq = cq.Workplane("XY").workplane(offset=TABLE_Z).center(x0+(i+0.5)*SQUARE, (j-3.5)*SQUARE).rect(SQUARE, SQUARE).extrude(z0-TABLE_Z).val()
-            if (i+j) % 2: light = sq if light is None else light.fuse(sq)
-            else: dark = sq if dark is None else dark.fuse(sq)
-    env.append(("felder_hell", light, "#e8d5b0")); env.append(("felder_dunkel", dark, "#9a6a43"))
-    return env
+def alle(pose, g=10.0):
+    P = dict(teile()); P.update(beweglich_g(g)); P.update(ritzel_pose(pose[1], pose[2])); return P
+def assemble(pose, g=10.0, ohne=()):
+    F = frames(*pose); return {k: place(s[1], F[s[0]]) for k, s in alle(pose, g).items() if k not in ohne}
 
-def figur(kind, x, y, z):
-    H = {"p":50,"r":55,"n":60,"b":70,"q":85,"k":95}[kind]
-    rb = 0.21*H if kind != "p" else 11
-    prof = [(0,0),(rb,0),(rb,4),(rb*0.75,7),(rb*0.42,H*0.55),(rb*0.6,H*0.62),(rb*0.42,H*0.68),(rb*0.5,H*0.9),(0,H)]
-    s = cq.Workplane("XZ").polyline(prof).close().revolve(360, (0,0,0), (0,1,0))
-    return s.translate((x, y, z)).val()
-
-def figuren(skip=()):
-    out = []; back = "rnbqkbnr"
-    for f in range(8):
-        for rank, kind, col in [(0, back[f], "w"), (1, "p", "w"), (6, "p", "b"), (7, back[f], "b")]:
-            if (f, rank) in skip: continue
-            x, y, z = kin.target(f, rank, 0)
-            out.append((f"fig_{f}{rank}", figur(kind, x, y, z), "#f2efe6" if col == "w" else "#262626"))
-    return out
-
-def kollisionen(items, ignore=()):
-    """Paarweise Ueberschneidungen > 1 mm^3 (Bounding-Box-Vorfilter)."""
-    res = []
-    for (a, sa), (b, sb) in itertools.combinations(items, 2):
-        if frozenset((a, b)) in ignore: continue
-        ba, bb = sa.BoundingBox(), sb.BoundingBox()
-        if ba.xmax < bb.xmin or bb.xmax < ba.xmin or ba.ymax < bb.ymin or bb.ymax < ba.ymin or ba.zmax < bb.zmin or bb.zmax < ba.zmin:
-            continue
+# gewollte Beruehrung mit Uebermass (Presssitz, Rastnase): Paar -> max. erlaubtes Volumen
+OK = {frozenset(p): v for p, v in {("zst_o", "finger_o"): 60, ("zst_u", "finger_u"): 60,
+      ("lager_b6", "drehscheibe"): 6, ("lager_b4", "drehscheibe"): 6, ("lager_s6", "rad_s"): 6, ("lager_s4", "rad_s"): 6, ("lager_e6", "rad_e"): 6, ("lager_e4", "rad_e"): 6, ("lager_46", "zapfen"): 6, ("lager_roll", "rollflansch"): 6}.items()}   # Lagersitze Uebermass 0
+def kollisionen(items, nur=None, tol=0.6):
+    res = []; L = [(k, s, s.BoundingBox()) for k, s in items.items()]
+    for (a, sa, ba), (b, sb, bb) in itertools.combinations(L, 2):
+        if nur and not nur(a, b): continue
+        if ba.xmax < bb.xmin or bb.xmax < ba.xmin or ba.ymax < bb.ymin or bb.ymax < ba.ymin or ba.zmax < bb.zmin or bb.zmax < ba.zmin: continue
         v = sa.intersect(sb).Volume()
-        if v > 1.0: res.append((a, b, round(v, 1)))
+        if v > OK.get(frozenset((a, b)), tol): res.append((a, b, round(v, 1)))
     return res
 
-# gewollte Kontakte (Welle in Nabe, Servohorn in Gabel, Rohre in Aufnahmen usw. beruehren sich nur)
-# V3.7b: Servos im Ellbogenkopf, Unterarmhaube/Wangen und 6804/Hand wieder geprueft (vorher hier ausgenommen, dabei waren es echte Fehler)
-IGNORE = {frozenset(p) for p in [("basis","manschette"),("welle","nabe"),("servo_schulter","scheibe40"),("servo_schulter2","scheibe40_2"),
-          
-          ("servo_ellbogen","scheibe_ea"),("servo_ellbogen2","scheibe_eb"),("kopf_l","kopf_r"),("oa_l","nabe"),("oa_r","nabe"),
-          ("gehaeuse_r","gehaeuse_l"),("abd_l","kopf_l"),("abd_r","kopf_r"),("abd_l","kopf_r"),("abd_r","kopf_l"),
-          ("lager_el","kopf_l"),("lager_er","kopf_r"),("lager_el","kopf_r"),("lager_er","kopf_l"),
-          ("lager_el","welle_e"),("lager_er","welle_e"),("lager_el","ua_l"),("lager_er","ua_r"),
-          
-          ("oa_l","kopf_l"),("oa_r","kopf_l"),("oa_l","kopf_r"),("oa_r","kopf_r"),
-          ("servo_unterarm","ua_l"),("servo_unterarm","ua_r"),("servo_unterarm","zapfen"),
-          ("lager","ua_l"),("lager","ua_r"),("lager","zapfen"),("zapfen","ua_v"),("ua_l","ua_r"),
-          ("uah_l","uah_r"),
-          ("g_basis","g_fuehrung"),                                # V3.8: Servo-Paare entfernt (STS3032 gemessen, Ueberlappung 0)
-          ("zst_o","g_fuehrung"),("zst_u","g_fuehrung"),("zst_o","finger_o"),("zst_u","finger_u"),
-          ("rollflansch","g_basis"),("rollflansch","lager_roll"),
-          ("riemen_a","scheibe_ea"),("riemen_b","scheibe_eb"),("riemen_a","ua_l"),("riemen_b","ua_r"),
-          ("kam_halter","hand"),("kamera","kam_halter"),("lager_nick","zinke"),("lager_nick","stift"),("stift","ua_v"),("stift","zinke")]}
+COL = {"druck": "#eceef0", "servo": "#1d1f22", "lager": "#b9bec6", "elektronik": "#1d6b3a"}
+ORANGE = {"kappe_s", "kappe_e", "kappe_au", "kappe_ao", "finger_o", "finger_u", "ritzel2", "ritzel3", "ritzel4"}
+DUNKEL = {"basis", "basis_deckel", "lagerturm", "anschlag_l", "anschlag_r", "g_basis", "g_fuehrung", "g_ritzel", "zst_o", "zst_u", "treiberplatte"}
+GRAU = {"rad_s", "rad_e", "drehscheibe", "scheibe_s", "scheibe_e", "zapfen", "verbinder", "rollflansch"}
+def farbe(k, art): return "#e8731a" if k in ORANGE else "#30353d" if k in DUNKEL else "#9aa1aa" if k in GRAU else COL[art]
+def brett():
+    x0 = BOARD_EDGE; a = box(x0 - 15, x0 + 8*SQUARE + 15, -4*SQUARE - 15, 4*SQUARE + 15, 0, BOARD_Z).cut(box(x0, x0 + 8*SQUARE, -4*SQUARE, 4*SQUARE, -1, 50)).val()
+    F = {0: [], 1: []}
+    for i in range(8):
+        for j in range(8): F[(i + j) % 2].append(box(x0 + i*SQUARE, x0 + (i+1)*SQUARE, (j-4)*SQUARE, (j-3)*SQUARE, 0, BOARD_Z).val())
+    return [(a, "#6b4a2e"), (cq.Compound.makeCompound(F[0]), "#9a6a43"), (cq.Compound.makeCompound(F[1]), "#e8d5b0")]
+def figur(kind, x, y, z=BOARD_Z):
+    H = {"p":50,"r":55,"n":60,"b":70,"q":85,"k":95}[kind]; rb = 0.21*H if kind != "p" else 11
+    prof = [(0,0),(rb,0),(rb,4),(rb*0.75,7),(rb*0.42,H*0.55),(rb*0.6,H*0.62),(rb*0.42,H*0.68),(rb*0.5,H*0.9),(0,H)]
+    return cq.Workplane("XZ").polyline(prof).close().revolve(360, (0,0,0), (0,1,0)).translate((x, y, z)).val()
+def figuren(skip=()):
+    out = []
+    for f in range(8):
+        for r, k, c in ((0, "rnbqkbnr"[f], "#f2efe6"), (1, "p", "#f2efe6"), (6, "p", "#262626"), (7, "rnbqkbnr"[f], "#262626")):
+            if (f, r) not in skip: x, y, _ = kin.target(f, r, 0); out.append((figur(k, x, y), c))
+    return out
+PICK, CARRY = 0.27*KING_H, KING_H + 15 + 0.5*KING_H
+if __name__ == "__main__":
+    import time; t = time.time(); P = teile(); print("Teile", len(P), round(time.time()-t))
+    pose = kin.gelenke(*kin.target(4, 3, CARRY)); print([round(math.degrees(a), 1) for a in pose])
+    it = assemble(pose); k = kollisionen(it); print("Kollisionen e4:", k)
+    from bild import bild
+    F = [(s, farbe(k, alle(pose)[k][2])) for k, s in it.items()]
+    bild(F + brett() + figuren(skip={(4, 1)}), "/tmp/g1.png", (-0.9, -1.0, 0.55), kanten=False, zoom=1.5, ziel=(260, 0, 170))
+    bild(F, "/tmp/g2.png", (0.7, -1.2, 0.35), zoom=1.3); bild(F, "/tmp/g3.png", (0.6, 1.3, 0.35), zoom=1.3); bild(F, "/tmp/g4.png", (0.01, 0.02, 1), zoom=1.2)

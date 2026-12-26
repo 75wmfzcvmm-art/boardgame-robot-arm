@@ -1,0 +1,10 @@
+{
+ "autodeskProduct": "Fusion360",
+ "type": "script",
+ "author": "Brettbot",
+ "description": {
+  "": "Importiert den Brettspiel-Roboter V4 und legt die Gelenke an"
+ },
+ "supportedOS": "windows|mac",
+ "editEnabled": true
+}

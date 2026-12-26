@@ -2,10 +2,9 @@
 
 A self-designed 6-axis robot arm with a parallel gripper that plays board games against a human, using a camera on the arm to see the board and its own inverse kinematics to move the pieces. Chess first, other games as plug-in modules.
 
-> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm** (CAD V3.9 done, printing; software runs in simulation, not yet on the real arm)
+> 🚧 Work in progress (Winter 2026/27). Current phase: **Phase 1 – Arm** (CAD V4 without belts done; software 0.2 for V4 runs in simulation only, it has not moved the real arm yet)
 
-<!-- TODO: replace with a GIF of the arm making a move -->
-![Demo](media/demo.gif)
+<!-- TODO: add a GIF of the arm making a move: media/demo.gif -->
 
 ## What it does
 
@@ -33,23 +32,25 @@ Game modules (chess, ...) only see the board state and return a move as a list o
 
 ## Hardware
 
-- 6× Feetech STS3215 (12 V): base, shoulder (2, belt 1:3), elbow (2, belts 1:1.5), forearm roll
-- 3× Feetech STS3032 (5 V): wrist pitch, wrist roll, gripper (rack and pinion, TPU Fin-Ray fingers)
-- Shafts 8 mm in 608 bearings at shoulder, elbow and wrist; thin-section bearings 6806 / 6804 for forearm and wrist roll
+- 6× Feetech STS3215 (12 V): base (1:1), shoulder (2 servos), elbow, forearm roll (1:1), wrist pitch (1:1)
+- 2× Feetech STS3032 (5 V): wrist roll, gripper (rack and pinion, TPU Fin-Ray fingers)
+- Printed spur gears, module 1.5, no belts: shoulder 3:1 (two 18-tooth pinions on one 54-tooth gear), elbow 2:1 (18-tooth pinion rolling on a fixed 36-tooth gear)
+- Hollow printed journals with the cables inside, running in thin-section bearings: 5× 6806 (2 base, shoulder, elbow, forearm roll) and 3× 6804 (shoulder, elbow, wrist roll)
 - 3D-printed parts (PETG + TPU 95A), designed parametrically in Python/CadQuery – sources, STEP, STL and Fusion files in [`cad/`](cad/)
 - USB camera innomaker U20CAM-1080P on the hand; the empty chessboard itself is the calibration target
-- Print and assembly guide (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), software guide: [`docs/software-anleitung`](docs/software-anleitung), electronics guide: [`docs/elektronik-anleitung`](docs/elektronik-anleitung), servo setup: [`tools/servo_einrichten.py`](tools/servo_einrichten.py), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
+- Guides (German, interactive 3D pages, open them through a local web server such as `python3 -m http.server`): assembly in 33 steps [`docs/3d-anleitung`](docs/3d-anleitung), software guide: [`docs/software-anleitung`](docs/software-anleitung), electronics guide: [`docs/elektronik-anleitung`](docs/elektronik-anleitung)
+- Older print and assembly notes from V3 (German): [`docs/Druck-und-Montageanleitung.md`](docs/Druck-und-Montageanleitung.md), servo setup: [`tools/servo_einrichten.py`](tools/servo_einrichten.py), design history: [`docs/Entwicklungsverlauf.md`](docs/Entwicklungsverlauf.md)
 
 ## Repository structure
 
 ```
-cad/        CAD V3.6: python/ (CadQuery sources), step/, stl/, fusion/ (assembly pose), archiv/ (older versions)
-docs/       design history, print and assembly guide, shopping list
-src/brettbot/arm/     servo bus, inverse kinematics, monitored motion, calibration, pick and place
+cad/        CAD V4: python/ (CadQuery sources), step/, stl/, fusion/ (assembly pose), archiv/ (older versions)
+docs/       interactive guides (assembly, electronics, software), older print notes, design history, shopping list
+src/brettbot/arm/     servo bus (8 servos), inverse kinematics, monitored motion, calibration, pick and place
 src/brettbot/vision/  camera calibration, top view, move detection
 src/brettbot/games/   game modules (chess)
-src/brettbot/sim.py   simulated robot: same servo packets, rendered camera images, deliberate errors
-tests/      unit tests (e.g. forward(inverse(x)) == x)
+src/brettbot/sim.py   simulated robot: same servo packets, rendered camera images, deliberate errors, gear backlash at the shoulder
+tests/      unit tests (kinematics against CAD values, servo range 0..4095, gear directions, whole games in simulation)
 media/      images and GIFs for this README
 ```
 
@@ -63,15 +64,27 @@ brettbot spielen --sim --selbst
 pip install -e ".[test]" && pytest
 ```
 
-On the real arm: `brettbot pruefen`, `richtungen`, `nullstellen`, `brett`, `eichen`, `spielen`. See the software guide.
+On the real arm: `brettbot pruefen`, `richtungen`, `nullstellen`, `schulter`, `brett`, `eichen`, `spielen`. See the software guide.
+
+### Software 0.2 for the V4 arm
+
+- Eight servos. IDs along the cable: 1 base, 3 and 2 shoulder, 4 elbow, 5 forearm roll, 6 wrist pitch, 7 wrist roll, 8 gripper.
+- The shoulder (3:1, two pinions on one gear) and the elbow (2:1) use almost a full servo turn. Their centre 2048 sits at 60° and -84°, so no target ever crosses 0/4095.
+- Both shoulder servos always get torque and targets in one packet. `brettbot schulter` balances their load.
+- Before power is switched on, the program asks whether the upper arm really points up. One turn of the shoulder servos is only 120° at the joint, so a wrong pose could look valid.
+- Torque is limited to 40 % by default (highest static load is about 21 %).
+- Grip and travel heights follow from the piece heights in the settings: grip 18 mm below the top, carried pieces pass 12 mm above the tallest one. Whether the fingers hold real pieces that high up still has to be tested.
+- The gripper always comes down from above, so the gears settle on the same flank every time.
+- Settings and calibration of the belt-driven arm are set aside automatically, because heights and servo IDs have changed.
+- `tools/servo_einrichten.py grenzen` stores the joint limits in the servos (asks first).
 
 ### Simulation results (not hardware measurements)
 
 | Test | Result |
 | --- | --- |
-| Gripper position error over 12 randomised setups (±2.5° zeroing error, ±10 mm board offset) | max. 2.7 mm |
-| Move detection, 240 random moves with changing light | 240 correct |
-| Two complete games, 118 half-moves | final position correct, no piece touched |
+| Gripper position error over 12 randomised setups (±2.5° zeroing error, ±10 mm board offset, gear backlash) | max. 2.7 mm |
+| Move detection, 240 random moves with changing light | 240 correct, asked back 3 times |
+| Two complete games, 133 half-moves | final position correct, no piece touched by fingers or camera |
 
 ## Roadmap
 

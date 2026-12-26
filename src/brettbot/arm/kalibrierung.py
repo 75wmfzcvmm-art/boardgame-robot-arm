@@ -2,8 +2,11 @@
 import math, time
 import numpy as np
 from . import kinematik as KI
-from .arm import SCHRITT, SERVOS, UEBERSETZUNG, GREIFER, TAKT
+from .arm import GREIFER, LUFT, RICHTUNG_SOLL, SCHRITT, SERVOS, TAKT, UEBERSETZUNG
 from .brett import Brettlage
+from .bus import IDS, R_BESCHL
+
+MITTE = {"schulter": 60.0, "ellbogen": -84.0, "nicken": 0.0}       # Gelenkwinkel, bei dem diese Servos auf 2048 stehen
 
 VON_HAND = [("schulter", "Heb den Oberarm von Hand an, etwa 15 Grad nach oben."),
             ("ellbogen", "Heb den Unterarm von Hand an, etwa 20 Grad nach oben.")]
@@ -28,16 +31,17 @@ def sanft(bus, uhr, ziele, dauer):
 def richtungen(bus, frag, uhr=time):
     """Findet für jeden Servo heraus, ob steigende Position den Gelenkwinkel vergrößert (+1) oder verkleinert (-1)."""
     r = {}
-    for s in range(1, 10): bus.moment(s, False)
-    frag("Alle Servos sind kraftlos. Halt den Arm fest: Oberarm schräg nach oben, Unterarm nach vorne.")
+    bus.momente(IDS, False)
+    frag("Alle Servos sind kraftlos. Halt den Arm fest: Oberarm schräg nach oben, Unterarm nach vorne, Greifer schräg nach unten.")
     for gelenk, text in VON_HAND:
         a = {s: bus.position(s) for s in SERVOS[gelenk]}
         frag(text + " Dort festhalten.", f"heben:{gelenk}")
-        d = {s: diff(bus.position(s), a[s]) for s in a}
-        if min(abs(x) for x in d.values()) < 80: raise SystemExit(f"{gelenk}: Bewegung zu klein ({d}). Bitte noch einmal und weiter bewegen.")
-        x, y = (abs(v) for v in d.values())
-        if min(x, y)/max(x, y) < 0.7: raise SystemExit(f"{gelenk}: Die beiden Servos haben sich verschieden weit gedreht ({d}). Rutscht ein Riemen?")
+        d = {s: diff(bus.position(s), a[s]) for s in a}; weg = [abs(x) for x in d.values()]
+        if min(weg) < 80: raise SystemExit(f"{gelenk}: Bewegung zu klein ({d}). Bitte noch einmal und weiter bewegen.")
+        if min(weg)/max(weg) < 0.7: raise SystemExit(f"{gelenk}: Die beiden Servos haben sich verschieden weit gedreht ({d}). Sitzen beide Ritzel fest auf dem Horn?")
         r.update({s: 1 if v > 0 else -1 for s, v in d.items()})
+    if r[2] != r[3]: raise SystemExit("Servo 2 und 3 zählen in verschiedene Richtungen. Bei V4 müssen sie gleich drehen, weil beide Hörner zur selben Seite "
+                                      "zeigen. Nicht einschalten! Einbaulage und IDs prüfen, dann noch einmal.")
     for gelenk, text in MIT_KRAFT:
         s = SERVOS[gelenk][0]; p = bus.position(s); weg = 90 if p < 3900 else -90
         bus.limit(s, 40); bus.ziele({s: p}); bus.moment(s, True); sanft(bus, uhr, {s: p + weg}, 1.5)
@@ -47,31 +51,62 @@ def richtungen(bus, frag, uhr=time):
     return r
 
 
+def auffaellig(r):
+    """Servos, deren Drehrichtung nicht zum CAD passt. Sind alle genau umgekehrt, zählt der Servo nur andersherum: auch gut."""
+    a = [s for s in r if r[s] != RICHTUNG_SOLL[s]]
+    return a if len(a) <= len(r)/2 else [s for s in r if s not in a]
+
+
 def nullstellen(bus, r, frag, uhr=time):
     """L-Haltung von Hand einstellen und als Bezug speichern.
 
-    Die Schulter ist 1:3 untersetzt, ihr Servo macht also für 120 Grad Gelenkweg eine volle Umdrehung. Damit der ganze
-    Arbeitsbereich in EINER Umdrehung liegt, wird ihre Mitte anschließend auf 60 statt 90 Grad gelegt.
+    Die Schulter ist 1:3 übersetzt, der Ellbogen 1:2. Ihre Servos brauchen für den ganzen Arbeitsbereich fast eine volle
+    Umdrehung und dürfen dabei nie über 0/4095 laufen. Deshalb wird ihre Mitte danach auf 60 und -84 Grad gelegt, die
+    Mitte am Nicken aus demselben Grund auf 0 Grad (Hand gerade nach vorne).
     """
-    for s in range(1, 9): bus.moment(s, False)
+    bus.momente(IDS, False)
     frag("L-Haltung einstellen: Oberarm senkrecht, Unterarm waagrecht nach vorne, Greifer senkrecht nach unten, "
          "Basis geradeaus zum Brett, Finger quer zum Unterarm. Mit der Wasserwaage prüfen, festhalten.", "L")
-    c = {}
+    c = {}; alle = [s for n in KI.GELENKE for s in SERVOS[n]]
     for n in KI.GELENKE:
         for s in SERVOS[n]:
+            bus.winkelgrenzen(s)                                    # alte Grenzen im Servo würden hier stören
             bus.mitte_setzen(s); c[str(s)] = dict(null=2048, richtung=r[s], winkel=round(math.degrees(KI.L_HALTUNG[KI.GELENKE.index(n)]), 3))
-    alle = [s for n in KI.GELENKE for s in SERVOS[n]]
-    for s in alle: bus.limit(s, 70)
-    bus.ziele({s: bus.position(s) for s in alle})
-    for s in alle: bus.moment(s, True)
-    frag("Die Servos halten jetzt selbst. Nimm die Hände weg. Danach kippt der Oberarm langsam 30 Grad nach vorne.")
-    sanft(bus, uhr, {s: 2048 - r[s]*30*3*4096/360 for s in SERVOS["schulter"]}, 5.0)
-    w = [90 + diff(bus.position(s), 2048)/(r[s]*3)*360/4096 for s in SERVOS["schulter"]]
-    frag("Halt den Oberarm in dieser Stellung noch einmal kurz fest.", "halten")
-    for s, wi in zip(SERVOS["schulter"], w):
-        bus.mitte_setzen(s); c[str(s)]["winkel"] = round(wi, 3); bus.ziele({s: bus.position(s)})
-    for s in SERVOS["schulter"]: bus.moment(s, True)
+    for s in alle: bus.limit(s, 40); bus.schreib(s, R_BESCHL, 0)
+    bus.ziele({s: bus.position(s) for s in alle}); bus.momente(alle, True)
+    frag("Die Servos halten jetzt selbst. Nimm die Hände weg. Danach kippt der Oberarm langsam 30 Grad nach vorne, und die Hand klappt nach vorne auf.")
+    sanft(bus, uhr, {s: 2048 + r[s]*UEBERSETZUNG[n]*(m - c[str(s)]["winkel"])*4096/360 for n, m in MITTE.items() for s in SERVOS[n]}, 6.0)
+    frag("Halt Unterarm und Hand in dieser Stellung noch einmal leicht fest.", "halten")
+    for n in MITTE:                                                 # einer nach dem anderen, an der Schulter hält der andere Servo solange
+        for s in SERVOS[n]:
+            c[str(s)]["winkel"] = round(c[str(s)]["winkel"] + diff(bus.position(s), 2048)/(r[s]*UEBERSETZUNG[n])*360/4096, 3)
+            bus.mitte_setzen(s); bus.ziele({s: bus.position(s)}); bus.moment(s, True)
     return c
+
+
+def schulter(arm, runden=8):
+    """Abgleich der beiden Schulterservos: Die Nullpunkte werden gegeneinander verschoben, bis beide gleich viel tragen.
+
+    Der Gelenkwinkel bleibt dabei gleich. Ohne Abgleich drücken die Servos gegeneinander und werden warm.
+    Rückgabe: (Verschiebung in Schritten, Lastunterschied vorher und nachher in Prozent)
+    """
+    ids = SERVOS["schulter"]; c = [arm.kal["servos"][str(s)] for s in ids]; null = [k["null"] for k in c]
+
+    def unterschied(d):
+        for k, n0, v in zip(c, null, (1, -1)): k["null"] = round(n0 + v*k["richtung"]*d, 1)
+        arm.bus.ziele(arm.zu_servo(arm.soll + arm.vor)); arm.uhr.sleep(0.5); w = []
+        for _ in range(10): a, b = (arm.bus.status(s)["last"]*k["richtung"] for s, k in zip(ids, c)); w.append(a - b); arm.uhr.sleep(0.03)
+        return sum(w)/len(w)
+
+    d0, f0 = 0.0, unterschied(0.0); vorher = f0; d1 = 4.0; f1 = unterschied(d1)
+    for _ in range(runden):
+        if abs(f1) < 2: break
+        if abs(f1 - f0) < 0.5: raise SystemExit("Der Lastunterschied der Schulterservos ändert sich nicht. Klemmt ein Ritzel oder ist ein Servo kraftlos?")
+        d2 = d1 - f1*(d1 - d0)/(f1 - f0)
+        if abs(d2) > 40: raise SystemExit("Die Schulterservos stehen mehr als 2 Grad auseinander. Bitte „brettbot nullstellen“ wiederholen.")
+        d0, f0, d1 = d1, f1, d2; f1 = unterschied(d1)
+    else: raise SystemExit(f"Der Abgleich kommt nicht zur Ruhe (Unterschied {f1:.0f} %). Schrauben an Ritzeln und Hörnern prüfen.")
+    return d1, vorher, f1
 
 
 def greifer(bus, frag, uhr=time):
@@ -119,3 +154,14 @@ def ausgleich(messungen, konf, kal):
     return dict(korrektur_grad=[float(p[0]), float(p[1])], korrektur_nicken_grad=float(p[2]),
                 brett=dict(mitte_x=float(lage0.mx + p[3]), mitte_y=float(p[4]), dreh_grad=float(p[5]), z=float(lage0.z + p[6])),
                 rest_mm=float(np.sqrt((r**2).sum(1).mean()))), p
+
+
+def servobereich(kal):
+    """{Servo: (kleinste, größte Position)} passend zu den Gelenkgrenzen, mit etwas Luft. Für „servo_einrichten.py grenzen“."""
+    out = {}
+    for n, g in zip(KI.GELENKE, np.degrees(KI.GRENZEN)):
+        for s in SERVOS[n]:
+            c = kal["servos"][str(s)]
+            p = [c["null"] + c["richtung"]*UEBERSETZUNG[n]*4096/360*(w - c["winkel"]) for w in (g[0] - LUFT, g[1] + LUFT)]
+            out[s] = (max(0, round(min(p))), min(4095, round(max(p))))
+    return out

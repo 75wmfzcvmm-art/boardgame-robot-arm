@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Feetech-STS-Servos (STS3215, STS3032) einrichten und prüfen. Braucht nur pyserial.
+"""Feetech-STS-Servos (STS3215, STS3032) für den Arm V4 einrichten und prüfen. Braucht nur pyserial.
+
+  Servo 1 Basis, 2 Schulter vorne, 3 Schulter hinten, 4 Ellbogen, 5 Unterarm drehen, 6 Nicken (alle STS3215, 12 V),
+  7 Rollen, 8 Greifer (STS3032, 5 V). Der neunte Servo aus V3 bleibt als Ersatz liegen.
 
   pip3 install pyserial
   python3 tools/servo_einrichten.py ports
@@ -9,6 +12,8 @@
   python3 tools/servo_einrichten.py status        # Spannung, Temperatur, Position aller Servos
   python3 tools/servo_einrichten.py limit 40      # Drehmoment aller Servos auf 40 % begrenzen (bis zum Ausschalten)
   python3 tools/servo_einrichten.py frei          # alle Servos kraftlos schalten
+  python3 tools/servo_einrichten.py grenzen       # Winkelgrenzen dauerhaft speichern, erst nach „brettbot nullstellen“
+  python3 tools/servo_einrichten.py grenzen --aus # Winkelgrenzen wieder löschen
 """
 import argparse, pathlib, sys, time
 
@@ -24,6 +29,23 @@ def neue_id(bus, alt, neu):
 
 def status(bus, sid): return bus.status(sid)
 
+def grenzen(bus, da, aus=False):
+    """Schreibt die Gelenkgrenzen als Servopositionen ins EEPROM. Der Servo fährt dann auch bei einem Programmfehler nicht weiter."""
+    if aus: b = {i: (0, 4095) for i in da}
+    else:
+        try: from brettbot import konfig; from brettbot.arm import kalibrierung as KA
+        except ImportError as e: raise SystemExit(f"Dafür muss brettbot installiert sein (pip install -e .): {e}")
+        kal = konfig.kalibrierung()
+        if "servos" not in kal: raise SystemExit("Zuerst „brettbot nullstellen“. Ohne Nullstellung sind die Grenzen nicht bekannt.")
+        b = KA.servobereich(kal); fehlt = [i for i in b if i not in da]
+        if fehlt: raise SystemExit(f"Servo {fehlt} antwortet nicht. Es wurde nichts geändert.")
+    for i, (u, o) in b.items():
+        p = bus.position(i); print(f"ID {i}  {NAMEN.get(i, 'unbekannt'):20s} erlaubt {u:4d} bis {o:4d}, steht auf {p}")
+        if not u <= p <= o: raise SystemExit("Dieser Servo steht außerhalb. Bitte den Arm von Hand in die L-Haltung drehen und noch einmal. Es wurde nichts geändert.")
+    if not input("Diese Werte dauerhaft in den Servos speichern? (j/n) ").strip().lower().startswith("j"): print("Nichts geändert."); return
+    for i, (u, o) in b.items(): bus.winkelgrenzen(i, u, o)
+    print("Gespeichert und zurückgelesen. „brettbot nullstellen“ löscht die Grenzen wieder, danach diesen Befehl wiederholen.")
+
 def main(argv=None, ser=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port"); sub = ap.add_subparsers(dest="was", required=True)
@@ -31,6 +53,7 @@ def main(argv=None, ser=None):
     a = sub.add_parser("id"); a.add_argument("alt", type=int); a.add_argument("neu", type=int)
     a = sub.add_parser("position"); a.add_argument("servo", type=int); a.add_argument("ziel", type=int, nargs="?", default=2048)
     a = sub.add_parser("limit"); a.add_argument("prozent", type=int)
+    a = sub.add_parser("grenzen"); a.add_argument("--aus", action="store_true", help="Begrenzung löschen (0 bis 4095)")
     w = ap.parse_args(argv)
     if w.was == "ports":
         from serial.tools import list_ports
@@ -50,7 +73,7 @@ def main(argv=None, ser=None):
             print(f"ID {i:2d}  {NAMEN.get(i, 'unbekannt'):20s}" + (f" {st['volt']:4.1f} V  {st['temp']:3d} °C  Position {st['pos']:4d}  {warnung(i, st)}" if st else " Lesefehler"))
     elif w.was == "position":
         if w.servo not in da: raise SystemExit(f"Servo {w.servo} antwortet nicht. Gefunden: {da}")
-        if len(da) > 1: raise SystemExit("Abbruch: Bitte nur EINEN Servo anstecken. 2+3 und 4+5 hängen über Riemen zusammen und würden gegeneinander arbeiten.")
+        if len(da) > 1: raise SystemExit("Abbruch: Bitte nur EINEN Servo anstecken. 2 und 3 greifen in dasselbe Zahnrad und würden gegeneinander arbeiten.")
         if not 0 <= w.ziel <= 4095: raise SystemExit("Das Ziel muss zwischen 0 und 4095 liegen.")
         p = bus.position(w.servo); n = max(1, int(abs(w.ziel - p)/8)); print("fährt ...")
         bus.schreib(w.servo, R_BESCHL, 0); bus.ziele({w.servo: p}); bus.moment(w.servo, True)
@@ -62,6 +85,7 @@ def main(argv=None, ser=None):
     elif w.was == "limit":
         if not 5 <= w.prozent <= 100: raise SystemExit("Bitte 5 bis 100 Prozent angeben.")
         for i in da: print(f"ID {i}:", "ok" if bus.schreib(i, R_LIMIT, w.prozent*10 & 255, w.prozent*10 >> 8) else "keine Antwort")
+    elif w.was == "grenzen": grenzen(bus, da, w.aus)
     elif w.was == "frei":
         for i in da: print(f"ID {i}:", "kraftlos" if bus.schreib(i, R_MOMENT, 0) else "keine Antwort")
 

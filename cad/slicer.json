@@ -1,0 +1,224 @@
+{
+ "T0-1_Basisgehaeuse": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 126.43,
+  "zeit": "4h 25m 39s"
+ },
+ "T0-2_Bodendeckel": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 53.78,
+  "zeit": "1h 56m 25s"
+ },
+ "T0-4_Brettanschlag_links": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 10.91,
+  "zeit": "26m 57s"
+ },
+ "T0-4_Brettanschlag_rechts": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 10.91,
+  "zeit": "27m 1s"
+ },
+ "T0-5_Treiberplatte": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 6.62,
+  "zeit": "19m 22s"
+ },
+ "T0-6_Lagerturm": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 138.48,
+  "zeit": "5h 5m 18s"
+ },
+ "T1-1_Drehscheibe": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 90.95,
+  "zeit": "4h 11m 32s"
+ },
+ "T1-2_Turm_links": {
+  "klasse": "A",
+  "brim": 3,
+  "g": 88.9,
+  "zeit": "3h 41m 51s"
+ },
+ "T1-3_Turm_rechts": {
+  "klasse": "A",
+  "brim": 3,
+  "g": 56.02,
+  "zeit": "1h 49m 6s"
+ },
+ "T1-4_Radschutz_Schulter": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 14.61,
+  "zeit": "24m 51s"
+ },
+ "T1-5_Kappe_2x": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 8.65,
+  "zeit": "17m 14s"
+ },
+ "T1-6_Armauflage": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 21.01,
+  "zeit": "45m 41s"
+ },
+ "T2-1_Schulterrad_54Z": {
+  "klasse": "Z",
+  "brim": 0,
+  "g": 78.21,
+  "zeit": "4h 4m 12s"
+ },
+ "T2-2_Ellbogenrad_36Z": {
+  "klasse": "Z",
+  "brim": 0,
+  "g": 49.72,
+  "zeit": "2h 31m 2s"
+ },
+ "T2-3a_Ritzel_18Z_normal_3x": {
+  "klasse": "R",
+  "brim": 0,
+  "g": 9.06,
+  "zeit": "34m 7s"
+ },
+ "T2-3b_Ritzel_18Z_stramm_3x": {
+  "klasse": "R",
+  "brim": 0,
+  "g": 9.14,
+  "zeit": "34m 16s"
+ },
+ "T2-3c_Ritzel_18Z_locker_3x": {
+  "klasse": "R",
+  "brim": 0,
+  "g": 8.94,
+  "zeit": "34m 7s"
+ },
+ "T2-4_Haltescheibe_2x": {
+  "klasse": "R",
+  "brim": 0,
+  "g": 2.13,
+  "zeit": "5m 37s"
+ },
+ "T2-5_Oberarmhaelfte_2x": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 81.71,
+  "zeit": "2h 43m 35s"
+ },
+ "T2-6_Verbinder": {
+  "klasse": "A",
+  "brim": 6,
+  "g": 32.52,
+  "zeit": "1h 25m 24s"
+ },
+ "T2-7_Armkappe_2x": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 8.1,
+  "zeit": "18m 19s"
+ },
+ "T3-1_Ellbogen_links": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 43.58,
+  "zeit": "1h 47m 41s"
+ },
+ "T3-2_Ellbogen_rechts": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 48.39,
+  "zeit": "1h 34m 42s"
+ },
+ "T3-3_Drehgehaeuse": {
+  "klasse": "A",
+  "brim": 4,
+  "g": 59.54,
+  "zeit": "2h 11m 21s"
+ },
+ "T3-4_Drehzapfen": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 17.78,
+  "zeit": "53m 4s"
+ },
+ "T3-5_Unterarm_vorne": {
+  "klasse": "A",
+  "brim": 8,
+  "g": 69.27,
+  "zeit": "2h 56m 50s"
+ },
+ "T3-6_Kabeldeckel": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 7.57,
+  "zeit": "16m 22s"
+ },
+ "T3-7_Radschutz_Ellbogen": {
+  "klasse": "V",
+  "brim": 0,
+  "g": 10.66,
+  "zeit": "18m 33s"
+ },
+ "T4-1_Handrumpf": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 26.16,
+  "zeit": "1h 11m 33s"
+ },
+ "T4-2_Handwinkel": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 15.49,
+  "zeit": "48m 44s"
+ },
+ "T4-3_Greifer-Basis": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 6.15,
+  "zeit": "24m 20s"
+ },
+ "T4-4_Fuehrungsgehaeuse": {
+  "klasse": "A",
+  "brim": 3,
+  "g": 11.44,
+  "zeit": "39m 48s"
+ },
+ "T4-5_Rollflansch": {
+  "klasse": "A",
+  "brim": 0,
+  "g": 4.43,
+  "zeit": "14m 4s"
+ },
+ "T4-6_Greiferritzel": {
+  "klasse": "R",
+  "brim": 0,
+  "g": 3.2,
+  "zeit": "11m 3s"
+ },
+ "T4-7_Zahnstange_2x": {
+  "klasse": "R",
+  "brim": 3,
+  "g": 2.21,
+  "zeit": "16m 3s"
+ },
+ "T4-8_Finger_TPU95A_2x": {
+  "klasse": "T",
+  "brim": 3,
+  "g": 2.79,
+  "zeit": "17m 56s"
+ },
+ "T4-9_Kamerahalter": {
+  "klasse": "A",
+  "brim": 4,
+  "g": 7.81,
+  "zeit": "33m 44s"
+ }
+}

@@ -24,7 +24,7 @@ def schaltplan():
      G("elko",L([(960,130),(960,178)],R,5),L([(960,198),(960,250)],B,5),L([(930,178),(990,178)],R,8),L([(930,198),(990,198)],B,8),'<circle cx="960" cy="130" r="8" fill="#d11f3a"/><circle cx="960" cy="250" r="8" fill="#1b1c1e"/>',T(918,174,"+",26,600,"end",R),T(918,212,"− Streifen",18,500,"end"),T(960,290,"Elko 1000 µF / 25 V",18,500)),
      G("treiber",K(1060,90,230,200,"Servo-Treiber",("Schraubklemme links","Jumper auf B (USB)"),E_,"#fff"),T(1074,137,"+",24,600,"start","#fff"),T(1074,257,"−",24,600,"start","#fff")),
      G("mac",L([(1290,145),(1400,145)],U),T(1345,132,"USB",17,500),K(1400,90,160,110,"Mac"))]
-    xs=[1100,890,680,470,260,50]; n=[("Servo 1","Basis"),("Servo 2","Schulter vorne"),("Servo 3","Schulter hinten"),("Servo 5","Ellbogen rechts"),("Servo 4","Ellbogen links"),("Servo 6","Unterarm")]
+    xs=[1100,890,680,470,260,50]; n=[("Servo 1","Basis"),("Servo 3","Schulter hinten"),("Servo 2","Schulter vorne"),("Servo 4","Ellbogen"),("Servo 5","Unterarm drehen"),("Servo 6","Nicken")]
     g.append(G("K1",L([(1145,290),(1145,430)],R),L([(1175,290),(1175,430)],B),L([(1205,290),(1205,430)],W),T(1225,368,"K1",22,600,"start")))
     for i in range(5):
         a,b=xs[i],xs[i+1]+150
@@ -33,8 +33,8 @@ def schaltplan():
     g+=[G("K7",L([(95,560),(95,770),(330,770)],R),L([(125,560),(125,730),(330,730)],B),L([(155,560),(155,640),(725,640),(725,680)],W),T(70,660,"K7",22,600,"end")),
      G("wandler",L([(530,730),(640,730)],B),L([(530,770),(640,770)],O),T(585,800,"5 V",20,600,c="#a65b00"),K(330,690,200,120,"Wandler",("Mini560 Pro","12 V → 5 V"),E_,"#fff")),
      G("vert",K(640,680,170,220,"Verteiler",("5 V, Masse,","Daten"),E_,"#fff"))]
-    for i,(k,a,b) in enumerate((("S5","Servo 7","Nicken"),("S6","Servo 8","Rollen"),("S7","Servo 9","Greifer"))):
-        y=676+i*78
+    for i,(k,a,b) in enumerate((("","Servo 7","Rollen"),("","Servo 8","Greifer"))):
+        y=700+i*100
         g.append(G("sv"+a[-1],*[L([(810,y+16+j*18),(980,y+16+j*18)],c,5) for j,c in enumerate((B,O,W))],T(1175,y+42,k,22,600,"start"),K(980,y,180,70,a,(b+", 5 V",),D,"#fff",20)))
     g.append(G("kam",L([(1480,200),(1480,690)],U),T(1466,450,"USB",17,500,"end"),K(1395,690,170,100,"Kamera",("eigenes Kabel",),E_,"#fff")))
     return svg("".join(g),"0 0 1600 930")
@@ -64,14 +64,14 @@ def verteiler():
         for i in range(4): s+=f'<circle cx="{365+60*i}" cy="{y}" r="7" fill="#34383f"/>'
         s+=L([(120,y),(365,y)],c,8)+T(110,y+7,n,21,600,"end")
     s+=T(235,140,"vom Wandler",18,400)+T(235,225,"vom Wandler",18,400)+T(235,310,"weiß aus K7",18,400)
-    for i,(n,l) in enumerate((("Servo 7","3 cm"),("Servo 8","3 cm"),("Servo 9","12 cm"))):
-        y0=120+i*105
+    for i,(n,l) in enumerate((("Servo 7","3 cm"),("Servo 8","12 cm"))):
+        y0=140+i*130
         for j,(y,c) in enumerate(((160,O),(245,B),(330,W))):
             x=425+60*i
         s+=f'<rect x="780" y="{y0}" width="46" height="78" rx="4" fill="#34383f"/>'
         for j,c in enumerate((B,O,W)): s+=L([(700,y0+15+j*24),(780,y0+15+j*24)],c,7)+L([(826,y0+15+j*24),(856,y0+15+j*24)],"#b9bec6",6)
         s+=T(875,y0+36,n,21,600,"start")+T(875,y0+62,"Kabel "+l,18,400,"start")
-    s+='<path d="M580 245 L690 245 M672 233 L690 245 L672 257" fill="none" stroke="#50555c" stroke-width="4"/>'+T(636,225,"3 × 3 Adern",18,500)
+    s+='<path d="M580 245 L690 245 M672 233 L690 245 L672 257" fill="none" stroke="#50555c" stroke-width="4"/>'+T(636,225,"2 × 3 Adern",18,500)
     s+=T(500,450,"Jede Stiftleiste: Masse, 5 V in der Mitte, Daten. Masse mit einem Punkt markieren.",20,400)
     return svg(s,"0 0 1000 475")
 def tisch(klein):

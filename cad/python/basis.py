@@ -5,6 +5,9 @@ Koordinaten wie params.py: Z = 0 Oberseite Drehteller, Drehteller 9 mm hoch."""
 import math, cadquery as cq
 from OCP.gp import gp_Trsf
 from params import *
+BOARD_Z = -45.0            # dieses Modul rechnet im alten System (Tisch = -60); gesamt.py verschiebt um OLD_Z
+PLATE_T = 8.0
+TT_PITCH = 81.35
 
 TT_H = 8.9                    # Drehteller-Hoehe (gemessen 12.12.: 8,9 mm)
 TT_W = 93.0                   # Drehteller-Breite (wie im CAD)
@@ -27,7 +30,7 @@ RIB_ANG = (30, 90, 150, 210, 270, 330)
 RIB_H, RIB_T = 8.0, 2.0
 BOSS_ANG = (60, 180, 300)     # Deckelschrauben und Laschen
 BOSS_R, BOSS_D = 66.5, 9.0
-TAB_R_HOLE, TAB_W = 82.0, 18.0
+TAB_R_HOLE, TAB_W, TAB_T = 82.0, 18.0, 8.0
 TT_HOLES = [(sx*TT_PITCH/2, sy*TT_PITCH/2) for sx in (1, -1) for sy in (1, -1)]   # 11.12.: 81,35 gemessen; Zugang zur oberen Platte
 TT_LOWER = [(TT_PITCH/2**0.5, 0.0), (0.0, TT_PITCH/2**0.5), (0.0, -TT_PITCH/2**0.5)]   # untere Platte, 45 Grad gedreht (3 von 4 Loechern)
 TT_ACCESS = 7.0               # Zugangsloch fuer M3-Flachkopf (Kopf 5,7) und Inbus
@@ -135,21 +138,29 @@ def deckel():
                .rect(TAB_R_HOLE - BOSS_R, TAB_W).extrude(COVER_T)
                .rotate((*_polar((BOSS_R + TAB_R_HOLE)/2, a), 0), (*_polar((BOSS_R + TAB_R_HOLE)/2, a), 1), a))
         d = d.union(tab).union(cq.Workplane("XY").workplane(offset=Z_FLOOR).center(*tc).circle(TAB_W/2).extrude(COVER_T))
-        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*tc).circle((4.5 + HOLE_COMP)/2).extrude(COVER_T + 2))
         # Deckelschraube M3 Senkkopf (ISO 10642) von unten
         d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*c).circle(M3_CLEAR/2).extrude(COVER_T + 2))
         d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 0.01).center(*c).circle(3.2).workplane(offset=1.71).circle(1.75).loft())
     d = d.edges("|Z").fillet(2.0)
+    for a in BOSS_ANG:
+        tc = _polar(TAB_R_HOLE, a)
+        # V4: Laschen ausserhalb des Gehaeuses 8 mm dick (vorher 3 mm, bei laengerem Arm zu weich), Senkung fuer Holzschraube 4x20
+        r0, r1 = D_OUT/2 + 0.6, TAB_R_HOLE
+        dick = (cq.Workplane("XY").workplane(offset=Z_FLOOR).center((r0 + r1)/2, 0).rect(r1 - r0, TAB_W).extrude(TAB_T).union(cq.Workplane("XY").workplane(offset=Z_FLOOR).center(r1, 0).circle(TAB_W/2).extrude(TAB_T))
+                .cut(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T).circle(r0).extrude(TAB_T)).rotate((0, 0, 0), (0, 0, 1), a))
+        d = d.union(dick)
+        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR - 1).center(*tc).circle((4.5 + HOLE_COMP)/2).extrude(TAB_T + 2))
+        d = d.cut(cq.Workplane(obj=cq.Solid.makeCone(2.3, 4.5, 2.21, cq.Vector(*tc, Z_FLOOR + TAB_T - 2.2))))
     # Freiraum fuer die Lagerbuchse unter dem Servo
     # Abstandshalter fuer den Servo-Treiber (M3-Einsatz)
     for p in BOARD_HOLES:
-        d = d.union(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T - 0.1).center(*p).circle(3.5).extrude(STANDOFF_H + 0.1))
-        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T + STANDOFF_H - 5.0).center(*p).circle(INSERT_HOLE/2).extrude(5.1))
+        d = d.union(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T - 0.1).center(*p).circle(4.5).extrude(STANDOFF_H + 0.1))
+        d = d.cut(cq.Workplane("XY").workplane(offset=Z_FLOOR + COVER_T + STANDOFF_H - 6.6).center(*p).circle(INSERT_HOLE/2).extrude(6.7))
     return d
 
 # V3.9b Adapterplatte T0-5: Waveshare Bus Servo Adapter (A) ist nur 42 x 33 mm, die Abstandshalter von T0-2 stehen 48 x 28.
 # Langloecher 37 +- 2 mm (M2 mit Mutter), damit das Lochbild der Platine nicht exakt bekannt sein muss.
-ADP_T, ADP_BOSS = 3.0, 2.5
+ADP_T, ADP_BOSS = 4.0, 2.5
 BOARD_L, BOARD_W, BOARD_HX, BOARD_HY = 42.0, 33.0, 28.0, 37.0
 ADP_Z = Z_FLOOR + COVER_T + STANDOFF_H
 
@@ -157,15 +168,15 @@ def treiberplatte():
     d = cq.Workplane("XY").workplane(offset=ADP_Z).center(*BOARD_C).rect(36.0, 56.0).extrude(ADP_T).edges("|Z").fillet(4.0)
     d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*BOARD_C).rect(16.0, 26.0).extrude(ADP_T + 2).edges("|Z").fillet(3.0))
     for p in BOARD_HOLES:
-        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*p).circle((M3_CLEAR + HOLE_COMP)/2).extrude(ADP_T + 2))
+        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*p).circle(1.75).extrude(ADP_T + 2))
     for sx in (-1, 1):
         for sy in (-1, 1):
             c = (BOARD_C[0] + sx*BOARD_HX/2, BOARD_C[1] + sy*(BOARD_HY/2 - 0.5))
             d = d.union(cq.Workplane("XY").workplane(offset=ADP_Z + ADP_T - 0.1).center(*c).slot2D(8.0, 6.0, 90).extrude(ADP_BOSS + 0.1))
-            c2 = (BOARD_C[0] + sx*BOARD_HX/2, BOARD_C[1] + sy*BOARD_HY/2)
-            d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*c2).slot2D(4.0 + 2.6, 2.6, 90).extrude(ADP_T + ADP_BOSS + 2))
+            c2 = (BOARD_C[0] + sx*BOARD_HX/2, BOARD_C[1] + sy*(BOARD_HY/2 - 0.3))
+            d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z - 1).center(*c2).slot2D(4.2, 2.5, 90).extrude(ADP_T + ADP_BOSS + 2))
     for p in BOARD_HOLES:      # Freiraum fuer den Schraubenkopf M3 (Kopf 5,5)
-        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z + ADP_T).center(*p).circle(3.0).extrude(10))
+        d = d.cut(cq.Workplane("XY").workplane(offset=ADP_Z + ADP_T).center(*p).rect(12.0, 7.8).extrude(10))      # ganze Breite weg statt eines duennen Grats
     return d
 
 # V3.5 Manschette (TPU 95A): wird wie ein Gummiring oben ueber das Basisgehaeuse gezogen und verdeckt

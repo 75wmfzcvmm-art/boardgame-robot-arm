@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Elektronik Brettspiel-Roboter</title>
+<html lang="de"><head><meta charset="utf-8"><title>Elektronik Brettspiel-Roboter V4</title>
 <meta name="claude:search" content="Interaktive Anleitung für Elektronik und Verdrahtung eines 3D-gedruckten Brettspiel-Roboterarms: Schaltplan, 3D-Kabelwege, Lötschritte, Messwerte und Befehle zum Einrichten der Servos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
@@ -61,7 +61,7 @@ const F={druck:0xd9dbde,metall:0xb9bec6,servo:0x34383f,elektronik:0x1f7a4d,gummi
 const M={};for(const id in D.items){const it=D.items[id],m=it.m,o=new T.Mesh(G[it.g],new T.MeshStandardMaterial({roughness:it.k=='metall'||it.k=='schraube'?.35:.75,metalness:it.k=='metall'?.35:0,side:T.DoubleSide}));
  o.matrixAutoUpdate=false;o.userData.f=new T.Matrix4().set(...m,0,0,0,1);o.visible=false;S.add(o);M[id]=o}
 const li=new T.LineSegments(new T.BufferGeometry(),new T.LineDashedMaterial({color:0x1668e3,dashSize:3,gapSize:3}));li.frustumCulled=false;S.add(li);
-let n=0,x=0,ziel=null,glas=true,hell=null,camZ=null,done=[],modus='plan',voll=false;try{done=JSON.parse(localStorage.elektro1||'[]')}catch{}
+let n=0,x=0,ziel=null,glas=true,hell=null,camZ=null,done=[],modus='plan',voll=false;try{done=JSON.parse(localStorage.elektroV4||'[]')}catch{}
 const box=(id,off)=>{const b=G[D.items[id].g].boundingBox.clone().applyMatrix4(M[id].userData.f);return off?b.translate(new T.Vector3(...off)):b};
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,tm=new T.Matrix4(),v3=new T.Vector3();
 function lage(){const s=D.steps[n],mo=Math.max(0,...s.new.map(a=>a[2]))||1,sp=1/(mo*.55+1),pt=[];
@@ -92,7 +92,7 @@ function groesse(){const r=$('buehne').getBoundingClientRect();R.setSize(r.width
 new ResizeObserver(()=>{groesse();blick(true)}).observe($('buehne'));
 $('skala').append(...D.steps.map((s,i)=>{const b=document.createElement('button');b.title=`${i+1}. ${s.t}`;b.setAttribute('aria-label',`Schritt ${i+1}: ${s.t}`);b.onclick=()=>zeig(i);return b}));
 $('play').onclick=spiel;$('sicht').onclick=()=>ansicht(modus=='plan'?'3d':'plan');$('ganz').onclick=()=>{voll=!voll;planBild()};$('glas').setAttribute('aria-pressed',true);$('glas').style.borderColor='var(--acc)';$('zur').onclick=()=>zeig(n-1);
-$('vor').onclick=()=>{if(!D.steps[n].zu&&!done.includes(n))done.push(n);try{localStorage.elektro1=JSON.stringify(done)}catch{}zeig(n+1)};
+$('vor').onclick=()=>{if(!D.steps[n].zu&&!done.includes(n))done.push(n);try{localStorage.elektroV4=JSON.stringify(done)}catch{}zeig(n+1)};
 $('reg').oninput=e=>{ziel=null;x=e.target.value/1000;lage()};
 $('glas').onclick=()=>{glas=!glas;$('glas').setAttribute('aria-pressed',glas);$('glas').style.borderColor=glas?'var(--acc)':'';farbe()};
 ctl.addEventListener('start',()=>camZ=null);
