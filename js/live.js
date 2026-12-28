@@ -2,8 +2,8 @@
 import { Chess } from "./vendor/chess.js";
 import { Board } from "./board.js";
 import { homography, sample, squareChange, guessMove, affected } from "./vision.js";
-import { analyse, german } from "./analysis.js";
-import { openReview, closeReview } from "./review.js";
+import { analyse, german, liveInfo, VERDICT } from "./analysis.js";
+import { openReview, closeReview, drawArrow } from "./review.js";
 
 const $ = (s) => document.querySelector(s);
 const TICK_MS = 120;
@@ -32,6 +32,7 @@ let running = false, timer = null;
 let ref = null, prev = null, still = 0, pending = null;
 let paused = false;                  // nach "Zurueck": nichts von selbst uebernehmen
 let announced = false;               // "Erkannt: ..." bleibt stehen, bis sich wieder etwas bewegt
+let liveKey = null, liveBest = null; // Live-Analyse: gezeigte Stellung und bester Zug
 let sel = null, marked = [];
 
 const board = new Board($("#board"), onSquare);
@@ -220,7 +221,10 @@ function drawOverlay() {
       svg.append(el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "grid", "stroke-width": unit * 0.18 }));
     }
   }
-  if (running) return;
+  if (running) {
+    if (liveBest) cameraArrow(map, unit, liveBest);
+    return;
+  }
   ["a1", "h1", "h8", "a8"].forEach((name, i) => {
     const [x, y] = px[i];
     const g = el("g", { class: "handle", "data-i": i });
@@ -231,6 +235,17 @@ function drawOverlay() {
     g.append(t);
     svg.append(g);
   });
+}
+
+/** Besten Zug perspektivisch in das Kamerabild zeichnen. */
+function cameraArrow(map, unit, uci) {
+  const centre = (sq) => map("abcdefgh".indexOf(sq[0]) + 0.5, +sq[1] - 0.5);
+  const [x1, y1] = centre(uci.slice(0, 2)), [x2, y2] = centre(uci.slice(2, 4));
+  const a = Math.atan2(y2 - y1, x2 - x1), head = unit * 3, wide = unit * 1.7;
+  const hx = x2 - head * Math.cos(a), hy = y2 - head * Math.sin(a);
+  svg.append(el("line", { x1, y1, x2: hx, y2: hy, class: "best-line", "stroke-width": unit * 1.1 }));
+  svg.append(el("polygon", { class: "best-head",
+    points: `${x2},${y2} ${hx + wide * Math.sin(a)},${hy - wide * Math.cos(a)} ${hx - wide * Math.sin(a)},${hy + wide * Math.cos(a)}` }));
 }
 
 // Ziehen ist relativ: der Punkt springt nicht unter den Finger, der ihn sonst verdeckt.
@@ -417,6 +432,7 @@ function renderBoard() {
     targets: sel ? chess.moves({ square: sel, verbose: true }).map((m) => m.to) : [], check: chess.inCheck(),
   });
   $("#turnText").textContent = chess.turn() === "w" ? "Weiß am Zug" : "Schwarz am Zug";
+  updateLive();
   const hist = $("#history");
   hist.textContent = "";
   const h = chess.history().map(german);
@@ -430,6 +446,46 @@ function renderBoard() {
     li.append(n, h[i] + (h[i + 1] ? " " + h[i + 1] : ""));
     hist.append(li);
   }
+}
+
+// ================================================================== Live-Analyse
+try { $("#liveOn").checked = localStorage.getItem("arm.live.analysis") === "1"; } catch { /* privat */ }
+$("#liveOn").addEventListener("change", (e) => {
+  try { localStorage.setItem("arm.live.analysis", e.target.checked ? "1" : "0"); } catch { /* privat */ }
+  updateLive();
+});
+
+/** Nach jeder neuen Stellung: Balken, Urteil ueber den letzten Zug, bester Zug als Pfeil. */
+async function updateLive() {
+  const on = $("#liveOn").checked;
+  const key = on ? `${chess.history().length} ${chess.fen()}` : null;
+  if (key === liveKey) return;
+  liveKey = key;
+  liveBest = null;
+  drawArrow($("#liveArrow"), null);
+  drawOverlay();
+  $("#liveEval").hidden = $("#liveInfo").hidden = !on;
+  if (!on) return;
+  const info = $("#liveInfo");
+  info.textContent = "Stockfish rechnet …";
+  info.dataset.verdict = "";
+  let r;
+  try {
+    r = await liveInfo(chess.history({ verbose: true }), chess.fen());
+  } catch (e) {
+    if (liveKey === key) { info.textContent = e.message; liveKey = null; }
+    return;
+  }
+  if (liveKey !== key) return;                   // inzwischen wurde weitergezogen
+  $("#liveFill").style.width = Math.max(2, Math.min(98, r.whiteWin * 100)) + "%";
+  $("#liveText").textContent = r.text;
+  const m = r.last;
+  const judged = m ? `${m.san}: ${VERDICT[m.verdict]}.${["inaccuracy", "mistake", "blunder"].includes(m.verdict) && m.bestSan ? ` Besser war ${m.bestSan}.` : ""} ` : "";
+  info.textContent = judged + (r.bestSan ? `Bester Zug jetzt: ${r.bestSan}` : "");
+  info.dataset.verdict = m ? m.verdict : "";
+  liveBest = r.best;
+  drawArrow($("#liveArrow"), r.best);
+  drawOverlay();
 }
 
 // ================================================================== Analyse und Aufnahme

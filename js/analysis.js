@@ -155,3 +155,13 @@ function evaluation(line, fen) {
   else { const v = (sign * line.cp) / 100; text = (v > 0 ? "+" : "") + v.toFixed(1).replace(".", ","); }
   return { whiteWin: white ? win : 1 - win, text };
 }
+
+/** Live-Analyse: Bewertung und bester Zug der Stellung jetzt, dazu das Urteil ueber den letzten Zug. */
+export async function liveInfo(history, fen) {
+  const line = await analyse(fen);
+  const last = history.length ? (await reviewGame(history)).moves.at(-1) : null;
+  const best = line?.moves[0] ?? null;
+  let bestSan = null;
+  if (best) bestSan = german(new Chess(fen).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san);
+  return { ...evaluation(line, fen), best, bestSan, last };
+}

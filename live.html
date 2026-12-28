@@ -36,8 +36,12 @@
 
     <div id="game" hidden>
       <div class="group board-group">
-        <div class="cell-line board-head"><span class="headline" id="turnText">Weiß am Zug</span><span class="secondary">antippen korrigiert</span></div>
-        <div class="board" id="board" aria-label="Schachbrett"></div>
+        <div class="cell-line board-head"><span class="headline" id="turnText">Weiß am Zug</span>
+          <span class="live-toggle">Live-Analyse <label class="switch"><input type="checkbox" id="liveOn" role="switch" aria-label="Live-Analyse"><span></span></label></span></div>
+        <div class="evalbar" id="liveEval" hidden><div id="liveFill"></div><span id="liveText"></span></div>
+        <div class="rev-board"><div class="board" id="board" aria-label="Schachbrett"></div><svg id="liveArrow" viewBox="0 0 8 8"></svg></div>
+        <p class="rev-info" id="liveInfo" role="status" hidden></p>
+        <p class="footnote">Falsch erkannt? Tippe den richtigen Zug auf diesem Brett an.</p>
       </div>
       <div class="group"><div class="cell col"><ol class="history" id="history"></ol></div></div>
       <div class="btn-row"><button type="button" class="btn filled" id="analyseBtn" disabled>Analysieren</button></div>

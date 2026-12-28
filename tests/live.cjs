@@ -88,6 +88,12 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   });
   if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "live-1.png"), fullPage: true });
   await check("Start: Bereit", async () => { await page.click("#startBtn"); await statusHas("Bereit"); });
+  const liveHas = (t) => page.waitForFunction((s) => document.querySelector("#liveInfo").textContent.includes(s), t, { timeout: 40000 });
+  await check("Live-Analyse an: Balken und bester Zug schon in der Grundstellung", async () => {
+    await page.click("#liveOn");
+    await liveHas("Bester Zug jetzt");
+    if (!(await page.locator("#liveArrow line").count()) || !(await page.locator("#overlay .best-line").count())) throw new Error("Pfeil fehlt");
+  });
   for (let i = 1; i <= meta.moves.length; i++) {
     const san = meta.moves[i - 1];
     await check(`live erkannt: ${san}`, async () => {
@@ -111,6 +117,17 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     const s = [...document.querySelectorAll(sel + " .sq")].map((e) => e.getBoundingClientRect());
     return Math.max(...s.map((r) => Math.abs(r.width - r.height)));
   }, id);
+  await check("Live-Analyse folgt der Partie, lässt sich abschalten", async () => {
+    await liveHas("O-O-O:");
+    await liveHas("Bester Zug jetzt");
+    console.log("     ", await page.textContent("#liveInfo"), "|", await page.textContent("#liveText"));
+    await page.click("#liveOn");
+    if (await page.locator("#liveArrow line, #overlay .best-line").count()) throw new Error("Pfeil noch da");
+    if (await page.locator("#liveEval").isVisible()) throw new Error("Balken noch da");
+    await page.click("#liveOn");
+    await liveHas("Bester Zug jetzt");
+    if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "liveana.png"), fullPage: true });
+  });
   await check("alle 64 Felder quadratisch", async () => {
     const d = await square("#board");
     if (d > 1) throw new Error("Abweichung " + d + " px");

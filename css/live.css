@@ -65,3 +65,10 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
   body.live main > .btn.wide { max-width: 480px; justify-self: center; }
   body.live #setup > .cam-pick:first-child, body.live #game > .board-group { margin-top: 0; }
 }
+
+/* Live-Analyse */
+.live-toggle { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+#liveEval[hidden], #liveInfo[hidden] { display: none; }
+.view .best-line { stroke: rgba(52, 199, 89, .9); stroke-linecap: round; }
+.view .best-head { fill: rgba(52, 199, 89, .95); }
+.board-group > .footnote { margin: 8px 4px 0; }

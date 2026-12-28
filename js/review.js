@@ -53,7 +53,7 @@ function draw() {
   const pct = Math.max(2, Math.min(98, at.whiteWin * 100));
   $("#evalFill").style.width = pct + "%";
   $("#evalText").textContent = at.text;
-  drawArrow(showBest && m?.best ? m.best : null);
+  drawArrow($("#revArrow"), showBest && m?.best ? m.best : null);
   drawGraph();
 
   const info = $("#revInfo");
@@ -70,8 +70,8 @@ function draw() {
   for (const b of $("#revList").querySelectorAll("button")) b.classList.toggle("on", +b.dataset.ply === ply);
 }
 
-function drawArrow(uci) {
-  const svg = $("#revArrow");
+/** Pfeil fuer einen Zug auf ein Brett-SVG mit viewBox 0 0 8 8 zeichnen (null: entfernen). */
+export function drawArrow(svg, uci) {
   if (!uci) { svg.innerHTML = ""; return; }
   const xy = (sq) => ["abcdefgh".indexOf(sq[0]) + 0.5, 8 - +sq[1] + 0.5];
   const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));

@@ -45,12 +45,16 @@ const get = (p, headers = {}) => new Promise((ok) => http.get({ host: "127.0.0.1
         await statusHas(`Erkannt: ${meta.moves[i - 1].replace(/^Q/, "D").replace(/^N/, "S")} `);
       });
     }
-    if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "mac.png") });
     await check("breit: Kamerabild links, Bedienung rechts, Felder quadratisch", async () => {
       const v = await page.locator("#view").boundingBox(), g = await page.locator("#game").boundingBox();
       if (!(v.width > 600 && g.x > v.x + v.width && Math.abs(g.y - v.y) < 30)) throw new Error(JSON.stringify([v, g]));
       const s = await page.locator('#board [data-sq="a4"]').boundingBox();
       if (Math.abs(s.width - s.height) > 1) throw new Error("Feld " + s.width + "x" + s.height);
+    });
+    await check("Live-Analyse am Mac: Pfeil im grossen Kamerabild", async () => {
+      await page.click("#liveOn");
+      await page.waitForSelector("#overlay .best-line", { state: "attached", timeout: 40000 });
+      if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "mac.png") });
     });
     await check("Analyse und Partie speichern auch am Mac", async () => {
       const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#saveRow .pgn-save")]);
