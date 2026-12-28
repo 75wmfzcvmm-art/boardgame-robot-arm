@@ -42,17 +42,58 @@ function status(text, kind = "") {
 }
 
 // ================================================================== Kamera
+const savedCam = () => { try { return localStorage.getItem("arm.live.camera"); } catch { return null; } };
+
+/** Kamera oeffnen: die gewaehlte, sonst die hintere (Handy) bzw. die Standardkamera. */
+async function openStream(deviceId) {
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  const want = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } };
+  if (video.srcObject) video.srcObject.getTracks().forEach((t) => t.stop());
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...want, ...size } });
+  } catch (e) {
+    if (!deviceId || e.name === "NotAllowedError") throw e;       // gemerkte Kamera ist nicht mehr da
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, ...size } });
+  }
+  video.srcObject = stream;
+  await video.play();
+  await listCameras(stream);
+}
+
+async function listCameras(stream) {
+  if (!navigator.mediaDevices.enumerateDevices) return;
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  const track = stream.getVideoTracks()[0];
+  const active = track && track.getSettings ? track.getSettings().deviceId : null;
+  const select = $("#camSel");
+  select.textContent = "";
+  cams.forEach((d, i) => {
+    const o = new Option(d.label || `Kamera ${i + 1}`, d.deviceId);
+    o.selected = d.deviceId === active;
+    select.append(o);
+  });
+  $("#camPick").hidden = cams.length < 2;
+}
+
+$("#camSel").addEventListener("change", async (e) => {
+  try {
+    await openStream(e.target.value);
+    try { localStorage.setItem("arm.live.camera", e.target.value); } catch { /* privat */ }
+    drawOverlay();
+    status("Kamera gewechselt. Ecken prüfen.");
+  } catch (err) {
+    status("Kamera startet nicht: " + err.message, "bad");
+  }
+});
+
 async function startCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     status("Die Kamera geht nur über https://. Öffne die Seite über GitHub Pages.", "bad");
     return;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-    });
-    video.srcObject = stream;
-    await video.play();
+    await openStream(savedCam());
   } catch (e) {
     status(e.name === "NotAllowedError" ? "Kamerazugriff wurde abgelehnt. In den Browser-Einstellungen erlauben."
       : "Kamera startet nicht: " + e.message, "bad");

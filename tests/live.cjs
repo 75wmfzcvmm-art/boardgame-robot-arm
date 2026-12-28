@@ -41,7 +41,16 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
       x.fillRect(0, 0, c.width, c.height);
       tick++;
     }, 100);
-    navigator.mediaDevices.getUserMedia = async () => { await window.__show("p0"); return c.captureStream(10); };
+    window.__opened = [];
+    navigator.mediaDevices.getUserMedia = async (o) => {
+      window.__opened.push(o.video.deviceId ? o.video.deviceId.exact : "default");
+      await window.__show("p0");
+      return c.captureStream(10);
+    };
+    navigator.mediaDevices.enumerateDevices = async () => [
+      { kind: "videoinput", deviceId: "mac", label: "FaceTime-HD-Kamera" },
+      { kind: "videoinput", deviceId: "phone", label: "iPhone-Kamera" },
+    ];
   }, meta.corners);
   let failed = 0;
   const check = async (name, fn) => {
@@ -55,6 +64,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     await page.click("#camBtn");
     await page.waitForSelector(".handle");
     if ((await page.locator(".handle").count()) !== 4) throw new Error("keine vier Ecken");
+  });
+  await check("Kamera wählbar", async () => {
+    await page.selectOption("#camSel", "phone");
+    await statusHas("Kamera gewechselt");
+    if ((await page.evaluate(() => window.__opened.at(-1))) !== "phone") throw new Error("nicht gewechselt");
   });
   await check("Ecke ziehen verschiebt nur diese Ecke", async () => {
     const before = await page.evaluate(() => [...document.querySelectorAll(".handle .dot")].map((d) => d.getAttribute("cx")));

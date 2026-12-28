@@ -15,4 +15,6 @@ body.live main { max-width: 560px; margin: 0 auto; padding: env(safe-area-inset-
 .view .dot { fill: #fff; }
 .view text { fill: #fff; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #000; stroke-width: 0.5%;
   font-family: var(--font); pointer-events: none; }
+.cam-pick { margin-top: 12px; }
+.cam-pick[hidden] { display: none; }
 body.live .board-group, body.live #game > .group { margin-top: 12px; }
