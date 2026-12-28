@@ -52,8 +52,8 @@ const get = (p, headers = {}) => new Promise((ok) => http.get({ host: "127.0.0.1
       if (Math.abs(s.width - s.height) > 1) throw new Error("Feld " + s.width + "x" + s.height);
     });
     await check("Live-Analyse am Mac: Pfeil im grossen Kamerabild", async () => {
-      await page.click("#liveOn");
-      await page.waitForSelector("#overlay .best-line", { state: "attached", timeout: 40000 });
+      await page.click("#topOn");
+      await page.waitForFunction(() => document.querySelectorAll("#overlay .best-line").length === 3, null, { timeout: 40000 });
       if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "mac.png") });
     });
     await check("Analyse und Partie speichern auch am Mac", async () => {

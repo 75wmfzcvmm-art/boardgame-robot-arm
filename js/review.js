@@ -53,7 +53,7 @@ function draw() {
   const pct = Math.max(2, Math.min(98, at.whiteWin * 100));
   $("#evalFill").style.width = pct + "%";
   $("#evalText").textContent = at.text;
-  drawArrow($("#revArrow"), showBest && m?.best ? m.best : null);
+  drawArrows($("#revArrow"), showBest && m?.best ? [m.best] : []);
   drawGraph();
 
   const info = $("#revInfo");
@@ -70,15 +70,17 @@ function draw() {
   for (const b of $("#revList").querySelectorAll("button")) b.classList.toggle("on", +b.dataset.ply === ply);
 }
 
-/** Pfeil fuer einen Zug auf ein Brett-SVG mit viewBox 0 0 8 8 zeichnen (null: entfernen). */
-export function drawArrow(svg, uci) {
-  if (!uci) { svg.innerHTML = ""; return; }
+/** Pfeile auf ein Brett-SVG mit viewBox 0 0 8 8 zeichnen; Reihenfolge = Rang (Farben a0, a1, a2). */
+export function drawArrows(svg, ucis) {
   const xy = (sq) => ["abcdefgh".indexOf(sq[0]) + 0.5, 8 - +sq[1] + 0.5];
-  const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
-  const a = Math.atan2(y2 - y1, x2 - x1), head = 0.42;
-  const hx = x2 - head * Math.cos(a), hy = y2 - head * Math.sin(a);
-  const side = (s) => `${hx + s * 0.24 * Math.sin(a)},${hy - s * 0.24 * Math.cos(a)}`;
-  svg.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}"/><polygon points="${x2},${y2} ${side(1)} ${side(-1)}"/>`;
+  svg.innerHTML = ucis.map((uci, rank) => {
+    const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
+    const a = Math.atan2(y2 - y1, x2 - x1), head = 0.42;
+    const hx = x2 - head * Math.cos(a), hy = y2 - head * Math.sin(a);
+    const side = (s) => `${hx + s * 0.24 * Math.sin(a)},${hy - s * 0.24 * Math.cos(a)}`;
+    return { length: Math.hypot(x2 - x1, y2 - y1),
+      html: `<line class="a${rank}" x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}"/><polygon class="a${rank}" points="${x2},${y2} ${side(1)} ${side(-1)}"/>` };
+  }).sort((p, q) => q.length - p.length).map((p) => p.html).join("");
 }
 
 function drawGraph() {

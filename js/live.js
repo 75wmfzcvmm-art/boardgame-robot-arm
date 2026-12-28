@@ -3,7 +3,7 @@ import { Chess } from "./vendor/chess.js";
 import { Board } from "./board.js";
 import { homography, sample, squareChange, guessMove, affected, isCastle, rookSquares } from "./vision.js";
 import { analyse, german, liveInfo, VERDICT } from "./analysis.js";
-import { openReview, closeReview, drawArrow } from "./review.js";
+import { openReview, closeReview, drawArrows } from "./review.js";
 
 const $ = (s) => document.querySelector(s);
 const TICK_MS = 120;
@@ -33,7 +33,7 @@ let running = false, timer = null;
 let ref = null, prev = null, still = 0, pending = null;
 let paused = false;                  // nach "Zurueck": nichts von selbst uebernehmen
 let announced = false;               // "Erkannt: ..." bleibt stehen, bis sich wieder etwas bewegt
-let liveKey = null, liveBest = null; // Live-Analyse: gezeigte Stellung und bester Zug
+let liveKey = null, liveArrows = [];  // Live-Analyse: gezeigte Stellung und beste Zuege
 let sel = null, marked = [];
 
 const board = new Board($("#board"), onSquare);
@@ -223,7 +223,9 @@ function drawOverlay() {
     }
   }
   if (running) {
-    if (liveBest) cameraArrow(map, unit, liveBest);
+    liveArrows.map((uci, rank) => ({ uci, rank, length: Math.hypot(...[0, 1].map((i) => uci.charCodeAt(i) - uci.charCodeAt(i + 2))) }))
+      .sort((p, q) => q.length - p.length)         // kuerzere zuletzt, damit keiner verschwindet
+      .forEach((p) => cameraArrow(map, unit, p.uci, p.rank));
     return;
   }
   ["a1", "h1", "h8", "a8"].forEach((name, i) => {
@@ -238,14 +240,14 @@ function drawOverlay() {
   });
 }
 
-/** Besten Zug perspektivisch in das Kamerabild zeichnen. */
-function cameraArrow(map, unit, uci) {
+/** Einen Zugpfeil perspektivisch in das Kamerabild zeichnen. */
+function cameraArrow(map, unit, uci, rank) {
   const centre = (sq) => map("abcdefgh".indexOf(sq[0]) + 0.5, +sq[1] - 0.5);
   const [x1, y1] = centre(uci.slice(0, 2)), [x2, y2] = centre(uci.slice(2, 4));
   const a = Math.atan2(y2 - y1, x2 - x1), head = unit * 3, wide = unit * 1.7;
   const hx = x2 - head * Math.cos(a), hy = y2 - head * Math.sin(a);
-  svg.append(el("line", { x1, y1, x2: hx, y2: hy, class: "best-line", "stroke-width": unit * 1.1 }));
-  svg.append(el("polygon", { class: "best-head",
+  svg.append(el("line", { x1, y1, x2: hx, y2: hy, class: `best-line a${rank}`, "stroke-width": unit * 1.1 }));
+  svg.append(el("polygon", { class: `best-head a${rank}`,
     points: `${x2},${y2} ${hx + wide * Math.sin(a)},${hy - wide * Math.cos(a)} ${hx - wide * Math.sin(a)},${hy + wide * Math.cos(a)}` }));
 }
 
@@ -491,29 +493,43 @@ function renderBoard() {
 }
 
 // ================================================================== Live-Analyse
-try { $("#liveOn").checked = localStorage.getItem("arm.live.analysis") === "1"; } catch { /* privat */ }
-$("#liveOn").addEventListener("change", (e) => {
-  try { localStorage.setItem("arm.live.analysis", e.target.checked ? "1" : "0"); } catch { /* privat */ }
+try {
+  $("#liveOn").checked = localStorage.getItem("arm.live.analysis") === "1";
+  $("#topOn").checked = localStorage.getItem("arm.live.top3") === "1";
+} catch { /* privat */ }
+function liveChanged() {
+  try {
+    localStorage.setItem("arm.live.analysis", $("#liveOn").checked ? "1" : "0");
+    localStorage.setItem("arm.live.top3", $("#topOn").checked ? "1" : "0");
+  } catch { /* privat */ }
   updateLive();
-});
+}
+$("#liveOn").addEventListener("change", () => { if (!$("#liveOn").checked) $("#topOn").checked = false; liveChanged(); });
+$("#topOn").addEventListener("change", () => { if ($("#topOn").checked) $("#liveOn").checked = true; liveChanged(); });
 
-/** Nach jeder neuen Stellung: Balken, Urteil ueber den letzten Zug, bester Zug als Pfeil. */
+function showArrows(ucis) {
+  liveArrows = ucis;
+  drawArrows($("#liveArrow"), ucis);
+  drawOverlay();
+}
+
+/** Nach jeder neuen Stellung: Balken, Urteil ueber den letzten Zug, beste Zuege als Pfeile. */
 async function updateLive() {
-  const on = $("#liveOn").checked;
-  const key = on ? `${chess.history().length} ${chess.fen()}` : null;
+  const on = $("#liveOn").checked, count = $("#topOn").checked ? 3 : 1;
+  const key = on ? `${count} ${chess.history().length} ${chess.fen()}` : null;
   if (key === liveKey) return;
   liveKey = key;
-  liveBest = null;
-  drawArrow($("#liveArrow"), null);
-  drawOverlay();
-  $("#liveEval").hidden = $("#liveInfo").hidden = !on;
+  showArrows([]);
+  const info = $("#liveInfo"), list = $("#liveTop");
+  list.textContent = "";
+  $("#liveEval").hidden = info.hidden = !on;
+  list.hidden = !on || count === 1;
   if (!on) return;
-  const info = $("#liveInfo");
   info.textContent = "Stockfish rechnet …";
   info.dataset.verdict = "";
   let r;
   try {
-    r = await liveInfo(chess.history({ verbose: true }), chess.fen());
+    r = await liveInfo(chess.history({ verbose: true }), chess.fen(), count);
   } catch (e) {
     if (liveKey === key) { info.textContent = e.message; liveKey = null; }
     return;
@@ -523,11 +539,19 @@ async function updateLive() {
   $("#liveText").textContent = r.text;
   const m = r.last;
   const judged = m ? `${m.san}: ${VERDICT[m.verdict]}.${["inaccuracy", "mistake", "blunder"].includes(m.verdict) && m.bestSan ? ` Besser war ${m.bestSan}.` : ""} ` : "";
-  info.textContent = judged + (r.bestSan ? `Bester Zug jetzt: ${r.bestSan}` : "");
+  info.textContent = judged + (count === 1 && r.moves.length ? `Bester Zug jetzt: ${r.moves[0].san}` : "");
   info.dataset.verdict = m ? m.verdict : "";
-  liveBest = r.best;
-  drawArrow($("#liveArrow"), r.best);
-  drawOverlay();
+  if (count > 1) {
+    r.moves.forEach((mv, rank) => {
+      const li = document.createElement("li");
+      li.className = `a${rank}`;
+      li.innerHTML = `<i>${rank + 1}</i><b></b><span></span>`;
+      li.children[1].textContent = mv.san;
+      li.children[2].textContent = mv.text;
+      list.append(li);
+    });
+  }
+  showArrows(r.moves.map((mv) => mv.uci));
 }
 
 // ================================================================== Analyse und Aufnahme

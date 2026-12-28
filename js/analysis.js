@@ -35,21 +35,27 @@ function gameAccuracy(list) {
   return (mean + harmonic) / 2;
 }
 
-/** Letzte vollstaendige "info"-Zeile der besten Variante: { moves, cp | mate }. */
-function parseLine(lines) {
-  let best = null, depth = -1;
+/** "info"-Zeilen lesen: die besten `want` Varianten der tiefsten vollstaendigen Suchtiefe. */
+function parseLines(lines, want = 1) {
+  const depths = new Map(), latest = new Map();            // Tiefe -> Nr -> Variante; Nr -> Variante
   for (const line of lines) {
     if (!line.startsWith("info ") || !line.includes(" pv ") || / (lower|upper)bound/.test(line)) continue;
     const tok = line.split(/\s+/);
-    const d = Number(tok[tok.indexOf("depth") + 1]);
-    const s = tok.indexOf("score");
-    if (s < 0 || d < depth) continue;
-    depth = d;
-    best = { moves: tok.slice(tok.indexOf("pv") + 1) };
-    if (tok[s + 1] === "cp") best.cp = Number(tok[s + 2]);
-    if (tok[s + 1] === "mate") best.mate = Number(tok[s + 2]);
+    const num = (k, fallback) => (tok.includes(k) ? Number(tok[tok.indexOf(k) + 1]) : fallback);
+    const depth = num("depth"), nr = num("multipv", 1), s = tok.indexOf("score");
+    if (s < 0 || depth === undefined) continue;
+    const v = { moves: tok.slice(tok.indexOf("pv") + 1) };
+    if (tok[s + 1] === "cp") v.cp = Number(tok[s + 2]);
+    if (tok[s + 1] === "mate") v.mate = Number(tok[s + 2]);
+    if (!depths.has(depth)) depths.set(depth, new Map());
+    depths.get(depth).set(nr, v);
+    latest.set(nr, v);
   }
-  return best;
+  const full = [...depths.keys()].sort((x, y) => y - x).find((d) => depths.get(d).size >= want);
+  const best = full === undefined ? latest : depths.get(full);
+  const seen = new Set();
+  return [...best.entries()].sort((x, y) => x[0] - y[0]).map(([, v]) => v)
+    .filter((v) => !seen.has(v.moves[0]) && seen.add(v.moves[0])).slice(0, want);
 }
 
 // ------------------------------------------------------------------ Engine
@@ -78,24 +84,34 @@ function boot() {
   return ready;
 }
 
-/** Stellung bewerten (nacheinander, je FEN nur einmal). Beendete Partie: null. */
-export function analyse(fen) {
-  let p = cache.get(fen);
+const TOP = 3, TOP_MOVETIME_MS = 1200;
+const topCache = new Map();
+
+/** Stockfish-Auftraege laufen streng nacheinander; je Stellung nur einmal. */
+function search(store, fen, multipv, movetime, pick) {
+  let p = store.get(fen);
   if (p) return p;
   const job = async () => {
-    if (new Chess(fen).isGameOver()) return null;
+    const game = new Chess(fen);
+    if (game.isGameOver()) return pick([]);
     await boot();
+    worker.postMessage(`setoption name MultiPV value ${multipv}`);
     worker.postMessage(`position fen ${fen}`);
     const lines = [];
-    await send(`go depth ${DEPTH} movetime ${MOVETIME_MS}`, "bestmove", lines);
-    return parseLine(lines);
+    await send(`go depth ${DEPTH} movetime ${movetime}`, "bestmove", lines);
+    return pick(parseLines(lines, Math.min(multipv, game.moves().length)));
   };
   p = queue.then(job, job);
   queue = p.catch(() => {});
-  p.catch(() => cache.delete(fen));
-  cache.set(fen, p);
+  p.catch(() => store.delete(fen));
+  store.set(fen, p);
   return p;
 }
+
+/** Stellung bewerten: beste Variante. Beendete Partie: null. */
+export const analyse = (fen) => search(cache, fen, 1, MOVETIME_MS, (lines) => lines[0] ?? null);
+/** Die (bis zu) drei besten Varianten. */
+export const topMoves = (fen) => search(topCache, fen, TOP, TOP_MOVETIME_MS, (lines) => lines);
 
 let book = null;
 function loadBook() {
@@ -152,16 +168,18 @@ function evaluation(line, fen) {
   const win = winChance(line.cp, line.mate), sign = white ? 1 : -1;
   let text;
   if (line.mate !== undefined) text = (line.mate * sign > 0 ? "M" : "-M") + Math.abs(line.mate);
-  else { const v = (sign * line.cp) / 100; text = (v > 0 ? "+" : "") + v.toFixed(1).replace(".", ","); }
+  else { const v = Math.round((sign * line.cp) / 10) / 10 || 0; text = (v > 0 ? "+" : "") + v.toFixed(1).replace(".", ","); }
   return { whiteWin: white ? win : 1 - win, text };
 }
 
-/** Live-Analyse: Bewertung und bester Zug der Stellung jetzt, dazu das Urteil ueber den letzten Zug. */
-export async function liveInfo(history, fen) {
-  const line = await analyse(fen);
+/** Live-Analyse: Bewertung und beste Zuege der Stellung jetzt, dazu das Urteil ueber den letzten Zug. */
+export async function liveInfo(history, fen, count = 1) {
+  const lines = count > 1 ? await topMoves(fen) : [await analyse(fen)].filter(Boolean);
   const last = history.length ? (await reviewGame(history)).moves.at(-1) : null;
-  const best = line?.moves[0] ?? null;
-  let bestSan = null;
-  if (best) bestSan = german(new Chess(fen).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san);
-  return { ...evaluation(line, fen), best, bestSan, last };
+  const moves = lines.map((line) => {
+    const uci = line.moves[0];
+    const san = german(new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san);
+    return { uci, san, text: evaluation(line, fen).text };
+  });
+  return { ...evaluation(lines[0] ?? null, fen), moves, last };
 }

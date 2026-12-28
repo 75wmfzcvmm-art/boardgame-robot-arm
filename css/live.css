@@ -72,3 +72,19 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .view .best-line { stroke: rgba(52, 199, 89, .9); stroke-linecap: round; }
 .view .best-head { fill: rgba(52, 199, 89, .95); }
 .board-group > .footnote { margin: 8px 4px 0; }
+
+/* Drei beste Zuege: gruen, blau, orange */
+.top-toggle { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 15px; }
+.top-moves { list-style: none; margin: 8px 4px 0; padding: 0; }
+.top-moves[hidden] { display: none; }
+.top-moves li { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.top-moves i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; color: #fff; }
+.top-moves b { min-width: 72px; }
+.top-moves span { color: var(--label2); }
+.top-moves .a0 i { background: #34c759; }
+.top-moves .a1 i { background: #0a84ff; }
+.top-moves .a2 i { background: #ff9500; }
+.rev-board line.a1, .view .best-line.a1 { stroke: rgba(10, 132, 255, .9); }
+.rev-board polygon.a1, .view .best-head.a1 { fill: rgba(10, 132, 255, .95); }
+.rev-board line.a2, .view .best-line.a2 { stroke: rgba(255, 149, 0, .92); }
+.rev-board polygon.a2, .view .best-head.a2 { fill: rgba(255, 149, 0, .95); }

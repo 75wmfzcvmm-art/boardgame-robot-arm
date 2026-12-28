@@ -128,6 +128,21 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     await liveHas("Bester Zug jetzt");
     if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "liveana.png"), fullPage: true });
   });
+  await check("3 beste Züge: drei farbige Pfeile auf Brett und Kamerabild, mit Liste", async () => {
+    await page.click("#topOn");
+    await page.waitForFunction(() => document.querySelectorAll("#liveTop li").length === 3, null, { timeout: 40000 });
+    for (const sel of ["#liveArrow line", "#overlay .best-line"]) {
+      const colors = await page.locator(sel).evaluateAll((l) => l.map((e) => getComputedStyle(e).stroke));
+      if (colors.length !== 3 || new Set(colors).size !== 3) throw new Error(sel + " " + colors);
+    }
+    const rows = await page.locator("#liveTop li").allTextContents();
+    console.log("     ", rows.join(" | "));
+    if (new Set(rows.map((r) => r.slice(1))).size !== 3) throw new Error(rows.join());
+    if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "top3.png"), fullPage: true });
+    await page.click("#topOn");
+    await page.waitForFunction(() => document.querySelectorAll("#liveArrow line").length === 1, null, { timeout: 40000 });
+    if (await page.locator("#liveTop").isVisible()) throw new Error("Liste noch da");
+  });
   await check("alle 64 Felder quadratisch", async () => {
     const d = await square("#board");
     if (d > 1) throw new Error("Abweichung " + d + " px");
