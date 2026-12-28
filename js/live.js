@@ -136,9 +136,10 @@ async function macLoop() {
   setTimeout(macLoop, 60);
 }
 
+let camOn = false;
 function showSetup() {
+  camOn = true;
   $("#camBtn").hidden = true;
-  $("#lastBtn").hidden = true;
   $("#view").hidden = false;
   $("#setup").hidden = false;
   status("Ziehe die vier Punkte auf die Ecken der Felder.");
@@ -170,7 +171,10 @@ async function startCamera() {
   showSetup();
 }
 $("#camBtn").addEventListener("click", startCamera);
-if (MAC) startCamera();
+if (MAC) {
+  $("#privacy").textContent = "Das Kamerabild bleibt auf deinem Mac und wird nirgendwohin gesendet.";
+  startCamera();
+}
 
 async function wake() {
   try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch { /* egal */ }
@@ -264,6 +268,7 @@ $("#startBtn").addEventListener("click", () => {
   samples = [];
   audio ??= window.AudioContext ? new AudioContext() : null;
   running = true;
+  $("#lastBtn").hidden = true;
   $("#setup").hidden = true;
   $("#game").hidden = false;
   drawOverlay();
@@ -450,7 +455,9 @@ $("#backBtn").addEventListener("click", () => {
     paused = wasPaused; prev = null; still = 0;
     $("#view").hidden = false; $("#game").hidden = false;
   } else {
-    $("#camBtn").hidden = false; $("#lastBtn").hidden = false;
+    $("#lastBtn").hidden = false;
+    if (camOn) { $("#view").hidden = false; $("#setup").hidden = false; }
+    else $("#camBtn").hidden = false;
   }
 });
 let savedDate = null;

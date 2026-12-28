@@ -52,3 +52,16 @@ body.live .board-group, body.live #game > .group { margin-top: 12px; }
 .rev-list [data-verdict="blunder"], .rev-info[data-verdict="blunder"] { color: var(--red); }
 a.btn { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; box-sizing: border-box; }
 #saveRow[hidden] { display: none; }
+
+/* Mac / breiter Bildschirm: grosses Kamerabild links (zum Einstellen der Ecken), Bedienung rechts */
+@media (min-width: 900px) {
+  body.live main { max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+    column-gap: 24px; align-content: start; }
+  body.live main > * { grid-column: 1 / -1; }
+  body.live main > .view { grid-column: 1; grid-row: 5; align-self: start; position: sticky; top: 12px; }
+  body.live main > #setup, body.live main > #game { grid-column: 2; grid-row: 5; min-width: 0; }
+  body.live main > #review { grid-row: 6; width: 100%; max-width: 640px; justify-self: center; }
+  body.live main > p.footnote { grid-row: 7; }
+  body.live main > .btn.wide { max-width: 480px; justify-self: center; }
+  body.live #setup > .cam-pick:first-child, body.live #game > .board-group { margin-top: 0; }
+}

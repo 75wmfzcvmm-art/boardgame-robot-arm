@@ -32,6 +32,8 @@ Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket�
 
 **Am Mac mit der iPhone-Kamera**, wenn der Browser das iPhone nicht anbietet, OpenCV es aber als Kamera 0 sieht:
 
+Am einfachsten: im Finder doppelt auf `Schach-Kamera.command` klicken. Oder im Terminal:
+
 ```bash
 python mac_kamera.py --camera 0     # braucht opencv-python-headless; oeffnet den Browser
 ```
