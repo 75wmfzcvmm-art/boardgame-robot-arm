@@ -6,7 +6,8 @@ body.live main { max-width: 560px; margin: 0 auto; padding: env(safe-area-inset-
 .live-status.bad { color: var(--red); }
 .btn.wide { width: 100%; }
 .view { position: relative; border-radius: var(--r); overflow: hidden; background: #000; line-height: 0; }
-.view video { width: 100%; height: auto; display: block; }
+.view video, .view canvas { width: 100%; height: auto; display: block; }
+.view video[hidden], .view canvas[hidden] { display: none; }
 .view svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .view .grid { stroke: rgba(255, 255, 255, .85); }
 .view .mark { fill: rgba(52, 199, 89, .4); }

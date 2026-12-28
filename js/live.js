@@ -11,7 +11,13 @@ const SAME = 3;              // darunter gilt das Brett als unveraendert (Refere
 const TOO_MANY = 12;         // mehr geaenderte Felder: Hand im Bild oder Handy verschoben
 const SURE = 0.15;           // Mindestsicherheit, um einen Zug von selbst zu uebernehmen
 
-const video = $("#cam"), svg = $("#overlay");
+const video = $("#cam"), svg = $("#overlay"), macView = $("#camMac");
+// "?quelle=mac": die Bilder kommen von mac_kamera.py (z. B. iPhone als Kamera 0), nicht vom Browser
+const MAC = new URLSearchParams(location.search).get("quelle") === "mac";
+const source = MAC ? macView : video;
+const srcW = () => (MAC ? macView.width : video.videoWidth);
+const srcH = () => (MAC ? macView.height : video.videoHeight);
+let macOk = false;
 const work = document.createElement("canvas");
 const ctx = work.getContext("2d", { willReadFrequently: true });
 const chess = new Chess();
@@ -87,7 +93,47 @@ $("#camSel").addEventListener("change", async (e) => {
   }
 });
 
+/** Bilder von mac_kamera.py holen und anzeigen; laeuft dauernd. */
+async function macFrame() {
+  const r = await fetch("frame.jpg", { cache: "no-store" });
+  if (!r.ok) throw new Error("kein Bild");
+  const img = await createImageBitmap(await r.blob());
+  const resized = macView.width !== img.width || macView.height !== img.height;
+  if (resized) { macView.width = img.width; macView.height = img.height; }
+  macView.getContext("2d").drawImage(img, 0, 0);
+  img.close();
+  if (resized) drawOverlay();
+}
+
+async function macLoop() {
+  try {
+    await macFrame();
+    if (!macOk) { macOk = true; still = 0; prev = null; }
+  } catch {
+    macOk = false;
+    status("Kein Bild vom Mac-Programm. Läuft mac_kamera.py noch?", "bad");
+  }
+  setTimeout(macLoop, 150);
+}
+
+function showSetup() {
+  $("#camBtn").hidden = true;
+  $("#view").hidden = false;
+  $("#setup").hidden = false;
+  status("Ziehe die vier Punkte auf die Ecken der Felder.");
+  wake();
+  drawOverlay();
+}
+
 async function startCamera() {
+  if (MAC) {
+    video.hidden = true;
+    macView.hidden = false;
+    try { await macFrame(); macOk = true; } catch { status("Kein Bild vom Mac-Programm. Läuft mac_kamera.py?", "bad"); return; }
+    showSetup();
+    macLoop();
+    return;
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     status("Die Kamera geht nur über https://. Öffne die Seite über GitHub Pages.", "bad");
     return;
@@ -99,15 +145,11 @@ async function startCamera() {
       : "Kamera startet nicht: " + e.message, "bad");
     return;
   }
-  $("#camBtn").hidden = true;
-  $("#view").hidden = false;
-  $("#setup").hidden = false;
-  status("Ziehe die vier Punkte auf die Ecken der Felder.");
-  wake();
   video.addEventListener("resize", drawOverlay);
-  drawOverlay();
+  showSetup();
 }
 $("#camBtn").addEventListener("click", startCamera);
+if (MAC) startCamera();
 
 async function wake() {
   try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch { /* egal */ }
@@ -117,12 +159,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function frame() {
-  const W = video.videoWidth, H = video.videoHeight;
-  if (!W) return null;
+  const W = srcW(), H = srcH();
+  if (!W || (MAC && !macOk)) return null;
   const s = Math.min(1, 960 / Math.max(W, H));
   work.width = Math.round(W * s);
   work.height = Math.round(H * s);
-  ctx.drawImage(video, 0, 0, work.width, work.height);
+  ctx.drawImage(source, 0, 0, work.width, work.height);
   const px = corners.map(([x, y]) => [x * work.width, y * work.height]);
   return sample(ctx.getImageData(0, 0, work.width, work.height), px);
 }
@@ -136,7 +178,7 @@ const el = (tag, attrs) => {
 };
 
 function drawOverlay() {
-  const W = video.videoWidth || 1, H = video.videoHeight || 1;
+  const W = srcW() || 1, H = srcH() || 1;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.textContent = "";
   const px = corners.map(([x, y]) => [x * W, y * H]);

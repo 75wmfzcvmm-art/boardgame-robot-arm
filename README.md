@@ -30,6 +30,12 @@ Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket�
 
 `live.html` öffnen, Kamera erlauben, die vier Punkte auf die Brettecken ziehen, „Los geht’s“. Das Handy fest über das Brett halten (Stativ oder Bücherstapel). Jeder Zug wird erkannt, sobald die Hand wieder weg ist. Alles läuft auf dem Handy, es wird nichts gesendet. Braucht HTTPS (GitHub Pages).
 
+**Am Mac mit der iPhone-Kamera**, wenn der Browser das iPhone nicht anbietet, OpenCV es aber als Kamera 0 sieht:
+
+```bash
+python mac_kamera.py --camera 0     # braucht opencv-python-headless; oeffnet den Browser
+```
+
 Test: `FRAMES=<Bilder aus der Simulation> node tests/live.cjs`. Schachregeln: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
 
 ## Verbinden
