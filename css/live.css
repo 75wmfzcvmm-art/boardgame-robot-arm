@@ -88,3 +88,22 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .rev-board polygon.a1, .view .best-head.a1 { fill: rgba(10, 132, 255, .95); }
 .rev-board line.a2, .view .best-line.a2 { stroke: rgba(255, 149, 0, .92); }
 .rev-board polygon.a2, .view .best-head.a2 { fill: rgba(255, 149, 0, .95); }
+
+/* Eigene Stellung aufbauen */
+#editor[hidden] { display: none; }
+body.live #setup > #editor { margin-top: 12px; }
+.palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+.pick { min-height: 40px; border: 0; border-radius: 8px; padding: 0; font-size: 28px; line-height: 1; background: #b0835a;
+  font-family: "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", serif; }
+.pick.w { color: #fff; }
+.pick.b { color: #1d1d1f; background: #ecd9b5; }
+.pick.erase { font-size: 18px; color: var(--label); background: var(--fill); grid-row: span 2; }
+.pick.on { box-shadow: 0 0 0 3px var(--tint); }
+.pick:nth-child(7) { grid-column: 7; grid-row: 1 / span 2; }
+.edit-line { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.fen-in { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 0; background: var(--fill); color: inherit; font: inherit; font-size: 16px; }
+.footnote.bad { color: var(--red); }
+.footnote.bad:empty { display: none; }
+/* Einzelne Zeilen (Schalter, Auswahl) als eigene Karte; .cell macht sie sonst durchsichtig */
+body.live .group.cell { background: var(--group); }
+body.live .group.cell::before { content: none; }

@@ -42,6 +42,7 @@ function go(p) {
 }
 
 const current = () => (ply ? data.moves[ply - 1] : null);
+const moveNo = (m) => m.fenBefore.split(" ")[5];
 
 function draw() {
   const m = current();
@@ -61,7 +62,7 @@ function draw() {
   else if (!m) info.textContent = "Ausgangsstellung";
   else {
     const better = showBest && m.bestSan && m.best !== m.uci ? ` Besser war ${m.bestSan}.` : "";
-    info.textContent = `${Math.ceil(m.ply / 2)}${m.color === "w" ? "." : "…"} ${m.san}: ${VERDICT[m.verdict]}.${better}`;
+    info.textContent = `${moveNo(m)}${m.color === "w" ? "." : "…"} ${m.san}: ${VERDICT[m.verdict]}.${better}`;
   }
   info.dataset.verdict = !retry && m ? m.verdict : "";
   const can = !!m && m.best && m.best !== m.uci && !["book", "strong"].includes(m.verdict);
@@ -99,7 +100,7 @@ function drawList() {
   for (const m of data.moves) {
     if (m.color === "w" || m.ply === 1) {
       const n = document.createElement("b");
-      n.textContent = `${Math.ceil(m.ply / 2)}.`;
+      n.textContent = moveNo(m) + (m.color === "w" ? "." : "…");
       list.append(n);
     }
     const b = document.createElement("button");

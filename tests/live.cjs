@@ -182,8 +182,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     await page.click("#undoBtn");
     await page.waitForTimeout(2500);
     if ((await page.textContent("#history")).includes("O-O-O")) throw new Error("Zug kam von selbst wieder");
-    await page.click('[data-sq="e8"]');
-    await page.click('[data-sq="c8"]');
+    await page.click('#board [data-sq="e8"]');
+    await page.click('#board [data-sq="c8"]');
     await statusHas("Erkannt: O-O-O");
   });
   await check("Analyse: Stockfish, Genauigkeit, Navigation, quadratisch", async () => {

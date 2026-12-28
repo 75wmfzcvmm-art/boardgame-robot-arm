@@ -38,7 +38,7 @@ Am einfachsten: im Finder doppelt auf `Schach-Kamera.command` klicken. Oder im T
 python mac_kamera.py --camera 0     # braucht opencv-python-headless; oeffnet den Browser
 ```
 
-Der Schalter „Live-Analyse“ zeigt während der Partie Bewertungsbalken, Urteil zum letzten Zug und den besten Zug als Pfeil (auf dem Brett und im Kamerabild). „3 beste Züge“ zeigt drei Pfeile in Grün, Blau und Orange mit Bewertung. „Analysieren“ bewertet die Partie mit Stockfish auf dem Gerät (Regeln wie in Zugzy): Genauigkeit, Verlauf, Fehler, bester Zug, „Nochmal“. „Partie speichern“ liefert eine PGN-Datei, „Auf chess.com öffnen“ kopiert sie und öffnet dort die Analyse zum Einfügen (chess.com hat keine Schnittstelle zum Hochladen). „Trainingsmaterial speichern“ legt je Zug das Bild davor und danach in eine JSON-Datei.
+Mit „Eigene Stellung“ startet die Partie aus jeder Stellung (Figuren antippen oder FEN einfügen). Der Schalter „Live-Analyse“ zeigt während der Partie Bewertungsbalken, Urteil zum letzten Zug und den besten Zug als Pfeil (auf dem Brett und im Kamerabild). „3 beste Züge“ zeigt drei Pfeile in Grün, Blau und Orange mit Bewertung. „Analysieren“ bewertet die Partie mit Stockfish auf dem Gerät (Regeln wie in Zugzy): Genauigkeit, Verlauf, Fehler, bester Zug, „Nochmal“. „Partie speichern“ liefert eine PGN-Datei, „Auf chess.com öffnen“ kopiert sie und öffnet dort die Analyse zum Einfügen (chess.com hat keine Schnittstelle zum Hochladen). „Trainingsmaterial speichern“ legt je Zug das Bild davor und danach in eine JSON-Datei.
 
 `engine/` enthält unverändert [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0, `engine/COPYING.txt`) und die Eröffnungsliste von Lichess (CC0).
 

@@ -4,6 +4,7 @@ import { Board } from "./board.js";
 import { homography, sample, squareChange, guessMove, affected, isCastle, rookSquares } from "./vision.js";
 import { analyse, german, liveInfo, VERDICT } from "./analysis.js";
 import { openReview, closeReview, drawArrows } from "./review.js";
+import { Editor, checkPosition } from "./editor.js";
 
 const $ = (s) => document.querySelector(s);
 const TICK_MS = 120;
@@ -26,6 +27,14 @@ const work = document.createElement("canvas");
 const ctx = work.getContext("2d", { willReadFrequently: true });
 const refShot = document.createElement("canvas");   // Bild zum Vergleichsstand (fuer die Aufnahme)
 let samples = [];                    // Trainingsmaterial: je Zug Bild davor und danach
+const positions = [];                // ... und je Spielbeginn ein Bild mit bekannter Stellung
+const editor = new Editor();
+$("#ownPos").addEventListener("change", (e) => { $("#editor").hidden = !e.target.checked; });
+for (const type of ["click", "change"]) {          // alte Fehlermeldung oben wegnehmen, sobald die Stellung passt
+  $("#editor").addEventListener(type, () => {
+    if ($("#status").classList.contains("bad") && !checkPosition(editor.fen())) status("Stellung passt. Tippe „Los geht’s“.");
+  });
+}
 const chess = new Chess();
 
 let corners = loadCorners();         // a1, h1, h8, a8 als Anteil von Breite/Hoehe
@@ -281,9 +290,16 @@ $("#rotateBtn").addEventListener("click", () => {
 $("#startBtn").addEventListener("click", () => {
   const f = frame();
   if (!f) { status("Noch kein Kamerabild", "bad"); return; }
-  setRef(f); prev = null; still = 0; pending = null; paused = false; marked = [];
-  chess.reset();
+  if ($("#ownPos").checked) {
+    const fen = editor.fen(), problem = checkPosition(fen);
+    if (problem) { status(problem, "bad"); return; }
+    chess.load(fen);
+  } else {
+    chess.reset();
+  }
+  setRef(f); prev = null; still = 0; pending = null; paused = false; announced = false; marked = [];
   samples = [];
+  positions.push({ fen: chess.fen(), corners: corners.map((c) => [...c]), image: work.toDataURL("image/jpeg", 0.85) });
   audio ??= window.AudioContext ? new AudioContext() : null;
   running = true;
   $("#lastBtn").hidden = true;
@@ -303,7 +319,8 @@ $("#cornersBtn").addEventListener("click", () => {
   $("#setup").hidden = false;
   $("#game").hidden = true;
   drawOverlay();
-  status("Ecken ausrichten, dann wieder „Los geht’s“. Die Partie beginnt neu.");
+  if (chess.history().length) editor.setFen(chess.fen());     // zum Weiterspielen: "Eigene Stellung"
+  status("Ecken prüfen, dann „Los geht’s“. Zum Weiterspielen „Eigene Stellung“ einschalten.");
 });
 
 /** Vergleichsstand setzen; das zugehoerige Bild liegt gerade in "work". */
@@ -423,7 +440,8 @@ function apply(move, cur, note) {
 /** Partie merken (Neuladen) und die neue Stellung schon im Hintergrund bewerten. */
 function remember() {
   try {
-    localStorage.setItem("arm.live.game", JSON.stringify(chess.history()));
+    const start = chess.history({ verbose: true })[0]?.before ?? chess.fen();
+    localStorage.setItem("arm.live.game", JSON.stringify({ start, moves: chess.history() }));
     localStorage.setItem("arm.live.date", today());
   } catch { /* privat */ }
   analyse(chess.fen()).catch(() => {});
@@ -479,15 +497,18 @@ function renderBoard() {
   updateLive();
   const hist = $("#history");
   hist.textContent = "";
-  const h = chess.history().map(german);
+  const h = chess.history({ verbose: true });
   $("#analyseBtn").disabled = !h.length;
   $("#saveRow").hidden = !h.length;
-  $("#trainBtn").disabled = !samples.length;
-  for (let i = 0; i < h.length; i += 2) {
+  $("#trainBtn").disabled = !samples.length && !positions.length;
+  for (let i = 0; i < h.length; i++) {
+    const black = h[i].color === "b";              // eine eigene Stellung kann mit Schwarz beginnen
     const li = document.createElement("li");
     const n = document.createElement("b");
-    n.textContent = `${i / 2 + 1}.`;
-    li.append(n, h[i] + (h[i + 1] ? " " + h[i + 1] : ""));
+    n.textContent = h[i].before.split(" ")[5] + (black ? "…" : ".");
+    let text = german(h[i].san);
+    if (!black && h[i + 1]) text += " " + german(h[++i].san);
+    li.append(n, text);
     hist.append(li);
   }
 }
@@ -585,14 +606,18 @@ $("#backBtn").addEventListener("click", () => {
 let savedDate = null;
 const saved = (() => {
   try {
-    const game = new Chess();
-    for (const san of JSON.parse(localStorage.getItem("arm.live.game")) ?? []) game.move(san);
+    const data = JSON.parse(localStorage.getItem("arm.live.game"));
+    if (!data) return null;
+    const old = Array.isArray(data);                          // frueher: nur die Zuege ab Grundstellung
+    const game = old ? new Chess() : new Chess(data.start);
+    for (const san of old ? data : data.moves) game.move(san);
     return game.history().length ? game : null;
   } catch { return null; }
 })();
 if (saved) {
   try { savedDate = localStorage.getItem("arm.live.date"); } catch { /* privat */ }
   $("#lastBtn").hidden = false;
+  editor.setFen(saved.fen());
 }
 $("#lastBtn").addEventListener("click", () => showReview(saved));
 
@@ -611,12 +636,12 @@ async function deliver(file) {
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 $("#trainBtn").addEventListener("click", () =>
-  deliver(new File([JSON.stringify({ version: 1, samples })], `schach-training-${stamp()}.json`, { type: "application/json" })));
+  deliver(new File([JSON.stringify({ version: 1, samples, positions })], `schach-training-${stamp()}.json`, { type: "application/json" })));
 
 /** PGN der offenen Partie (in der Analyse: der analysierten). */
 function pgnText() {
   const source = $("#review").hidden ? chess : reviewed;
-  const game = new Chess();
+  const game = new Chess(source.history({ verbose: true })[0]?.before ?? source.fen());
   for (const san of source.history()) game.move(san);
   const result = game.isCheckmate() ? (game.turn() === "w" ? "0-1" : "1-0") : game.isDraw() ? "1/2-1/2" : "*";
   const tags = { Event: "Partie am Brett", Site: "?", Date: (source === saved && savedDate) || today(), Round: "-",

@@ -27,11 +27,23 @@
     <div id="setup" hidden>
       <label class="group cell cam-pick" id="camPick" hidden><span>Kamera</span><select id="camSel"></select></label>
       <label class="group cell cam-pick" id="zoomPick" hidden><span>Zoom</span><input type="range" id="zoom" step="0.1"></label>
+      <div class="group cell cam-pick"><span>Eigene Stellung</span><label class="switch"><input type="checkbox" id="ownPos" role="switch" aria-label="Eigene Stellung"><span></span></label></div>
+      <div id="editor" class="group board-group" hidden>
+        <div class="palette" id="palette"></div>
+        <div class="board" id="editBoard" aria-label="Stellung aufbauen"></div>
+        <label class="cell-line edit-line"><span>Am Zug</span><select id="turnSel"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
+        <div class="btn-row">
+          <button type="button" class="btn tinted" id="editStart">Grundstellung</button>
+          <button type="button" class="btn tinted" id="editClear">Brett leeren</button>
+        </div>
+        <input type="text" id="fenIn" class="fen-in" placeholder="oder FEN hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="footnote bad" id="editError" role="alert"></p>
+      </div>
       <div class="btn-row">
         <button type="button" class="btn tinted" id="rotateBtn">Ecken drehen</button>
         <button type="button" class="btn filled" id="startBtn">Los geht’s</button>
       </div>
-      <p class="footnote">a1 ist die linke Ecke auf der Seite von Weiß. Stell vorher alle Figuren in die Grundstellung.</p>
+      <p class="footnote">a1 ist die linke Ecke auf der Seite von Weiß. Stell die Figuren vorher so hin, wie die Partie beginnen soll.</p>
     </div>
 
     <div id="game" hidden>
