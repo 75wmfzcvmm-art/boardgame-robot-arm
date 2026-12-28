@@ -2,14 +2,17 @@
 import { Chess } from "./vendor/chess.js";
 import { Board } from "./board.js";
 import { homography, sample, squareChange, guessMove, affected } from "./vision.js";
+import { analyse, german } from "./analysis.js";
+import { openReview, closeReview } from "./review.js";
 
 const $ = (s) => document.querySelector(s);
-const TICK_MS = 250;
+const TICK_MS = 120;
 const MOVING = 5;            // Aenderung eines Feldes zwischen zwei Bildern: Bewegung im Bild
-const STILL_TICKS = 4;       // so lange muss das Bild ruhig sein
+const STILL_TICKS = 3;       // so viele neue Bilder muss das Bild ruhig sein
 const SAME = 3;              // darunter gilt das Brett als unveraendert (Referenz nachfuehren)
 const TOO_MANY = 12;         // mehr geaenderte Felder: Hand im Bild oder Handy verschoben
 const SURE = 0.15;           // Mindestsicherheit, um einen Zug von selbst zu uebernehmen
+const SLOW_TICKS = 12;       // unklare Bilder erst nach so langer Ruhe (eine verharrende Hand sieht sonst wie ein Zug aus)
 
 const video = $("#cam"), svg = $("#overlay"), macView = $("#camMac");
 // "?quelle=mac": die Bilder kommen von mac_kamera.py (z. B. iPhone als Kamera 0), nicht vom Browser
@@ -17,15 +20,18 @@ const MAC = new URLSearchParams(location.search).get("quelle") === "mac";
 const source = MAC ? macView : video;
 const srcW = () => (MAC ? macView.width : video.videoWidth);
 const srcH = () => (MAC ? macView.height : video.videoHeight);
-let macOk = false;
+let macOk = false, macSeq = 0, seenSeq = -1;
 const work = document.createElement("canvas");
 const ctx = work.getContext("2d", { willReadFrequently: true });
+const refShot = document.createElement("canvas");   // Bild zum Vergleichsstand (fuer die Aufnahme)
+let samples = [];                    // Trainingsmaterial: je Zug Bild davor und danach
 const chess = new Chess();
 
 let corners = loadCorners();         // a1, h1, h8, a8 als Anteil von Breite/Hoehe
 let running = false, timer = null;
 let ref = null, prev = null, still = 0, pending = null;
 let paused = false;                  // nach "Zurueck": nichts von selbst uebernehmen
+let announced = false;               // "Erkannt: ..." bleibt stehen, bis sich wieder etwas bewegt
 let sel = null, marked = [];
 
 const board = new Board($("#board"), onSquare);
@@ -48,6 +54,7 @@ function status(text, kind = "") {
 }
 
 // ================================================================== Kamera
+function today() { return new Date().toLocaleDateString("sv-SE").replaceAll("-", "."); }
 const savedCam = () => { try { return localStorage.getItem("arm.live.camera"); } catch { return null; } };
 
 /** Kamera oeffnen: die gewaehlte, sonst die hintere (Handy) bzw. die Standardkamera. */
@@ -64,7 +71,19 @@ async function openStream(deviceId) {
   }
   video.srcObject = stream;
   await video.play();
+  setupZoom(stream.getVideoTracks()[0]);
   await listCameras(stream);
+}
+
+function setupZoom(track) {
+  const range = track?.getCapabilities?.().zoom;
+  $("#zoomPick").hidden = !range || !(range.max > range.min);
+  if (!range) return;
+  const input = $("#zoom");
+  input.min = range.min;
+  input.max = Math.min(range.max, range.min * 6);
+  input.value = track.getSettings().zoom ?? range.min;
+  input.oninput = () => track.applyConstraints({ advanced: [{ zoom: +input.value }] }).catch(() => {});
 }
 
 async function listCameras(stream) {
@@ -102,6 +121,7 @@ async function macFrame() {
   if (resized) { macView.width = img.width; macView.height = img.height; }
   macView.getContext("2d").drawImage(img, 0, 0);
   img.close();
+  macSeq++;
   if (resized) drawOverlay();
 }
 
@@ -113,11 +133,12 @@ async function macLoop() {
     macOk = false;
     status("Kein Bild vom Mac-Programm. Läuft mac_kamera.py noch?", "bad");
   }
-  setTimeout(macLoop, 150);
+  setTimeout(macLoop, 60);
 }
 
 function showSetup() {
   $("#camBtn").hidden = true;
+  $("#lastBtn").hidden = true;
   $("#view").hidden = false;
   $("#setup").hidden = false;
   status("Ziehe die vier Punkte auf die Ecken der Felder.");
@@ -161,7 +182,7 @@ document.addEventListener("visibilitychange", () => {
 function frame() {
   const W = srcW(), H = srcH();
   if (!W || (MAC && !macOk)) return null;
-  const s = Math.min(1, 960 / Math.max(W, H));
+  const s = Math.min(1, 800 / Math.max(W, H));
   work.width = Math.round(W * s);
   work.height = Math.round(H * s);
   ctx.drawImage(source, 0, 0, work.width, work.height);
@@ -238,7 +259,10 @@ $("#rotateBtn").addEventListener("click", () => {
 $("#startBtn").addEventListener("click", () => {
   const f = frame();
   if (!f) { status("Noch kein Kamerabild", "bad"); return; }
-  ref = f; prev = null; still = 0; pending = null; paused = false; marked = [];
+  setRef(f); prev = null; still = 0; pending = null; paused = false; marked = [];
+  chess.reset();
+  samples = [];
+  audio ??= window.AudioContext ? new AudioContext() : null;
   running = true;
   $("#setup").hidden = true;
   $("#game").hidden = false;
@@ -257,11 +281,22 @@ $("#cornersBtn").addEventListener("click", () => {
   $("#game").hidden = true;
   drawOverlay();
   status("Ecken ausrichten, dann wieder „Los geht’s“. Die Partie beginnt neu.");
-  chess.reset();
 });
+
+/** Vergleichsstand setzen; das zugehoerige Bild liegt gerade in "work". */
+function setRef(features) {
+  ref = features;
+  refShot.width = work.width;
+  refShot.height = work.height;
+  refShot.getContext("2d").drawImage(work, 0, 0);
+}
 
 function tick() {
   if (paused) return;
+  if (MAC) {
+    if (macSeq === seenSeq) return;              // noch kein neues Bild
+    seenSeq = macSeq;
+  }
   const cur = frame();
   if (!cur) return;
   const moving = !prev || Math.max(...Object.values(squareChange(prev, cur))) > MOVING;
@@ -270,27 +305,33 @@ function tick() {
     if (still >= STILL_TICKS || still === 0) status("Bewegung im Bild …");
     still = 0;
     pending = null;
+    announced = false;
     return;
   }
   if (++still < STILL_TICKS) return;
   const change = squareChange(ref, cur);
   if (Math.max(...Object.values(change)) < SAME) {
-    ref = cur;                                   // unveraendert: Licht nachfuehren
+    setRef(cur);                                 // unveraendert: Licht nachfuehren
     pending = null;
-    status(chess.isGameOver() ? "Partie beendet." : "Bereit. Mach deinen Zug.", "ok");
+    if (!announced) status(chess.isGameOver() ? "Partie beendet." : "Bereit. Mach deinen Zug.", "ok");
     return;
   }
   const g = guessMove(chess, change);
+  // "extra": geaenderte Felder, die nicht zum Zug gehoeren (bei einer Hand mehrere, sonst keine)
+  const extra = g.move ? g.changed.filter((k) => !affected(g.move).includes(k)).length : 0;
+  const likely = g.move && g.confidence >= SURE && (extra <= 2 || g.confidence >= 0.35);
+  const clean = likely && extra <= 1 && g.confidence >= 0.5;
   if (g.changed.length > TOO_MANY) {
     status("Zu viel verändert: Hand im Bild oder Handy verschoben?", "bad");
-  } else if (g.move && g.confidence >= SURE) {
+  } else if (likely) {
+    if (!clean && still < SLOW_TICKS) { pending = null; return; }
     const key = g.move.from + g.move.to;
     if (pending === key) apply(g.move, cur, `${Math.round(g.confidence * 100)} % sicher`);
     else pending = key;                          // erst beim zweiten gleichen Ergebnis uebernehmen
     return;
   } else if (g.changed.length) {
     status(g.move ? "Nicht sicher. Tippe deinen Zug unten auf dem Brett an." : "Kein erlaubter Zug erkannt.", "bad");
-  } else {
+  } else if (!announced) {
     status("Bereit. Mach deinen Zug.", "ok");
   }
   pending = null;
@@ -298,7 +339,11 @@ function tick() {
 
 function apply(move, cur, note) {
   const mv = chess.move({ from: move.from, to: move.to, promotion: "q" });
-  ref = cur;
+  samples.push({ move: mv.lan, san: mv.san, fen: mv.before, how: note === "angetippt" ? "angetippt" : "erkannt",
+    corners: corners.map((c) => [...c]), before: refShot.toDataURL("image/jpeg", 0.85), after: work.toDataURL("image/jpeg", 0.85) });
+  setRef(cur);
+  prev = cur;                    // sonst gilt nach "Zurueck" das alte Bild als Bewegung
+  announced = true;
   paused = false;
   pending = null;
   sel = null;
@@ -306,11 +351,37 @@ function apply(move, cur, note) {
   drawOverlay();
   renderBoard();
   const end = chess.isCheckmate() ? " · Matt" : chess.isDraw() ? " · Remis" : chess.inCheck() ? " · Schach" : "";
-  status(`Erkannt: ${mv.san}${end} (${note})`, "ok");
+  status(`Erkannt: ${german(mv.san)}${end} (${note})`, "ok");
+  remember();
+  beep();
+}
+
+/** Partie merken (Neuladen) und die neue Stellung schon im Hintergrund bewerten. */
+function remember() {
+  try {
+    localStorage.setItem("arm.live.game", JSON.stringify(chess.history()));
+    localStorage.setItem("arm.live.date", today());
+  } catch { /* privat */ }
+  analyse(chess.fen()).catch(() => {});
+}
+
+let audio = null;
+function beep() {
+  if (!audio || !$("#soundOn").checked) return;
+  audio.resume();
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = chess.inCheck() ? 1320 : 880;
+  g.gain.setValueAtTime(0.25, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.18);
+  o.connect(g).connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.2);
 }
 
 $("#undoBtn").addEventListener("click", () => {
   if (!chess.undo()) return;
+  if (samples.length) samples.at(-1).how = "falsch";       // wertvoll zum Verbessern
+  remember();
   paused = true;                 // sonst wuerde derselbe Zug sofort wieder erkannt
   marked = []; sel = null;
   drawOverlay();
@@ -320,7 +391,7 @@ $("#undoBtn").addEventListener("click", () => {
 $("#rememberBtn").addEventListener("click", () => {
   const f = frame();
   if (!f) return;
-  ref = f; prev = null; still = 0; pending = null; paused = false; marked = [];
+  setRef(f); prev = null; still = 0; pending = null; paused = false; marked = [];
   drawOverlay();
   status("Brett gemerkt.", "ok");
 });
@@ -343,7 +414,10 @@ function renderBoard() {
   $("#turnText").textContent = chess.turn() === "w" ? "Weiß am Zug" : "Schwarz am Zug";
   const hist = $("#history");
   hist.textContent = "";
-  const h = chess.history();
+  const h = chess.history().map(german);
+  $("#analyseBtn").disabled = !h.length;
+  $("#saveRow").hidden = !h.length;
+  $("#trainBtn").disabled = !samples.length;
   for (let i = 0; i < h.length; i += 2) {
     const li = document.createElement("li");
     const n = document.createElement("b");
@@ -351,4 +425,85 @@ function renderBoard() {
     li.append(n, h[i] + (h[i + 1] ? " " + h[i + 1] : ""));
     hist.append(li);
   }
+}
+
+// ================================================================== Analyse und Aufnahme
+let reviewed = chess;                // Partie, die gerade analysiert wird
+let wasPaused = false;
+
+function showReview(game) {
+  reviewed = game;
+  wasPaused = paused;
+  paused = true;                     // waehrend der Analyse keine Zuege uebernehmen
+  for (const id of ["#view", "#game", "#setup", "#camBtn", "#lastBtn", "#status"]) $(id).hidden = true;
+  $("#review").hidden = false;
+  openReview(game.history({ verbose: true }));
+  window.scrollTo(0, 0);
+}
+
+$("#analyseBtn").addEventListener("click", () => showReview(chess));
+$("#backBtn").addEventListener("click", () => {
+  closeReview();
+  $("#review").hidden = true;
+  $("#status").hidden = false;
+  if (running) {
+    paused = wasPaused; prev = null; still = 0;
+    $("#view").hidden = false; $("#game").hidden = false;
+  } else {
+    $("#camBtn").hidden = false; $("#lastBtn").hidden = false;
+  }
+});
+let savedDate = null;
+const saved = (() => {
+  try {
+    const game = new Chess();
+    for (const san of JSON.parse(localStorage.getItem("arm.live.game")) ?? []) game.move(san);
+    return game.history().length ? game : null;
+  } catch { return null; }
+})();
+if (saved) {
+  try { savedDate = localStorage.getItem("arm.live.date"); } catch { /* privat */ }
+  $("#lastBtn").hidden = false;
+}
+$("#lastBtn").addEventListener("click", () => showReview(saved));
+
+/** Datei uebergeben: am Handy ueber "Teilen", sonst als Download. */
+async function deliver(file) {
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch { /* abgebrochen */ }
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+$("#trainBtn").addEventListener("click", () =>
+  deliver(new File([JSON.stringify({ version: 1, samples })], `schach-training-${stamp()}.json`, { type: "application/json" })));
+
+/** PGN der offenen Partie (in der Analyse: der analysierten). */
+function pgnText() {
+  const source = $("#review").hidden ? chess : reviewed;
+  const game = new Chess();
+  for (const san of source.history()) game.move(san);
+  const result = game.isCheckmate() ? (game.turn() === "w" ? "0-1" : "1-0") : game.isDraw() ? "1/2-1/2" : "*";
+  const tags = { Event: "Partie am Brett", Site: "?", Date: (source === saved && savedDate) || today(), Round: "-",
+    White: "Weiss", Black: "Schwarz", Result: result };
+  for (const [k, v] of Object.entries(tags)) game.header(k, v);
+  return `${game.pgn()}${game.pgn().endsWith(result) ? "" : " " + result}\n`;
+}
+for (const b of document.querySelectorAll(".pgn-save")) {
+  b.addEventListener("click", () => deliver(new File([pgnText()], `partie-${stamp()}.pgn`, { type: "text/plain" })));
+}
+// Der Link oeffnet chess.com; dabei liegt die Partie in der Zwischenablage zum Einfuegen.
+for (const a of document.querySelectorAll(".pgn-com")) {
+  a.addEventListener("click", () => {
+    const pgn = pgnText();
+    const fail = () => window.prompt("Diese Partie kopieren und auf chess.com einfügen:", pgn);
+    if (!navigator.clipboard) { fail(); return; }
+    navigator.clipboard.writeText(pgn).then(() => { a.textContent = "Kopiert, dort einfügen"; }, fail);
+  });
 }

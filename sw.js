@@ -1,8 +1,8 @@
 // Service Worker: App-Huelle offline verfuegbar, immer zuerst aus dem Netz (frische Version).
 // Verbindungen zum Laptop (WebSocket, /api) laufen nie ueber den Cache.
-const CACHE = "arm-remote-v4";
+const CACHE = "arm-remote-v6";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/conn.js", "js/board.js",
-  "live.html", "css/live.css", "js/live.js", "js/vision.js", "js/vendor/chess.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.svg", "icons/apple-touch-icon.png"];
+  "live.html", "css/live.css", "js/live.js", "js/vision.js", "js/analysis.js", "js/review.js", "js/vendor/chess.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.svg", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

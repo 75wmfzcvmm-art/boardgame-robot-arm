@@ -16,6 +16,7 @@
     <p class="live-status" id="status" role="status">Stell das Handy fest über das Brett, möglichst senkrecht.</p>
 
     <button type="button" class="btn filled wide" id="camBtn">Kamera starten</button>
+    <button type="button" class="btn tinted wide" id="lastBtn" hidden>Letzte Partie analysieren</button>
 
     <div class="view" id="view" hidden>
       <video id="cam" playsinline muted autoplay></video>
@@ -25,6 +26,7 @@
 
     <div id="setup" hidden>
       <label class="group cell cam-pick" id="camPick" hidden><span>Kamera</span><select id="camSel"></select></label>
+      <label class="group cell cam-pick" id="zoomPick" hidden><span>Zoom</span><input type="range" id="zoom" step="0.1"></label>
       <div class="btn-row">
         <button type="button" class="btn tinted" id="rotateBtn">Ecken drehen</button>
         <button type="button" class="btn filled" id="startBtn">Los geht’s</button>
@@ -38,10 +40,45 @@
         <div class="board" id="board" aria-label="Schachbrett"></div>
       </div>
       <div class="group"><div class="cell col"><ol class="history" id="history"></ol></div></div>
+      <div class="btn-row"><button type="button" class="btn filled" id="analyseBtn" disabled>Analysieren</button></div>
+      <div class="btn-row" id="saveRow" hidden><button type="button" class="btn tinted pgn-save">Partie speichern</button><a class="btn tinted pgn-com" href="https://www.chess.com/analysis" target="_blank" rel="noopener">Auf chess.com öffnen</a></div>
       <div class="btn-row">
         <button type="button" class="btn tinted" id="undoBtn">Zurück</button>
         <button type="button" class="btn tinted" id="rememberBtn">Brett merken</button>
         <button type="button" class="btn tinted" id="cornersBtn">Neu</button>
+      </div>
+      <label class="group cell cam-pick"><span>Ton bei jedem Zug</span><input type="checkbox" id="soundOn" checked></label>
+      <div class="btn-row"><button type="button" class="btn tinted" id="trainBtn" disabled>Trainingsmaterial speichern</button></div>
+      <p class="footnote">Speichert zu jedem Zug das Bild davor und danach als eine Datei. Sie bleibt bei dir, bis du sie selbst weitergibst.</p>
+    </div>
+
+    <div id="review" hidden>
+      <div class="btn-row"><button type="button" class="btn tinted" id="backBtn">Zurück zur Partie</button></div>
+      <div class="btn-row"><button type="button" class="btn tinted pgn-save">Partie speichern</button><a class="btn tinted pgn-com" href="https://www.chess.com/analysis" target="_blank" rel="noopener">Auf chess.com öffnen</a></div>
+      <p class="footnote">Für chess.com wird die Partie kopiert. Dort in das PGN-Feld einfügen und speichern.</p>
+      <div class="group cell col" id="revLoad"><span>Stockfish rechnet auf deinem Gerät … <b id="revPct">0 %</b></span><progress id="revBar" max="1" value="0"></progress></div>
+      <div id="revBody" hidden>
+        <div class="group cell accuracy"><span>Genauigkeit</span><span>Weiß <b id="accW"></b> · Schwarz <b id="accB"></b></span></div>
+        <p class="footnote" id="revOpening"></p>
+        <div class="group board-group">
+          <div class="evalbar"><div id="evalFill"></div><span id="evalText"></span></div>
+          <div class="rev-board"><div class="board" id="revBoard" aria-label="Analysebrett"></div><svg id="revArrow" viewBox="0 0 8 8"></svg></div>
+          <p class="rev-info" id="revInfo" role="status"></p>
+        </div>
+        <svg id="revGraph" viewBox="0 0 100 40" preserveAspectRatio="none" aria-label="Bewertungsverlauf"></svg>
+        <div class="btn-row nav">
+          <button type="button" class="btn tinted" id="revFirst" aria-label="Zum Anfang">«</button>
+          <button type="button" class="btn tinted" id="revPrev" aria-label="Zug zurück">‹</button>
+          <button type="button" class="btn tinted" id="revNext" aria-label="Zug vor">›</button>
+          <button type="button" class="btn tinted" id="revLast" aria-label="Zum Ende">»</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn tinted" id="errBtn">Nächster Fehler</button>
+          <button type="button" class="btn tinted" id="bestBtn">Bester Zug</button>
+          <button type="button" class="btn tinted" id="retryBtn">Nochmal</button>
+        </div>
+        <div class="group cell rev-list" id="revList"></div>
+        <p class="footnote">Bewertung wie in Zugzy (Tiefe 12, Genauigkeit nach der Lichess-Formel). Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a>, <a href="engine/COPYING.txt">GPL-3.0</a>.</p>
       </div>
     </div>
 

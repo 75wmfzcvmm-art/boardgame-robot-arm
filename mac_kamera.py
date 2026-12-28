@@ -24,6 +24,8 @@ latest = dict(jpeg=None, ts=0.0)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".wasm": "application/wasm"}
+
     def do_GET(self):
         # nur Anfragen an diesen Rechner selbst (keine fremde Webseite ueber einen umgebogenen Namen)
         if (self.headers.get("Host") or "").split(":")[0] not in ("127.0.0.1", "localhost"):
@@ -84,7 +86,7 @@ def main():
                 time.sleep(0.1)
                 continue
             last_good, warned = now, False
-            if now - latest["ts"] < 0.12:
+            if now - latest["ts"] < 0.07:
                 continue
             f = min(1.0, MAX_SIDE / max(frame.shape[:2]))
             if f < 1.0:

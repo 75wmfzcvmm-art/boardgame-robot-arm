@@ -41,7 +41,7 @@ const get = (p, headers = {}) => new Promise((ok) => http.get({ host: "127.0.0.1
         show("hand");
         await statusHas("Bewegung");
         show("p" + i);
-        await statusHas(`Erkannt: ${meta.moves[i - 1]} `);
+        await statusHas(`Erkannt: ${meta.moves[i - 1].replace(/^Q/, "D").replace(/^N/, "S")} `);
       });
     }
     if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "mac.png") });

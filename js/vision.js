@@ -1,7 +1,7 @@
 // Zugerkennung im Browser: dieselbe Idee wie src/vision (board.py, moves.py), ohne Server.
 // Brettkoordinaten in Feldern: u 0..8 von a nach h, v 0..8 von Reihe 1 nach 8.
 
-export const N = 20;                  // Abtastpunkte je Feldkante
+export const N = 10;                  // Abtastpunkte je Feldkante (nur im ausgewerteten Innenbereich)
 const INNER = 0.55;                   // ausgewerteter Anteil der Feldbreite
 const NOISE_MIN = 6;
 const FILES = "abcdefgh";
@@ -61,7 +61,7 @@ export function sample(image, corners) {
     for (let r = 0; r < 8; r++) {
       for (let a = 0; a < N; a++) {
         for (let b = 0; b < N; b++) {
-          const [x, y] = map(f + (a + 0.5) / N, r + (b + 0.5) / N);
+          const [x, y] = map(f + (1 - INNER) / 2 + (INNER * (a + 0.5)) / N, r + (1 - INNER) / 2 + (INNER * (b + 0.5)) / N);
           const xi = Math.min(W - 2, Math.max(1, Math.round(x)));
           const yi = Math.min(H - 2, Math.max(1, Math.round(y)));
           let cr = 0, cg = 0, cb = 0;
@@ -85,19 +85,15 @@ export function sample(image, corners) {
 
 /** Aenderung je Feld als { e4: Wert }. */
 export function squareChange(a, b) {
-  const lo = Math.floor((N * (1 - INNER)) / 2), hi = N - lo;
   const out = {};
   for (let f = 0; f < 8; f++) {
     for (let r = 0; r < 8; r++) {
-      let s = 0, n = 0;
-      for (let x = lo; x < hi; x++) {
-        for (let y = lo; y < hi; y++) {
-          const i = (((f * 8 + r) * N + x) * N + y) * 3;
-          s += Math.abs(a[i] - b[i]) + 0.7 * (Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]));
-          n++;
-        }
+      let s = 0;
+      for (let p = 0; p < N * N; p++) {
+        const i = ((f * 8 + r) * N * N + p) * 3;
+        s += Math.abs(a[i] - b[i]) + 0.7 * (Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]));
       }
-      out[FILES[f] + (r + 1)] = s / n;
+      out[FILES[f] + (r + 1)] = s / (N * N);
     }
   }
   return out;

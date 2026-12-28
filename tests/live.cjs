@@ -9,7 +9,7 @@ const http = require("http");
 const ROOT = path.join(__dirname, "..");
 const F = process.env.FRAMES;
 const meta = JSON.parse(fs.readFileSync(path.join(F, "meta.json")));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".wasm": "application/wasm", ".json": "application/json" };
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -57,6 +57,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     try { await fn(); console.log("ok  ", name); }
     catch (e) { failed++; console.log("FAIL", name, "\n     ", e.message.split("\n")[0], "| Status:", await page.textContent("#status")); }
   };
+  const de = (san) => san.replace(/^[KQRBN]/, (p) => ({ K: "K", Q: "D", R: "T", B: "L", N: "S" })[p]);
+  const times = [];
   const statusHas = (t) => page.waitForFunction((s) => document.querySelector("#status").textContent.includes(s), t, { timeout: 12000 });
 
   await page.goto(base + "/live.html");
@@ -91,11 +93,50 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     await check(`live erkannt: ${san}`, async () => {
       await page.evaluate(() => window.__show("hand"));
       await statusHas("Bewegung");
-      await page.waitForTimeout(500);
+      const long = i === 8 || i === 10;           // hier sah eine verharrende Hand frueher wie ein Zug aus
+      await page.waitForTimeout(long ? 3000 : 500);
+      const played = await page.evaluate(() => document.querySelector("#history").textContent);
+      if (long && played.includes("Kd8")) throw new Error("Hand als Zug gelesen");
+      if ((await page.textContent("#status")).includes("Erkannt") && long) throw new Error("Hand als Zug gelesen");
       await page.evaluate((n) => window.__show("p" + n), i);
-      await statusHas(`Erkannt: ${san} `);
+      const t0 = Date.now();
+      await statusHas(`Erkannt: ${de(san)} `);
+      times.push(Date.now() - t0);
+      await page.waitForTimeout(700);            // die Meldung bleibt lesbar stehen
+      if (!(await page.textContent("#status")).includes(`Erkannt: ${de(san)} `)) throw new Error("Meldung verschwunden");
     });
   }
+  console.log(`     Erkennung nach ruhigem Bild: ${Math.min(...times)}-${Math.max(...times)} ms`);
+  const square = (id) => page.evaluate((sel) => {
+    const s = [...document.querySelectorAll(sel + " .sq")].map((e) => e.getBoundingClientRect());
+    return Math.max(...s.map((r) => Math.abs(r.width - r.height)));
+  }, id);
+  await check("alle 64 Felder quadratisch", async () => {
+    const d = await square("#board");
+    if (d > 1) throw new Error("Abweichung " + d + " px");
+  });
+  await check("Partie speichern (PGN) und chess.com mit Zwischenablage", async () => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => {
+      window.matchMedia = () => ({ matches: false }); document.querySelector("#saveRow .pgn-save").click();
+    })]);
+    const pgn = fs.readFileSync(await dl.path(), "utf8");
+    if (!dl.suggestedFilename().endsWith(".pgn") || !pgn.includes('[Result "*"]') || !pgn.includes("1. e4 d5 2. exd5")) throw new Error(pgn);
+    await page.context().route("https://www.chess.com/**", (r) => r.fulfill({ contentType: "text/html", body: "ok" }));
+    const [popup] = await Promise.all([page.context().waitForEvent("page"), page.click("#saveRow .pgn-com")]);
+    if (popup.url() !== "https://www.chess.com/analysis") throw new Error(popup.url());
+    await popup.close();
+    const clip = await page.evaluate(() => navigator.clipboard.readText());
+    if (!clip.includes("5. O-O O-O-O *")) throw new Error(clip);
+  });
+  await check("Trainingsmaterial: je Zug zwei Bilder", async () => {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => {
+      window.matchMedia = () => ({ matches: false }); document.querySelector("#trainBtn").click();
+    })]);
+    const t = JSON.parse(fs.readFileSync(await dl.path()));
+    if (t.samples.length !== meta.moves.length) throw new Error("Anzahl " + t.samples.length);
+    if (!t.samples.every((s) => s.before.length > 5000 && s.after.length > 5000 && s.before !== s.after)) throw new Error("Bilder fehlen");
+  });
   if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "live-2.png"), fullPage: true });
   await check("ruhige Hand im Bild ist kein Zug", async () => {
     const n = await page.locator("#history li").allTextContents();
@@ -112,6 +153,52 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     await page.click('[data-sq="e8"]');
     await page.click('[data-sq="c8"]');
     await statusHas("Erkannt: O-O-O");
+  });
+  await check("Analyse: Stockfish, Genauigkeit, Navigation, quadratisch", async () => {
+    await page.click("#analyseBtn");
+    await page.waitForSelector("#revBody:not([hidden])", { timeout: 90000 });
+    const acc = await page.textContent("#accW");
+    if (!/^\d+,\d$/.test(acc)) throw new Error("Genauigkeit " + acc);
+    if ((await page.locator("#revList button").count()) !== meta.moves.length) throw new Error("Zugliste");
+    if ((await square("#revBoard")) > 1) throw new Error("Analysebrett nicht quadratisch");
+    await page.click("#revFirst");
+    await page.click("#revNext");
+    const info = await page.textContent("#revInfo");
+    if (!info.startsWith("1. e4: Theorie")) throw new Error(info);
+    console.log("     ", await page.textContent("#revOpening"), "| Weiss", acc, "Schwarz", await page.textContent("#accB"));
+  });
+  if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "review.png"), fullPage: true });
+  await check("Analyse: Fehler finden, besten Zug zeigen, nochmal versuchen", async () => {
+    await page.click("#errBtn");
+    if (await page.locator("#retryBtn").isDisabled()) { console.log("      (keine Fehler in der Testpartie)"); return; }
+    await page.click("#bestBtn");
+    if (!(await page.locator("#revArrow line").count())) throw new Error("kein Pfeil");
+    await page.click("#retryBtn");
+    if (!(await page.textContent("#revInfo")).includes("besseren Zug")) throw new Error("kein Uebungsmodus");
+  });
+  await check("Zurück zur Partie; nach Neuladen: letzte Partie analysierbar", async () => {
+    await page.click("#backBtn");
+    await page.waitForSelector("#game:not([hidden])");
+    await page.reload();
+    await page.click("#lastBtn");
+    await page.waitForSelector("#revBody:not([hidden])", { timeout: 90000 });
+  });
+  await check("Patzer: Nächster Fehler, Pfeil, Nochmal mit richtigem Zug", async () => {
+    await page.evaluate(() => localStorage.setItem("arm.live.game", JSON.stringify(["e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"])));
+    await page.reload();
+    await page.click("#lastBtn");
+    await page.waitForSelector("#revBody:not([hidden])", { timeout: 90000 });
+    await page.click("#revFirst");
+    await page.click("#errBtn");
+    const info = await page.textContent("#revInfo");
+    if (!info.startsWith("3… Sf6: Patzer")) throw new Error(info);
+    await page.click("#bestBtn");
+    if (!(await page.locator("#revArrow line").count())) throw new Error("kein Pfeil");
+    if (process.env.OUT) await page.screenshot({ path: path.join(process.env.OUT, "review.png"), fullPage: true });
+    await page.click("#retryBtn");
+    await page.click('#revBoard [data-sq="g7"]');
+    await page.click('#revBoard [data-sq="g6"]');
+    await page.waitForFunction(() => document.querySelector("#revInfo").textContent.includes("Gute Lösung"), null, { timeout: 30000 });
   });
   if (errors.length) { failed++; console.log("FAIL Browserfehler:", errors.join(" | ")); }
   await browser.close();

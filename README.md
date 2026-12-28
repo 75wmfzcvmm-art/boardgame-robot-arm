@@ -36,6 +36,10 @@ Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket�
 python mac_kamera.py --camera 0     # braucht opencv-python-headless; oeffnet den Browser
 ```
 
+„Analysieren“ bewertet die Partie mit Stockfish auf dem Gerät (Regeln wie in Zugzy): Genauigkeit, Verlauf, Fehler, bester Zug, „Nochmal“. „Partie speichern“ liefert eine PGN-Datei, „Auf chess.com öffnen“ kopiert sie und öffnet dort die Analyse zum Einfügen (chess.com hat keine Schnittstelle zum Hochladen). „Trainingsmaterial speichern“ legt je Zug das Bild davor und danach in eine JSON-Datei.
+
+`engine/` enthält unverändert [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0, `engine/COPYING.txt`) und die Eröffnungsliste von Lichess (CC0).
+
 Test: `FRAMES=<Bilder aus der Simulation> node tests/live.cjs`. Schachregeln: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
 
 ## Verbinden

@@ -214,9 +214,9 @@ input[type="range"] { width: 100%; accent-color: var(--tint); min-height: 28px; 
 /* ------------------------------------------------------------ Schach */
 .board-group { padding: 12px 12px 14px; margin-top: 8px; }
 .board-head { padding: 0 4px 10px; }
-.board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+.board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1; border-radius: 8px; overflow: hidden;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.sq { position: relative; border: 0; padding: 0; display: grid; place-items: center; background: var(--board-light);
+.sq { position: relative; border: 0; padding: 0; min-width: 0; min-height: 0; display: grid; place-items: center; background: var(--board-light);
   font-size: clamp(22px, 8.5vw, 44px); line-height: 1; }
 @media (min-width: 900px) { .sq { font-size: clamp(22px, 3.4vw, 46px); } }
 .sq.dark { background: var(--board-dark); }
