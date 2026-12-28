@@ -99,6 +99,10 @@ export function squareChange(a, b) {
   return out;
 }
 
+export const isCastle = (mv) => mv.flags.includes("k") || mv.flags.includes("q");
+/** Turm bei der Rochade: [von, nach]. */
+export const rookSquares = (mv) => (mv.flags.includes("k") ? ["h", "f"] : ["a", "d"]).map((f) => f + mv.from[1]);
+
 export function affected(mv) {
   const s = [mv.from, mv.to];
   const rank = mv.from[1];

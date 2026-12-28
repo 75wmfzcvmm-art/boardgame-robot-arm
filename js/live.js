@@ -1,7 +1,7 @@
 // Live-Zugerkennung mit der Handykamera. Alles laeuft auf dem Geraet, es wird nichts gesendet.
 import { Chess } from "./vendor/chess.js";
 import { Board } from "./board.js";
-import { homography, sample, squareChange, guessMove, affected } from "./vision.js";
+import { homography, sample, squareChange, guessMove, affected, isCastle, rookSquares } from "./vision.js";
 import { analyse, german, liveInfo, VERDICT } from "./analysis.js";
 import { openReview, closeReview, drawArrow } from "./review.js";
 
@@ -12,6 +12,7 @@ const STILL_TICKS = 3;       // so viele neue Bilder muss das Bild ruhig sein
 const SAME = 3;              // darunter gilt das Brett als unveraendert (Referenz nachfuehren)
 const TOO_MANY = 12;         // mehr geaenderte Felder: Hand im Bild oder Handy verschoben
 const SURE = 0.15;           // Mindestsicherheit, um einen Zug von selbst zu uebernehmen
+const CASTLE_TICKS = 25;     // Rochade, von der nur der Koenig zu sehen ist: so lange auf den Turm warten
 const SLOW_TICKS = 12;       // unklare Bilder erst nach so langer Ruhe (eine verharrende Hand sieht sonst wie ein Zug aus)
 
 const video = $("#cam"), svg = $("#overlay"), macView = $("#camMac");
@@ -337,6 +338,7 @@ function tick() {
     return;
   }
   const g = guessMove(chess, change);
+  if (castling(change, g.changed, cur)) return;
   // "extra": geaenderte Felder, die nicht zum Zug gehoeren (bei einer Hand mehrere, sonst keine)
   const extra = g.move ? g.changed.filter((k) => !affected(g.move).includes(k)).length : 0;
   const likely = g.move && g.confidence >= SURE && (extra <= 2 || g.confidence >= 0.35);
@@ -355,6 +357,46 @@ function tick() {
     status("Bereit. Mach deinen Zug.", "ok");
   }
   pending = null;
+}
+
+/**
+ * Die Rochade sind zwei Handgriffe, dazwischen ist das Bild ruhig. Behandelt:
+ * Turm zuerst (wurde schon als Turmzug uebernommen), Koenig zuerst, und ein Turm, den die Kamera kaum sieht.
+ * true: hier erledigt, keine normale Zugerkennung.
+ */
+function castling(change, changed, cur) {
+  if (!changed.length) return false;
+  const outside = (mv) => changed.filter((k) => !affected(mv).includes(k)).length;
+  const kingMoved = (mv) => changed.includes(mv.from) && changed.includes(mv.to);
+  const twice = (key, run) => { if (pending === key) run(); else pending = key; return true; };
+  const last = chess.history({ verbose: true }).at(-1);
+
+  if (last?.piece === "r") {                     // Turm zuerst: jetzt kommt der Koenig dazu
+    const castle = new Chess(last.before).moves({ verbose: true })
+      .find((m) => isCastle(m) && rookSquares(m).join() === [last.from, last.to].join());
+    if (castle && kingMoved(castle) && outside(castle) <= 1) {
+      return twice("turm" + castle.to, () => {
+        chess.undo();
+        const rookSample = samples.pop();
+        apply(castle, cur, "Rochade");
+        if (rookSample) samples.at(-1).before = rookSample.before;
+      });
+    }
+  }
+  if (last && isCastle(last) && changed.every((k) => affected(last).includes(k))) {
+    setRef(cur);                                 // der Turm kommt nach: nur das Vergleichsbild erneuern
+    pending = null;
+    return true;
+  }
+  const castle = chess.moves({ verbose: true }).find((m) => isCastle(m) && kingMoved(m) && outside(m) <= 2);
+  if (!castle) return false;
+  const rookSeen = rookSquares(castle).every((k) => changed.includes(k));
+  if (!rookSeen && still < CASTLE_TICKS) {
+    pending = null;
+    status("Rochade? Setz noch den Turm.");
+    return true;
+  }
+  return twice("rochade" + castle.to, () => apply(castle, cur, "Rochade"));
 }
 
 function apply(move, cur, note) {
@@ -419,7 +461,7 @@ $("#rememberBtn").addEventListener("click", () => {
 function onSquare(sq) {
   if (!running) return;
   const moves = chess.moves({ verbose: true });
-  const mv = sel && moves.find((m) => m.from === sel && m.to === sq);
+  const mv = sel && moves.find((m) => m.from === sel && (m.to === sq || (isCastle(m) && rookSquares(m)[0] === sq)));
   if (mv) { const f = frame(); if (f) apply(mv, f, "angetippt"); return; }
   sel = moves.some((m) => m.from === sq) && sq !== sel ? sq : null;
   renderBoard();
