@@ -26,6 +26,12 @@ Roboter ──USB──▶ Laptop (python -m remote.server) ◀──WebSocket�
 - **Sicherheit:** Nur ein Gerät steuert, die anderen schauen zu. Ohne Lebenszeichen der App hält der Arm nach 2,5 s an. Ein unterbrochener Zug muss erst geklärt werden.
 - hell und dunkel, Handy hoch und quer, Laptop zweispaltig
 
+## Züge live mit dem Handy erkennen (ohne Arm, ohne Laptop)
+
+`live.html` öffnen, Kamera erlauben, die vier Punkte auf die Brettecken ziehen, „Los geht’s“. Das Handy fest über das Brett halten (Stativ oder Bücherstapel). Jeder Zug wird erkannt, sobald die Hand wieder weg ist. Alles läuft auf dem Handy, es wird nichts gesendet. Braucht HTTPS (GitHub Pages).
+
+Test: `FRAMES=<Bilder aus der Simulation> node tests/live.cjs`. Schachregeln: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
+
 ## Verbinden
 
 1. Am Laptop im Robot-Repo starten (Simulation: `--sim`):

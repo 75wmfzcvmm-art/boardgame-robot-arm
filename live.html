@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Schach live erkennen</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/live.css">
+</head>
+<body class="live">
+  <main>
+    <h1 class="large-title">Live erkennen</h1>
+    <p class="live-status" id="status" role="status">Stell das Handy fest über das Brett, möglichst senkrecht.</p>
+
+    <button type="button" class="btn filled wide" id="camBtn">Kamera starten</button>
+
+    <div class="view" id="view" hidden>
+      <video id="cam" playsinline muted autoplay></video>
+      <svg id="overlay" aria-label="Brettecken"></svg>
+    </div>
+
+    <div id="setup" hidden>
+      <div class="btn-row">
+        <button type="button" class="btn tinted" id="rotateBtn">Ecken drehen</button>
+        <button type="button" class="btn filled" id="startBtn">Los geht’s</button>
+      </div>
+      <p class="footnote">a1 ist die linke Ecke auf der Seite von Weiß. Stell vorher alle Figuren in die Grundstellung.</p>
+    </div>
+
+    <div id="game" hidden>
+      <div class="group board-group">
+        <div class="cell-line board-head"><span class="headline" id="turnText">Weiß am Zug</span><span class="secondary">antippen korrigiert</span></div>
+        <div class="board" id="board" aria-label="Schachbrett"></div>
+      </div>
+      <div class="group"><div class="cell col"><ol class="history" id="history"></ol></div></div>
+      <div class="btn-row">
+        <button type="button" class="btn tinted" id="undoBtn">Zurück</button>
+        <button type="button" class="btn tinted" id="rememberBtn">Brett merken</button>
+        <button type="button" class="btn tinted" id="cornersBtn">Neu</button>
+      </div>
+    </div>
+
+    <p class="footnote">Das Kamerabild bleibt auf deinem Handy und wird nirgendwohin gesendet.</p>
+  </main>
+  <script type="module" src="js/live.js"></script>
+</body>
+</html>
